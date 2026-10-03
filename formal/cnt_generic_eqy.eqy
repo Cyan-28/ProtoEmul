@@ -1,0 +1,33 @@
+# RTL versus GENERIC netlist equivalence for pe_cnt.
+#
+# This is the companion experiment to cnt_eqy.eqy. The mapped-netlist check needs
+# standard-cell definitions, and only the SG13G2 liberty is available locally with
+# no Verilog simulation models, so its flip-flop has to be modelled from liberty
+# attributes. Two of thirteen partitions did not prove there, both failing at the
+# SAT base case, which is where a reset or initial-state modelling difference would
+# show up rather than a logic error.
+#
+# The generic netlist is the output of synth BEFORE dfflibmap and abc. It contains
+# only Yosys's own cells, which the solver models exactly, so this isolates the
+# question: did synthesis's flatten/opt/fsm/memory passes preserve behaviour,
+# independently of how the standard cells are modelled?
+[gold]
+read_verilog -sv -DSYNTHESIS ../src/pe_cnt.v
+prep -top pe_cnt
+
+[gate]
+read_verilog ../build/claude/netlist_generic_pe_cnt.v
+prep -top pe_cnt
+
+# Strategies are tried in order until one proves a partition. SAT induction handles
+# the combinational and small sequential partitions, but it returns UNKNOWN on the
+# six-bit counter register even at depth 24, so property-directed reachability is
+# supplied as a fallback. UNKNOWN is not a result and must not be reported as one.
+[strategy sat]
+use sat
+depth 24
+
+[strategy pdr]
+use sby
+engine abc pdr -r
+timeout 300

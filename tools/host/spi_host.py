@@ -1,0 +1,116 @@
+"""Codec for the provisional 17-byte SPI host exchange; no device I/O or retries."""
+from dataclasses import dataclass
+from enum import IntEnum
+
+
+class Op(IntEnum):
+    STATUS = 0x00
+    CONTROL = 0x01
+    BEGIN = 0x10
+    WORD = 0x11
+    FINISH = 0x12
+    ABORT = 0x13
+    COMMIT = 0x20
+    COMMIT_ENABLE = 0x21
+    TX = 0x30
+    RX = 0x31
+
+
+class Result(IntEnum):
+    OK = 0
+    BAD_COMMAND = 1
+    REJECTED = 2
+    RETRY_FLUSH = 3
+    WOULD_BLOCK = 4
+    RETRY_LOAD = 5
+    CHANNEL_RESET = 6
+
+
+@dataclass(frozen=True)
+class Request:
+    sequence: int
+    operation: Op
+    channel: int
+    argument: int = 0
+    bank: int = 0
+
+    def frame(self) -> bytes:
+        """17 transmit bytes, held under one CS; receive response at offsets 9..16."""
+        if not 0 <= self.sequence <= 255 or self.channel not in (0, 1):
+            raise ValueError('sequence or channel out of range')
+        op = Op(self.operation)
+        if self.bank not in (0, 1) or (self.bank and op not in
+                                      (Op.BEGIN, Op.WORD, Op.FINISH, Op.ABORT)):
+            raise ValueError('invalid bank selector')
+        arg = self.argument
+        if not 0 <= arg <= 0xffffffff:
+            raise ValueError('argument must fit 32 bits')
+        if op == Op.STATUS and arg not in (0, 1):
+            raise ValueError('unknown status page')
+        if op in (Op.FINISH, Op.ABORT, Op.RX) and arg:
+            raise ValueError('reserved argument must be zero')
+        if op == Op.CONTROL and arg not in (0, 1, 3):
+            raise ValueError('CONTROL: 0 reset, 1 released/disabled, 3 enabled')
+        if op == Op.WORD and (arg >> 24 or (arg >> 16) >= 36):
+            raise ValueError('word index outside largest supported image')
+        if op in (Op.COMMIT, Op.COMMIT_ENABLE) and (arg >> 18 or not arg & 0xffff):
+            raise ValueError('COMMIT needs nonzero timeout and two flush bits')
+        if op == Op.TX and arg > 255:
+            raise ValueError('TX argument must be a byte')
+        return bytes((0xa5, self.sequence, op, self.channel | (self.bank << 1))) + \
+            arg.to_bytes(4, 'big') + bytes(9)
+
+    def response(self, received: bytes) -> 'Response':
+        """Require the full exchange and matching identifier/opcode; never retry."""
+        self.frame()  # Reject invalid requests even when only decoding a response.
+        if not isinstance(received, bytes) or len(received) != 17:
+            raise ValueError('expected exactly 17 received bytes')
+        packet = received[9:]
+        if packet[0] != 0x5a or packet[1] != self.sequence or packet[3] != self.operation:
+            raise ValueError('response framing or command correlation failed')
+        result = Result(packet[2])
+        payload = int.from_bytes(packet[4:], 'big')
+        if result != Result.OK and payload:
+            raise ValueError('failed operation has invalid payload')
+        if result == Result.OK:
+            mask = ((0x3ffffff if self.argument == 1 else 0x3ffff)
+                    if self.operation == Op.STATUS else 0xff if self.operation == Op.RX else 0)
+            if payload & ~mask:
+                raise ValueError('reserved response payload bits set')
+        return Response(result, payload)
+
+
+@dataclass(frozen=True)
+class Response:
+    result: Result
+    payload: int
+
+    @property
+    def retryable(self) -> bool:
+        """Only these explicit rejections establish that no operation occurred."""
+        return self.result in (Result.RETRY_FLUSH, Result.WOULD_BLOCK, Result.RETRY_LOAD)
+
+
+def decode_status(payload: int) -> dict:
+    if not 0 <= payload <= 0x3ffff:
+        raise ValueError('reserved status bits set')
+    names = ('reset_released', 'enabled', 'bank', 'image_ready', 'active_valid',
+             'error', 'sequencer_fault', 'rx_overflow', 'runtime_active')
+    status = {name: bool(payload & (1 << bit)) for bit, name in enumerate(names)}
+    status['pc'] = (payload >> 9) & 63
+    status['tx_count'] = (payload >> 15) & 7
+    return status
+
+
+def decode_lifecycle(payload: int) -> dict:
+    """STATUS page 1 is one atomic snapshot; tag is active only when valid is true."""
+    if not 0 <= payload <= 0x3ffffff:
+        raise ValueError('reserved lifecycle bits set')
+    names = ('bank', 'active_valid', 'error', 'reset_released', 'enabled',
+             'update_pending', 'timeout_seen')
+    status = {name: bool(payload & (1 << bit)) for bit, name in enumerate(names, 19)}
+    status['resident_tag'] = payload & 0xffff
+    status['rx_count'] = (payload >> 16) & 7
+    status['rx_empty'] = status['rx_count'] == 0
+    status['rx_full'] = status['rx_count'] == 4
+    return status

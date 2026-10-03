@@ -1,0 +1,604 @@
+#!/bin/sh
+# One entry command for every check group. Run from the repository root:
+#   . flow/env.sh && sh flow/run_all.sh
+#
+# Failure policy: a group fails on a nonzero exit, on any line matching "FAIL",
+# on an explicit tool error, or on a MISSING expected PASS marker. Grep exit
+# status is never used to decide pass/fail.
+STATUS=0
+fail() { STATUS=1; echo "  >>> GROUP FAILED: $1"; }
+
+# Icarus must run with the OSS CAD Suite off PATH. The suite's lib directory
+# shadows the MSYS2 runtime DLLs and vvp.exe then segfaults at startup.
+sim() { ( export PATH="$IVERILOG_BIN:$MSYS_RUNTIME:/usr/bin"; "$@" ); }
+
+# run_sim <logfile> <expected PASS count> <label> -- checks markers, not grep status
+check_log() {
+  LOG="$1"; WANT="$2"; LABEL="$3"
+  if [ ! -s "$LOG" ]; then fail "$LABEL (empty output / tool error)"; return; fi
+  if grep -q "^FAIL" "$LOG"; then
+    echo "  assertion failures:"; grep "^FAIL" "$LOG" | head -5
+    fail "$LABEL"; return
+  fi
+  GOT=$(grep -c "^PASS" "$LOG")
+  if [ "$GOT" -ne "$WANT" ]; then
+    fail "$LABEL (expected $WANT PASS markers, got $GOT)"; return
+  fi
+  grep -hE "^PASS|^NOTE" "$LOG"
+}
+
+mkdir -p build/claude
+
+# ---------------------------------------------------------------------------
+# FORMAL TOOLCHAIN PROBE.
+#
+# sby.exe, yosys-smtbmc.exe and eqy.exe are unsigned 47,616-byte console-script
+# stubs. On this machine they are blocked by a Device Guard (WDAC) policy, while
+# the large real binaries (yosys, yosys-abc, bitwuzla, iverilog) run normally.
+#
+# Without this probe the formal groups fail with "expected N DONE(PASS), got 0",
+# which reads like a verification failure when it is an environment one. A group
+# that CANNOT RUN must never be reported as passing, and must not be reported as
+# a design failure either. It is counted separately and the final verdict says so.
+SKIPPED=0
+FORMAL_OK=1
+FORMAL_WHY=""
+if ! sby.exe --help >/dev/null 2>&1; then
+  FORMAL_OK=0
+  FORMAL_WHY=$(sby.exe --help 2>&1 | head -1)
+elif ! yosys-smtbmc.exe --help >/dev/null 2>&1; then
+  FORMAL_OK=0
+  FORMAL_WHY=$(yosys-smtbmc.exe --help 2>&1 | head -1)
+fi
+if [ "$FORMAL_OK" -eq 0 ]; then
+  echo "################################################################"
+  echo "TOOL-ERROR: the formal toolchain cannot be executed on this host."
+  echo "  $FORMAL_WHY"
+  echo "  Every sby-based group below is SKIPPED, not passed and not failed."
+  echo "  Simulation, synthesis, area and structural groups are unaffected."
+  echo "################################################################"
+fi
+
+# Solver working directories go under build/, NOT under formal/, via sby --prefix.
+#
+# WHY, AND A CORRECTION
+# ---------------------
+# This repository lives under OneDrive, whose sync can hold a file inside a solver
+# working directory. The previous helper here cleared formal/<prefix>_*/ with retries and
+# then continued on the stated grounds that "sby -f overwrites what it needs."
+# THAT ASSUMPTION IS WRONG. When the removal is blocked, sby -f does not overwrite: it
+# aborts the whole run with
+#     ERROR: Directory 'store_latch_bmc' already exists, use -f to overwrite
+# even though -f was passed. Group 9 failed that way twice, reporting 0 of 8 proofs while
+# the proofs themselves were fine -- the same tasks with workdirs elsewhere give 8 of 8
+# PASS. The lock survived killing every solver process, so it is held by the filesystem
+# and not by a job of ours, and it can be neither deleted nor renamed.
+#
+# Writing workdirs elsewhere sidesteps the stuck path, keeps transient solver state out
+# of a synced source directory, and leaves every sby file and reference to it unchanged.
+SBYDIR=build/claude/sby
+run_sby() {   # <sbyfile> <prefix> <logfile>
+  _sby="$1"; _pfx="$2"; _log="$3"
+  mkdir -p "$SBYDIR"
+  rm -rf "$SBYDIR/$_pfx" "$SBYDIR/${_pfx}_"* 2>/dev/null
+  ( cd formal && sby.exe -f --prefix "../$SBYDIR/$_pfx" "$_sby" ) > "$_log" 2>&1
+  _rc=$?
+  # A blocked workdir is a TOOL error, not a verification result. Narrow on purpose: it
+  # requires sby to have produced no verdict at all.
+  if grep -q "already exists, use -f to overwrite" "$_log" && ! grep -q "DONE (" "$_log"; then
+    echo "  TOOL-ERROR sby could not create a working directory (file lock); no result claimed"
+    return 99
+  fi
+  return $_rc
+}
+skip_formal() {
+  SKIPPED=$((SKIPPED+1))
+  echo "  >>> SKIPPED: $1 (formal toolchain blocked, no result claimed)"
+}
+
+
+echo "================ GROUP 1: source integrity ================"
+# Derive the manifest list from what actually exists, so a new handoff cannot be
+# silently omitted from source-integrity coverage.
+#
+# A manifest records the state of a file AT ITS HANDOFF. When the lead later edits
+# a shared source, every older manifest pinning it necessarily stops matching.
+# Treating that as a failure made this group permanently red and told me nothing,
+# so mismatches are now classified by evidence rather than lumped together:
+#
+#   DRIFTED     the file is NEWER than the manifest pinning it. Expected during
+#               active development. Informational, but every instance is named,
+#               because a drifted file is covered by NO current integrity record.
+#   UNEXPLAINED the file is NOT newer than the manifest. Content differs with no
+#               edit to account for it. This is a hard failure.
+#   MISSING     a manifest names a file that does not exist. Hard failure.
+#
+# The group fails on UNEXPLAINED or MISSING, never on DRIFTED alone.
+MANIFESTS=$(ls docs/*-sources.sha256 | sed "s|docs/||; s|-sources.sha256||")
+: > build/claude/g1.log
+: > build/claude/g1_drift.txt
+: > build/claude/g1_unexplained.txt
+: > build/claude/g1_missing.txt
+N_TOT=0
+for m in $MANIFESTS; do
+  F="docs/${m}-sources.sha256"
+  if [ ! -f "$F" ]; then fail "source integrity (missing $F)"; continue; fi
+  tr -d '\015' < "$F" | sha256sum -c - >> build/claude/g1.log 2>&1
+  N_TOT=$(( N_TOT + $(grep -c . "$F") ))
+  # Classify this manifest's mismatches.
+  for bad in $(tr -d '\015' < "$F" | sha256sum -c - 2>/dev/null | grep ": FAILED\$" | sed "s/: FAILED\$//"); do
+    if [ ! -f "$bad" ]; then
+      echo "$m $bad" >> build/claude/g1_missing.txt
+    elif [ "$bad" -nt "$F" ]; then
+      echo "$m $bad" >> build/claude/g1_drift.txt
+    else
+      echo "$m $bad" >> build/claude/g1_unexplained.txt
+    fi
+  done
+done
+N_OK=$(grep -c ": OK\$" build/claude/g1.log)
+N_MAN=$(echo $MANIFESTS | wc -w)
+N_DRIFT=$(grep -c . build/claude/g1_drift.txt)
+N_UNEXP=$(grep -c . build/claude/g1_unexplained.txt)
+N_MISS=$(grep -c . build/claude/g1_missing.txt)
+echo "  ${N_OK}/${N_TOT} entries match across ${N_MAN} handoff manifests"
+echo "  drifted: ${N_DRIFT}   unexplained: ${N_UNEXP}   missing: ${N_MISS}"
+
+if [ "$N_DRIFT" -gt 0 ]; then
+  echo "  NOTE files edited after the manifest pinning them, so no current manifest covers them:"
+  awk "{print \$2}" build/claude/g1_drift.txt | sort -u | sed "s/^/    /"
+  echo "  NOTE the manifest owner should re-pin these; measurements against them"
+  echo "       are only as good as the digest the measuring script records itself."
+fi
+if [ "$N_MISS" -gt 0 ]; then
+  echo "  missing files named by a manifest:"; sed "s/^/    /" build/claude/g1_missing.txt
+  fail "source integrity (${N_MISS} manifest entries name files that do not exist)"
+fi
+if [ "$N_UNEXP" -gt 0 ]; then
+  echo "  UNEXPLAINED mismatches (content differs, file not newer than manifest):"
+  sed "s/^/    /" build/claude/g1_unexplained.txt
+  fail "source integrity (${N_UNEXP} unexplained mismatch(es))"
+fi
+# Every entry must be accounted for by exactly one of the four dispositions.
+N_ACC=$(( N_OK + N_DRIFT + N_UNEXP + N_MISS ))
+[ "$N_ACC" -eq "$N_TOT" ] || fail "source integrity (accounting gap: ${N_ACC} classified of ${N_TOT} entries)"
+
+echo "================ GROUP 1b: this workstream's own files are all present ================"
+# Every path in reports/claude-deliverables.sha256 must still EXIST.
+#
+# WHY THIS EXISTS
+# ---------------
+# Two harnesses of mine were destroyed by my own cleanup commands during this work:
+# "rm -rf formal/store_gclk_*" matched formal/store_gclk_fv.sv as well as the solver
+# working directories it was aimed at, and "rm -rf formal/guard_*" likewise matched
+# formal/guard_fv.sv. Neither deletion announced itself. The first surfaced much later as
+# a confusing group failure; the second surfaced as sby reporting
+# "FileNotFoundError: 'guard_fv.sv'" three groups after the damage was done.
+#
+# A missing deliverable is caught here, in seconds, before anything that depends on it
+# runs and reports something that looks like a verification failure.
+#
+# Only EXISTENCE is checked, not the hashes. The manifest covers this report, which is
+# edited constantly, so a hash comparison would be red almost always and would therefore
+# be ignored -- which is worse than not having it. Changed hashes are printed as
+# information. Regenerating the manifest is deliberately NOT done here: it derives from
+# the tree, so a deleted file would quietly drop out of it and the check would pass.
+MANIFEST=reports/claude-deliverables.sha256
+if [ ! -f "$MANIFEST" ]; then
+  fail "deliverables manifest $MANIFEST is itself missing"
+else
+  MISSING=0; CHANGED=0; TOTAL=0
+  while read -r h f; do
+    f=${f#\*}
+    [ -z "$f" ] && continue
+    TOTAL=$((TOTAL+1))
+    if [ ! -f "$f" ]; then
+      echo "  MISSING $f"
+      MISSING=$((MISSING+1))
+    elif [ "$(sha256sum "$f" | awk '{print $1}')" != "$h" ]; then
+      CHANGED=$((CHANGED+1))
+    fi
+  done < "$MANIFEST"
+  echo "  $TOTAL files listed, $MISSING missing, $CHANGED changed since the manifest was written"
+  if [ "$MISSING" -ne 0 ]; then
+    fail "deliverables missing ($MISSING of $TOTAL); a cleanup glob most likely ate them"
+  fi
+fi
+
+echo "================ GROUP 2: reproduce lead smoke tests ================"
+: > build/claude/g2.log
+for cfg in "32 1" "16 1" "16 0"; do
+  set -- $cfg
+  sim iverilog.exe -g2012 -Wall -s tb_storage_shift \
+    -Ptb_storage_shift.DEPTH=$1 -Ptb_storage_shift.USE_LATCHES=$2 \
+    -o build/claude/repro_$1_$2.vvp -c benchmark.f src/bench/tb_storage_shift.sv \
+    >> build/claude/g2.log 2>&1
+  sim vvp.exe build/claude/repro_$1_$2.vvp >> build/claude/g2.log 2>&1
+done
+check_log build/claude/g2.log 3 "lead smoke reproduction"
+
+echo "================ GROUP 3: independent storage tests ================"
+: > build/claude/g3.log
+for cfg in "32 1" "16 1" "16 0"; do
+  set -- $cfg
+  sim iverilog.exe -g2012 -Wall -s tb_claude_storage \
+    -Ptb_claude_storage.DEPTH=$1 -Ptb_claude_storage.USE_LATCHES=$2 \
+    -o build/claude/c_$1_$2.vvp -c benchmark.f tests/tb_claude_storage.sv \
+    >> build/claude/g3.log 2>&1
+  sim vvp.exe build/claude/c_$1_$2.vvp >> build/claude/g3.log 2>&1
+done
+check_log build/claude/g3.log 3 "independent storage"
+
+echo "================ GROUP 4: independent SHIFT tests ================"
+: > build/claude/g4.log
+sim iverilog.exe -g2012 -Wall -s tb_claude_shift \
+  -o build/claude/shift.vvp src/pe_shift.v tests/tb_claude_shift.sv >> build/claude/g4.log 2>&1
+sim vvp.exe build/claude/shift.vvp >> build/claude/g4.log 2>&1
+check_log build/claude/g4.log 1 "independent SHIFT"
+
+echo "================ GROUP 5: independent guard tests ================"
+# NOTE: this harness is not width-portable below 3 bits. It drives literal
+# deadlines (4, 5, 6) that truncate to zero at WATCHDOG_WIDTH=1 and are then
+# rejected by the DUT, which is correct DUT behaviour and a harness limitation.
+# T=1 itself is covered inside the W=8 run (case G5). W=1 remains a gap.
+: > build/claude/g5.log
+for W in 8 16; do
+  sim iverilog.exe -g2012 -Wall -s tb_claude_guard \
+    -Ptb_claude_guard.WATCHDOG_WIDTH=$W \
+    -o build/claude/guard_$W.vvp src/pe_safe_drain.v tests/tb_claude_guard.sv \
+    >> build/claude/g5.log 2>&1
+  sim vvp.exe build/claude/guard_$W.vvp >> build/claude/g5.log 2>&1
+done
+check_log build/claude/g5.log 2 "independent guard"
+
+echo "================ GROUP 6: formal (sby) ================"
+if [ "$FORMAL_OK" -eq 1 ]; then
+  run_sby guard.sby guard build/claude/sby_guard.log
+  SBY_RC=$?
+  grep -E "DONE \(PASS|DONE \(FAIL|successful proof by" build/claude/sby_guard.log
+  PASSCOUNT=$(grep -c "DONE (PASS" build/claude/sby_guard.log)
+  if [ "$SBY_RC" -ne 0 ] || [ "$PASSCOUNT" -ne 3 ]; then
+    fail "formal (expected 3 DONE(PASS), got $PASSCOUNT, rc=$SBY_RC)"
+  fi
+else
+  skip_formal "formal (sby)"
+fi
+
+echo "================ GROUP 7: mutation detection ================"
+if [ "$FORMAL_OK" -eq 1 ]; then
+  sh flow/mutation_test.sh > build/claude/g7.log 2>&1
+  MUT_RC=$?
+  grep -E "^MUTANT|simulation:|^PASS mutation|^FAIL mutation" build/claude/g7.log
+  [ "$MUT_RC" -eq 0 ] || fail "mutation"
+else
+  skip_formal "mutation detection (its formal arm needs sby)"
+fi
+
+echo "================ GROUP 8: generic-cell synthesis ================"
+sh flow/synth_benchmark.sh > build/claude/g8.log 2>&1 || fail "synthesis run"
+for t in 32_1 16_1 16_0 32_0; do
+  TOT=$(grep -A40 "design hierarchy" build/claude/synth_$t.log | grep -E "^\s+[0-9]+ cells" | tail -1 | tr -s ' ')
+  echo "  DEPTH_LATCH=$t ->$TOT"
+  [ -n "$TOT" ] || fail "synthesis stat $t"
+done
+
+echo "================ GROUP 9: storage formal (sby) ================"
+if [ "$FORMAL_OK" -eq 1 ]; then
+  run_sby store.sby store build/claude/sby_store.log
+  SBY2_RC=$?
+  grep -E "DONE \(PASS|DONE \(FAIL|successful proof by" build/claude/sby_store.log
+  P2=$(grep -c "DONE (PASS" build/claude/sby_store.log)
+  if [ "$SBY2_RC" -ne 0 ] || [ "$P2" -ne 8 ]; then
+    fail "storage formal (expected 8 DONE(PASS), got $P2, rc=$SBY2_RC)"
+  fi
+else
+  skip_formal "storage formal (sby)"
+fi
+
+echo "================ GROUP 10: mapped-netlist isolation ================"
+sh flow/isolation_check.sh > build/claude/g10.log 2>&1
+ISO_RC=$?
+grep -E "^DEPTH=|STORAGE reachable|>>>|^PASS isolation|^FAIL isolation" build/claude/g10.log
+[ "$ISO_RC" -eq 0 ] || fail "isolation"
+
+echo "================ GROUP 11: block formal, CNT and queues ================"
+if [ "$FORMAL_OK" -eq 1 ]; then
+  # Prune EVERY blocks_* work directory, not a hand-listed subset: a task removed
+  # from blocks.sby would otherwise leave a stale directory that still contains an
+  # old model and log, and could be mistaken for current evidence.
+  run_sby blocks.sby blocks build/claude/sby_blocks.log
+  SBY3_RC=$?
+  grep -E "DONE \(PASS|DONE \(FAIL|successful proof by" build/claude/sby_blocks.log
+  P3=$(grep -c "DONE (PASS" build/claude/sby_blocks.log)
+  if [ "$SBY3_RC" -ne 0 ] || [ "$P3" -ne 16 ]; then
+    fail "block formal (expected 16 DONE(PASS), got $P3, rc=$SBY3_RC)"
+  fi
+else
+  skip_formal "block formal, CNT and queues"
+fi
+
+echo "================ GROUP 12: structural, loops and latches ================"
+sh flow/structural_check.sh > build/claude/g12.log 2>&1
+ST_RC=$?
+grep -E "^  (PASS|FAIL)|^---|^PASS structural|^FAIL structural|>>>" build/claude/g12.log
+[ "$ST_RC" -eq 0 ] || fail "structural"
+
+echo "================ GROUP 13: independent UART TX decode ================"
+: > build/claude/g13.log
+sim iverilog.exe -g2012 -Wall -s tb_claude_uart_tx \
+  -o build/claude/uart.vvp -c uart-demo.f tests/tb_claude_uart_tx.sv \
+  >> build/claude/g13.log 2>&1
+sim vvp.exe build/claude/uart.vvp >> build/claude/g13.log 2>&1
+check_log build/claude/g13.log 1 "independent UART TX"
+
+echo "================ GROUP 14: UART decoder mutation ================"
+sh flow/uart_mutation_test.sh > build/claude/g14.log 2>&1
+UM_RC=$?
+grep -E "^MUTANT|^PASS uart-mutation|^FAIL uart-mutation" build/claude/g14.log
+[ "$UM_RC" -eq 0 ] || fail "uart mutation"
+
+echo "================ GROUP 15: assembled channel formal ================"
+# A missing INPUT is not a verification result. formal/channel_fv.sv was destroyed by a
+# cleanup glob of mine (see GROUP 1b) and, until it is restored, sby would abort with a
+# FileNotFoundError that reads like a proof failure. Group 1b is where that loss is
+# reported red; here it is a SKIP with the reason named, so nothing is claimed either
+# way about channel launch atomicity.
+if [ ! -f formal/channel_fv.sv ]; then
+  echo "  INPUT MISSING: formal/channel_fv.sv is absent, so no channel result is claimed."
+  skip_formal "assembled channel formal (harness file missing, see GROUP 1b)"
+elif [ "$FORMAL_OK" -eq 1 ]; then
+  run_sby channel.sby channel build/claude/sby_channel.log
+  SBY4_RC=$?
+  grep -E "DONE \(PASS|DONE \(FAIL" build/claude/sby_channel.log
+  P4=$(grep -c "DONE (PASS" build/claude/sby_channel.log)
+  if [ "$SBY4_RC" -ne 0 ] || [ "$P4" -ne 2 ]; then
+    fail "channel formal (expected 2 DONE(PASS), got $P4, rc=$SBY4_RC)"
+  fi
+else
+  skip_formal "assembled channel formal"
+fi
+
+echo "================ GROUP 16: independent UART RX decode ================"
+: > build/claude/g16.log
+sim iverilog.exe -g2012 -Wall -s tb_claude_uart_rx   -o build/claude/urx.vvp -c uart-rx-demo.f tests/tb_claude_uart_rx.sv   >> build/claude/g16.log 2>&1
+sim vvp.exe build/claude/urx.vvp >> build/claude/g16.log 2>&1
+check_log build/claude/g16.log 1 "independent UART RX"
+
+echo "================ GROUP 17: host image profile and CRC ================"
+mkdir -p build/host-image
+python tools/host/dev_image.py tools/host/examples/image-16-config.json   --output build/host-image/example.json --mem build/host-image/example.mem   > build/claude/g17_pack.log 2>&1
+PACK_RC=$?
+python tests/check_dev_image.py build/host-image/example.json > build/claude/g17.log 2>&1
+CHK_RC=$?
+grep -E "^PASS|^FAIL|  FAIL" build/claude/g17.log | head -6
+if [ "$PACK_RC" -ne 0 ] || [ "$CHK_RC" -ne 0 ]; then
+  fail "host image profile/CRC (pack rc=$PACK_RC, check rc=$CHK_RC)"
+fi
+
+echo "================ GROUP 18: prototype area, with source provenance ================"
+# Measures the four storage variants of pe_programmable_proto against one pinned
+# source digest, and carries a control arm proving that chparam + "synth -top"
+# still fails, which is what the withdrawal of the tool-defect claim rests on.
+# Area here is an ESTIMATE on a proxy library and discharges no gate.
+bash flow/proto_area.sh > build/claude/g18.log 2>&1
+PA_RC=$?
+sed -n "4,12p" build/claude/g18.log
+PA_MARK=$(grep -c "^PASS proto_area" build/claude/g18.log)
+if [ "$PA_RC" -ne 0 ] || [ "$PA_MARK" -ne 1 ]; then
+  fail "prototype area provenance (rc=$PA_RC, PASS markers=$PA_MARK)"
+fi
+
+echo "================ GROUP 19: sequencer formal, legality and retirement ================"
+if [ "$FORMAL_OK" -eq 1 ]; then
+  # Delegated to flow/seq_formal.sh so the RTL and assembler digests are recorded
+  # WITH the verdict. The legality predicate is derived from the assembler, so a
+  # change to either file can invalidate the differential; that happened once and
+  # is why the provenance is part of the check rather than a note.
+  bash flow/seq_formal.sh > build/claude/g19.log 2>&1
+  SEQ_RC=$?
+  grep -E "RTL under proof|encoding source|cover statements reached|successful proof by|DONE \(FAIL|^FAIL|^PASS seq-formal|provenance:" build/claude/g19.log
+  SEQ_MARK=$(grep -c "^PASS seq-formal" build/claude/g19.log)
+  if [ "$SEQ_RC" -ne 0 ] || [ "$SEQ_MARK" -ne 1 ]; then
+    fail "sequencer formal (rc=$SEQ_RC, PASS markers=$SEQ_MARK)"
+  fi
+else
+  skip_formal "sequencer formal"
+fi
+
+echo "================ GROUP 20: sequencer harness mutation detection ================"
+if [ "$FORMAL_OK" -eq 1 ]; then
+  # Capture the production hash BEFORE the sweep, so the untouched-RTL check
+  # below compares against the pre-sweep state rather than the post-sweep one.
+  SEQ_SRC_HASH=$(sha256sum src/prototype/pe_seq_proto.v | cut -c1-64)
+  bash flow/seq_mutation_test.sh > build/claude/g20.log 2>&1
+  SM_RC=$?
+  grep -E "^MUTANT|^PASS seq-mutation|^FAIL seq-mutation" build/claude/g20.log
+  SM_MARK=$(grep -c "^PASS seq-mutation" build/claude/g20.log)
+  if [ "$SM_RC" -ne 0 ] || [ "$SM_MARK" -ne 1 ]; then
+    fail "sequencer mutation detection (rc=$SM_RC, PASS markers=$SM_MARK)"
+  fi
+  # The production sequencer must be byte-identical after a mutation sweep.
+  if [ "$(sha256sum src/prototype/pe_seq_proto.v | cut -c1-64)" != "$SEQ_SRC_HASH" ]; then
+    fail "sequencer mutation left production RTL modified"
+  else
+    echo "  production pe_seq_proto.v unchanged by the sweep"
+  fi
+  echo
+else
+  skip_formal "sequencer harness mutation detection (pure sby)"
+fi
+
+echo "================ GROUP 21: independent program fit and encodings ================"
+# Recomputes every supplied program word count AND encoding from the documented
+# ISA tables, then compares against what the assembler emits. Program fit is the
+# evidence that decides storage DEPTH, so it should not rest on a handoff table.
+# The script runs its own negative control first and fails if a deliberately
+# wrong encoding would go unnoticed.
+python tests/check_program_fit.py > build/claude/g21.log 2>&1
+PF_RC=$?
+grep -E "negative control|words   16w|DEPTH CONSEQUENCE|needs [0-9]+ words|^PASS check_program_fit|^FAIL check_program_fit" build/claude/g21.log
+PF_MARK=$(grep -c "^PASS check_program_fit" build/claude/g21.log)
+if [ "$PF_RC" -ne 0 ] || [ "$PF_MARK" -ne 1 ]; then
+  fail "program fit (rc=$PF_RC, PASS markers=$PF_MARK)"
+fi
+
+echo "================ GROUP 22: live channel swap, the headline claim ================"
+# Two instances of the programmable top with bit-identical channel-0 stimulus;
+# only one has its peer channel reprogrammed and re-committed mid-run. Channel 0
+# must be bit-identical between them. Every variant is ALSO run with a deliberate
+# channel-0 disturbance that the differential is required to detect, so a pass
+# cannot come from a comparison that is incapable of failing.
+bash flow/live_swap_test.sh > build/claude/g22.log 2>&1
+LS_RC=$?
+grep -E "DEPTH=|divergent cycles|^PASS live-swap|^FAIL live-swap|TOOL-ERROR" build/claude/g22.log
+LS_MARK=$(grep -c "^PASS live-swap" build/claude/g22.log)
+if [ "$LS_RC" -ne 0 ] || [ "$LS_MARK" -ne 1 ]; then
+  fail "live channel swap (rc=$LS_RC, PASS markers=$LS_MARK)"
+fi
+
+echo "================ GROUP 23: independent SPI mode-0 wire check ================"
+# Decodes MOSI, MISO, SCLK and CS against the documented mode-0 contract with my
+# own peripheral model, across all four storage variants at both tested half
+# periods. Every combination also runs a wrong-bit-order control that MUST be
+# detected: an earlier revision of this test passed while double-pushing every
+# byte, because the oracle and the wire were corrupted identically.
+bash flow/spi_mode0_test.sh > build/claude/g23.log 2>&1
+SPI_RC=$?
+grep -E "DEPTH=|transactions,|^PASS spi-mode0|^FAIL spi-mode0|TOOL-ERROR" build/claude/g23.log
+SPI_MARK=$(grep -c "^PASS spi-mode0" build/claude/g23.log)
+if [ "$SPI_RC" -ne 0 ] || [ "$SPI_MARK" -ne 1 ]; then
+  fail "SPI mode-0 wire check (rc=$SPI_RC, PASS markers=$SPI_MARK)"
+fi
+
+echo "================ GROUP 24: independent I2C probe on a resolved bus ================"
+# Models the open-drain bus properly: both lines are the AND of all drivers with a
+# pull-up, and the RESOLVED value is fed back into the design own input pins, so it
+# reads the bus rather than its own drive. That closed loop is what makes
+# acknowledgement and clock stretching testable. Every combination also runs a
+# broken-bus control that MUST be detected.
+bash flow/i2c_probe_test.sh > build/claude/g24.log 2>&1
+I2C_RC=$?
+grep -E "LATCH=|starts,|^PASS i2c-probe|^FAIL i2c-probe|TOOL-ERROR" build/claude/g24.log
+I2C_MARK=$(grep -c "^PASS i2c-probe" build/claude/g24.log)
+if [ "$I2C_RC" -ne 0 ] || [ "$I2C_MARK" -ne 1 ]; then
+  fail "I2C probe on a resolved bus (rc=$I2C_RC, PASS markers=$I2C_MARK)"
+fi
+
+echo "================ GROUP 25: independent I2C write transactions ================"
+# Host-paced write on the same resolved open-drain bus: address ACK then a data
+# byte, an address NACK that stops by itself, an immediate STOP token, and a data
+# NACK. Each variant also runs a broken-bus control that MUST be detected.
+bash flow/i2c_write_test.sh > build/claude/g25.log 2>&1
+IW_RC=$?
+grep -E "LATCH=|starts,|^PASS i2c-write|^FAIL i2c-write|TOOL-ERROR" build/claude/g25.log
+IW_MARK=$(grep -c "^PASS i2c-write" build/claude/g25.log)
+if [ "$IW_RC" -ne 0 ] || [ "$IW_MARK" -ne 1 ]; then
+  fail "I2C write transactions (rc=$IW_RC, PASS markers=$IW_MARK)"
+fi
+
+echo "================ GROUP 26: independent I2C multi-byte read ================"
+# The roles invert here: this file transmits the data bytes and the CONTROLLER
+# acknowledges them, so every intermediate ACK and the single final NACK are
+# checked from the other side. Reads of length 1, 2 and 4 plus an address NACK
+# give four intermediate acknowledgements and three final NACKs, asserted by
+# arithmetic rather than observed. A broken-bus control MUST be detected.
+bash flow/i2c_read_test.sh > build/claude/g26.log 2>&1
+IR_RC=$?
+grep -E "LATCH=|starts,|^PASS i2c-read|^FAIL i2c-read|TOOL-ERROR" build/claude/g26.log
+IR_MARK=$(grep -c "^PASS i2c-read" build/claude/g26.log)
+if [ "$IR_RC" -ne 0 ] || [ "$IR_MARK" -ne 1 ]; then
+  fail "I2C multi-byte read (rc=$IR_RC, PASS markers=$IR_MARK)"
+fi
+
+echo "================ GROUP 27: independent I2C combined transfer ================"
+# Write prefix, repeated START with no STOP between, read address, one target byte
+# NACKed by the controller, one final STOP. One code path in the program serves both
+# directions, so the decoder switches role per transfer: it samples and acknowledges
+# on a write, and drives the byte and observes the controller NACK on the 0xff read.
+# Two responses per transfer and none for control tokens are asserted by count.
+bash flow/i2c_combined_test.sh > build/claude/g27.log 2>&1
+IC_RC=$?
+grep -E "LATCH=|starts |^PASS i2c-combined|^FAIL i2c-combined|TOOL-ERROR" build/claude/g27.log
+IC_MARK=$(grep -c "^PASS i2c-combined" build/claude/g27.log)
+if [ "$IC_RC" -ne 0 ] || [ "$IC_MARK" -ne 1 ]; then
+  fail "I2C combined transfer (rc=$IC_RC, PASS markers=$IC_MARK)"
+fi
+
+echo "================ GROUP 28: RTL versus netlist equivalence, whole-module ================"
+# Synthesis sits between the RTL every formal property is proven about and the netlist
+# that gets fabricated. This compares each module AS A WHOLE, so no partition input
+# is left free to take a value the surrounding design cannot produce -- the flaw that
+# made the partitioned EQY run report failures that meant nothing (4w.3).
+#
+# This group is pinned loosely ON PURPOSE: it bounds the result from the bad side only, so
+# that strengthening a module later is an improvement the suite accepts, while any
+# regression fails here. It requires 19 modules attempted, at least 18 established, at
+# most 1 unestablished and at most 3 established only BOUNDED.
+#
+# The one unestablished module, pe_spi_transport, is a NAMED exception inside
+# equiv_miter.sh, printed on every run with its reason. It is named rather than threshold
+# away: its arm-B baseline passes but none of its mutants are caught, so the comparison
+# cannot be shown able to fail, and counting that as a pass is the precise failure mode
+# this suite exists to catch.
+#
+# pe_channel and the two top-level prototypes are NOT in this group: one arm-A pass over
+# pe_channel takes about nine minutes. They run with EQUIV_DEEP=1 and are reported
+# separately, so this group does not claim to cover the channel or the chip.
+bash flow/equiv_miter.sh > build/claude/g28.log 2>&1
+EQM_RC=$?
+grep -E "UNBOUNDED|BOUNDED|UNESTABLISHED|out of scope|^PASS equiv-miter|^NOTE equiv-miter|TOOL-ERROR|modules attempted|of the established" build/claude/g28.log
+EQM_MARK=$(grep -c "^PASS equiv-miter" build/claude/g28.log)
+EQM_ATT_LINE=$(grep -E "^  [0-9]+ modules attempted:" build/claude/g28.log | tail -1)
+EQM_SPLIT=$(grep -E "^  of the established:" build/claude/g28.log | tail -1)
+# Extracted with grep -o rather than a sed backreference. An earlier revision used
+# sed -E 's/.../p' and the backreference was lost in editing, leaving an EMPTY
+# replacement, so every value came back blank and the gate failed on a healthy run.
+EQM_ATT=$(echo "$EQM_ATT_LINE" | grep -oE "^  [0-9]+" | grep -oE "[0-9]+")
+EQM_EST=$(echo "$EQM_ATT_LINE" | grep -oE "[0-9]+ established" | grep -oE "^[0-9]+")
+EQM_UNE=$(echo "$EQM_ATT_LINE" | grep -oE "[0-9]+ unestablished" | grep -oE "^[0-9]+")
+EQM_BND=$(echo "$EQM_SPLIT" | grep -oE "[0-9]+ bounded to depth" | grep -oE "^[0-9]+")
+# An unparseable summary must FAIL, never default to something that passes.
+[ -z "${EQM_ATT:-}" ] && EQM_ATT=0
+[ -z "${EQM_EST:-}" ] && EQM_EST=0
+[ -z "${EQM_UNE:-}" ] && EQM_UNE=99
+[ -z "${EQM_BND:-}" ] && EQM_BND=99
+if [ "$EQM_RC" -ne 0 ] || [ "$EQM_MARK" -ne 1 ]; then
+  fail "RTL versus netlist equivalence (rc=$EQM_RC, PASS markers=$EQM_MARK)"
+elif [ "$EQM_ATT" -ne 19 ] || [ "$EQM_EST" -lt 18 ] || [ "$EQM_UNE" -gt 1 ] || [ "$EQM_BND" -gt 3 ]; then
+  fail "RTL versus netlist equivalence: $EQM_ATT attempted, $EQM_EST established, $EQM_UNE unestablished, $EQM_BND bounded; expected 19 / >=18 / <=1 / <=3"
+fi
+
+echo "================ GROUP 29: latch storage, unbounded ================"
+# Closes what section 11 item 6 asked for: SP1 to SP6 proven unbounded for the LATCH
+# variant under clk2fflogic, at both DEPTH=16 and DEPTH=32, through a harness with no
+# $past in it. The latch variant is the only storage candidate 4r.6 leaves standing, so
+# this was the surviving candidate with the weakest evidence.
+#
+# The script carries its own controls and reports SKIP rather than a verdict when sby is
+# blocked, so only its single PASS marker is checked here. Its flip-flop control arm,
+# latch-inference guard, cover counts and three mutants all have to hold for that marker
+# to appear.
+if [ "$FORMAL_OK" -eq 1 ]; then
+  bash flow/store_gclk_formal.sh > build/claude/g29.log 2>&1
+  GCLK_RC=$?
+  grep -E "PROVEN unbounded|covers reached|DETECTED|MISSED|^PASS store-gclk|^FAIL store-gclk|^SKIP store-gclk|TOOL-ERROR" build/claude/g29.log
+  GCLK_MARK=$(grep -c "^PASS store-gclk" build/claude/g29.log)
+  GCLK_SKIP=$(grep -c "^SKIP store-gclk" build/claude/g29.log)
+  if [ "$GCLK_SKIP" -eq 1 ]; then
+    skip_formal "latch storage unbounded (sby blocked)"
+  elif [ "$GCLK_RC" -ne 0 ] || [ "$GCLK_MARK" -ne 1 ]; then
+    fail "latch storage unbounded (rc=$GCLK_RC, PASS markers=$GCLK_MARK)"
+  fi
+else
+  skip_formal "latch storage unbounded (sby)"
+fi
+
+if [ "$STATUS" -ne 0 ]; then
+  echo "ONE OR MORE GROUPS FAILED"
+elif [ "$SKIPPED" -ne 0 ]; then
+  echo "ALL RUNNABLE GROUPS PASS, $SKIPPED SKIPPED because the formal toolchain is blocked"
+  echo "This is NOT a full pass: no formal result is claimed from this run."
+else
+  echo "ALL GROUPS PASS"
+fi
+exit $STATUS

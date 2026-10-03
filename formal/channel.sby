@@ -1,0 +1,48 @@
+[tasks]
+ch_bmc
+ch_cover
+
+[options]
+ch_bmc: mode bmc
+ch_bmc: depth 10
+ch_cover: mode cover
+ch_cover: depth 12
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal pe_program_bank.v
+read -formal pe_program_store_local.v
+read -formal pe_image_loader.v
+read -formal pe_safe_drain.v
+read -formal pe_activation.v
+read -formal pe_div.v
+read -formal pe_cnt.v
+read -formal pe_shift.v
+read -formal pe_edge.v
+read -formal pe_transfer_engine.v
+read -formal pe_fifo.v
+read -formal pe_channel_queues.v
+read -formal pe_pin_bank.v
+read -formal pe_channel.v
+read -formal channel_fv.sv
+prep -top channel_fv
+check -assert
+
+[files]
+../src/pe_program_bank.v
+../src/pe_program_store_local.v
+../src/pe_image_loader.v
+../src/pe_safe_drain.v
+../src/pe_activation.v
+../src/pe_div.v
+../src/pe_cnt.v
+../src/pe_shift.v
+../src/pe_edge.v
+../src/pe_transfer_engine.v
+../src/pe_fifo.v
+../src/pe_channel_queues.v
+../src/pe_pin_bank.v
+../src/pe_channel.v
+channel_fv.sv

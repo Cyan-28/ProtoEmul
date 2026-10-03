@@ -1,0 +1,4 @@
+input 0 0 __pi_stop_i
+input 1 0 __pi_reset_n_i
+input 2 0 __pi_event_i
+input 3 0 __pi_active_o

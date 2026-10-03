@@ -1,0 +1,7 @@
+read_liberty -ignore_miss_func ../.local-tools/dl/sg13g2_stdcell.lib
+read_verilog ../build/claude/netlist_pe_cnt.v
+prep -top pe_cnt
+opt_clean
+check -initdrv
+setundef -undriven -undef
+write_rtlil cnt_eqy/gate.il

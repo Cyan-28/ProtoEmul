@@ -1,0 +1,78 @@
+[tasks]
+img_prove
+img_cover
+local_prove
+local_cover
+dff_bmc
+dff_prove
+dff_cover
+latch_bmc
+
+[options]
+img_prove: mode prove
+img_prove: depth 12
+img_cover: mode cover
+img_cover: depth 12
+local_prove: mode prove
+local_prove: depth 12
+local_cover: mode cover
+local_cover: depth 12
+dff_bmc:   mode bmc
+dff_bmc:   depth 12
+dff_prove: mode prove
+dff_prove: depth 12
+dff_cover: mode cover
+dff_cover: depth 12
+# The latch variant is modelled with clk2fflogic (multiclock on), which represents
+# level-sensitive transparency correctly instead of assuming edge behaviour.
+# It is far more expensive, so it is run bounded only.
+latch_bmc: mode bmc
+latch_bmc: depth 8
+latch_bmc: multiclock on
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal pe_program_bank.v
+img_prove: read -formal pe_program_store_local.v
+img_cover: read -formal pe_program_store_local.v
+img_prove: read -formal pe_image_store.v
+img_cover: read -formal pe_image_store.v
+img_prove: read -formal imagestore_fv.sv
+img_cover: read -formal imagestore_fv.sv
+img_prove: prep -top imagestore_fv
+img_prove: check -assert
+img_cover: prep -top imagestore_fv
+img_cover: check -assert
+local_prove: read -formal pe_program_store_local.v
+local_cover: read -formal pe_program_store_local.v
+local_prove: read -formal store_local_fv.sv
+local_cover: read -formal store_local_fv.sv
+read -formal pe_program_store.v
+read -formal store_fv.sv
+dff_bmc:   chparam -set DEPTH 16 -set USE_LATCHES 0 store_fv
+dff_prove: chparam -set DEPTH 16 -set USE_LATCHES 0 store_fv
+dff_cover: chparam -set DEPTH 16 -set USE_LATCHES 0 store_fv
+latch_bmc: chparam -set DEPTH 16 -set USE_LATCHES 1 -set USE_PAST_PROPS 0 store_fv
+local_prove: prep -top store_local_fv
+local_cover: prep -top store_local_fv
+local_prove: check -assert
+local_cover: check -assert
+dff_bmc: prep -top store_fv
+dff_prove: prep -top store_fv
+dff_cover: prep -top store_fv
+latch_bmc: prep -top store_fv
+dff_bmc: check -assert
+dff_prove: check -assert
+dff_cover: check -assert
+latch_bmc: check -assert
+
+[files]
+../src/pe_image_store.v
+imagestore_fv.sv
+../src/pe_program_store_local.v
+store_local_fv.sv
+../src/pe_program_bank.v
+../src/pe_program_store.v
+store_fv.sv

@@ -1,0 +1,788 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.69+150 (git sha1 0d3483f04-dirty, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)
+
+-- Executing script file `../model/design.ys' --
+
+1. Executing Verilog-2005 frontend: pe_program_bank.v
+Parsing formal SystemVerilog input from `pe_program_bank.v' to AST representation.
+Storing AST representation for module `$abstract\pe_program_bank'.
+Successfully finished Verilog frontend.
+
+2. Executing Verilog-2005 frontend: pe_program_store.v
+Parsing formal SystemVerilog input from `pe_program_store.v' to AST representation.
+Storing AST representation for module `$abstract\pe_program_store'.
+Successfully finished Verilog frontend.
+
+3. Executing Verilog-2005 frontend: gclk_store_fv.sv
+Parsing formal SystemVerilog input from `gclk_store_fv.sv' to AST representation.
+Storing AST representation for module `$abstract\gclk_store_fv'.
+Successfully finished Verilog frontend.
+Parameter \DEPTH = 32
+Parameter \USE_LATCHES = 0
+
+4. Executing AST frontend in derive mode using pre-parsed AST for module `\gclk_store_fv'.
+Parameter \DEPTH = 32
+Parameter \USE_LATCHES = 0
+Generating RTLIL representation for module `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\gclk_store_fv'.
+
+5. Executing PREP pass.
+
+5.1. Executing HIERARCHY pass (managing design hierarchy).
+
+5.2. Executing AST frontend in derive mode using pre-parsed AST for module `\gclk_store_fv'.
+Generating RTLIL representation for module `\gclk_store_fv'.
+
+5.2.1. Analyzing design hierarchy..
+Top module:  \gclk_store_fv
+Parameter \DEPTH = 32
+Parameter \USE_LATCHES = 0
+
+5.2.2. Executing AST frontend in derive mode using pre-parsed AST for module `\pe_program_store'.
+Parameter \DEPTH = 32
+Parameter \USE_LATCHES = 0
+Generating RTLIL representation for module `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store'.
+
+5.2.3. Analyzing design hierarchy..
+Top module:  \gclk_store_fv
+Used module:     $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store
+Parameter \DEPTH = 32
+Parameter \USE_LATCHES = 0
+
+5.2.4. Executing AST frontend in derive mode using pre-parsed AST for module `\pe_program_bank'.
+Parameter \DEPTH = 32
+Parameter \USE_LATCHES = 0
+Generating RTLIL representation for module `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank'.
+Warning: Replacing memory \words with list of registers. See pe_program_bank.v:28
+Parameter \DEPTH = 32
+Parameter \USE_LATCHES = 0
+Found cached RTLIL representation for module `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank'.
+Parameter \DEPTH = 32
+Parameter \USE_LATCHES = 0
+Found cached RTLIL representation for module `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank'.
+Parameter \DEPTH = 32
+Parameter \USE_LATCHES = 0
+Found cached RTLIL representation for module `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank'.
+
+5.2.5. Analyzing design hierarchy..
+Top module:  \gclk_store_fv
+Used module:     $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store
+Used module:         $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank
+
+5.2.6. Analyzing design hierarchy..
+Top module:  \gclk_store_fv
+Used module:     $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store
+Used module:         $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank
+Removing unused module `$abstract\gclk_store_fv'.
+Removing unused module `$abstract\pe_program_store'.
+Removing unused module `$abstract\pe_program_bank'.
+Removed 3 unused modules.
+Module gclk_store_fv directly or indirectly contains formal properties -> setting "keep" attribute.
+
+5.3. Executing PROC pass (convert processes to netlists).
+
+5.3.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Found and cleaned up 2 empty switches in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.$proc$pe_program_store.v:103$321'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.$proc$pe_program_store.v:103$321'.
+Cleaned up 2 empty switches.
+
+5.3.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Removed 1 dead cases from process $proc$pe_program_bank.v:34$421 in module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.
+Marked 1 switch rules as full_case in process $proc$pe_program_bank.v:34$421 in module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.
+Marked 1 switch rules as full_case in process $proc$pe_program_store.v:79$287 in module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.
+Removed a total of 1 dead cases.
+
+5.3.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 9 redundant assignments.
+Promoted 26 assignments to connections.
+
+5.3.4. Executing PROC_INIT pass (extract init attributes).
+Found init rule in `\gclk_store_fv.$proc$gclk_store_fv.sv:120$274'.
+  Set init value: \p_valid = 1'0
+Found init rule in `\gclk_store_fv.$proc$gclk_store_fv.sv:114$273'.
+  Set init value: \clk_q = 1'0
+
+5.3.5. Executing PROC_ARST pass (detect async resets in processes).
+Found async reset \reset_n_i in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.$proc$pe_program_store.v:79$287'.
+
+5.3.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+<suppressed ~51 debug messages>
+
+5.3.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:34$421'.
+     1/1: $1$mem2reg_rd$\words$pe_program_bank.v:34$322_DATA[15:0]$423
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$418'.
+     1/1: $0\words[31][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$415'.
+     1/1: $0\words[30][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$412'.
+     1/1: $0\words[29][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$409'.
+     1/1: $0\words[28][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$406'.
+     1/1: $0\words[27][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$403'.
+     1/1: $0\words[26][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$400'.
+     1/1: $0\words[25][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$397'.
+     1/1: $0\words[24][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$394'.
+     1/1: $0\words[23][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$391'.
+     1/1: $0\words[22][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$388'.
+     1/1: $0\words[21][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$385'.
+     1/1: $0\words[20][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$382'.
+     1/1: $0\words[19][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$379'.
+     1/1: $0\words[18][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$376'.
+     1/1: $0\words[17][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$373'.
+     1/1: $0\words[16][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$370'.
+     1/1: $0\words[15][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$367'.
+     1/1: $0\words[14][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$364'.
+     1/1: $0\words[13][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$361'.
+     1/1: $0\words[12][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$358'.
+     1/1: $0\words[11][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$355'.
+     1/1: $0\words[10][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$352'.
+     1/1: $0\words[9][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$349'.
+     1/1: $0\words[8][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$346'.
+     1/1: $0\words[7][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$343'.
+     1/1: $0\words[6][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$340'.
+     1/1: $0\words[5][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$337'.
+     1/1: $0\words[4][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$334'.
+     1/1: $0\words[3][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$331'.
+     1/1: $0\words[2][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$328'.
+     1/1: $0\words[1][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$325'.
+     1/1: $0\words[0][15:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.$proc$pe_program_store.v:93$290'.
+     1/4: $0\write_data_q[15:0]
+     2/4: $0\write_addr_q[4:0]
+     3/4: $0\write_bank_q[0:0]
+     4/4: $0\write_channel_q[0:0]
+Creating decoders for process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.$proc$pe_program_store.v:79$287'.
+     1/2: $0\write_pending_q[0:0]
+     2/2: $0\active_bank_q[1:0]
+Creating decoders for process `\gclk_store_fv.$proc$gclk_store_fv.sv:120$274'.
+Creating decoders for process `\gclk_store_fv.$proc$gclk_store_fv.sv:114$273'.
+Creating decoders for process `\gclk_store_fv.$proc$gclk_store_fv.sv:241$235'.
+Creating decoders for process `\gclk_store_fv.$proc$gclk_store_fv.sv:223$206'.
+     1/2: $assert$gclk_store_fv.sv:233$233_EN
+     2/2: $assert$gclk_store_fv.sv:228$220_EN
+Creating decoders for process `\gclk_store_fv.$proc$gclk_store_fv.sv:161$153'.
+     1/16: $assert$gclk_store_fv.sv:210$204_EN
+     2/16: $assert$gclk_store_fv.sv:208$200_EN
+     3/16: $assert$gclk_store_fv.sv:204$198_EN
+     4/16: $assert$gclk_store_fv.sv:199$191_EN
+     5/16: $assert$gclk_store_fv.sv:192$185_EN
+     6/16: $assert$gclk_store_fv.sv:191$183_EN
+     7/16: $assert$gclk_store_fv.sv:184$178_EN
+     8/16: $assert$gclk_store_fv.sv:183$177_EN
+     9/16: $assert$gclk_store_fv.sv:180$173_EN
+    10/16: $assert$gclk_store_fv.sv:179$172_EN
+    11/16: $assert$gclk_store_fv.sv:176$168_EN
+    12/16: $assert$gclk_store_fv.sv:175$167_EN
+    13/16: $assert$gclk_store_fv.sv:170$164_EN
+    14/16: $assert$gclk_store_fv.sv:169$161_EN
+    15/16: $assert$gclk_store_fv.sv:168$159_EN
+    16/16: $assert$gclk_store_fv.sv:166$156_EN
+Creating decoders for process `\gclk_store_fv.$proc$gclk_store_fv.sv:150$149'.
+     1/1: $assume$gclk_store_fv.sv:150$151_EN
+Creating decoders for process `\gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+
+5.3.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+No latch inferred for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$mem2reg_rd$\words$pe_program_bank.v:34$322_DATA' from process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:34$421'.
+
+5.3.9. Executing PROC_DFF pass (convert process syncs to FFs).
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[31]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$418'.
+  created $dff cell `$procdff$601' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[30]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$415'.
+  created $dff cell `$procdff$602' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[29]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$412'.
+  created $dff cell `$procdff$603' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[28]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$409'.
+  created $dff cell `$procdff$604' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[27]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$406'.
+  created $dff cell `$procdff$605' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[26]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$403'.
+  created $dff cell `$procdff$606' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[25]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$400'.
+  created $dff cell `$procdff$607' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[24]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$397'.
+  created $dff cell `$procdff$608' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[23]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$394'.
+  created $dff cell `$procdff$609' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[22]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$391'.
+  created $dff cell `$procdff$610' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[21]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$388'.
+  created $dff cell `$procdff$611' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[20]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$385'.
+  created $dff cell `$procdff$612' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[19]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$382'.
+  created $dff cell `$procdff$613' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[18]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$379'.
+  created $dff cell `$procdff$614' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[17]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$376'.
+  created $dff cell `$procdff$615' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[16]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$373'.
+  created $dff cell `$procdff$616' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[15]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$370'.
+  created $dff cell `$procdff$617' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[14]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$367'.
+  created $dff cell `$procdff$618' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[13]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$364'.
+  created $dff cell `$procdff$619' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[12]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$361'.
+  created $dff cell `$procdff$620' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[11]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$358'.
+  created $dff cell `$procdff$621' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[10]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$355'.
+  created $dff cell `$procdff$622' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[9]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$352'.
+  created $dff cell `$procdff$623' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[8]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$349'.
+  created $dff cell `$procdff$624' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[7]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$346'.
+  created $dff cell `$procdff$625' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[6]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$343'.
+  created $dff cell `$procdff$626' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[5]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$340'.
+  created $dff cell `$procdff$627' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[4]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$337'.
+  created $dff cell `$procdff$628' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[3]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$334'.
+  created $dff cell `$procdff$629' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[2]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$331'.
+  created $dff cell `$procdff$630' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[1]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$328'.
+  created $dff cell `$procdff$631' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.\words[0]' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$325'.
+  created $dff cell `$procdff$632' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.\write_channel_q' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.$proc$pe_program_store.v:93$290'.
+  created $dff cell `$procdff$633' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.\write_bank_q' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.$proc$pe_program_store.v:93$290'.
+  created $dff cell `$procdff$634' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.\write_addr_q' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.$proc$pe_program_store.v:93$290'.
+  created $dff cell `$procdff$635' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.\write_data_q' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.$proc$pe_program_store.v:93$290'.
+  created $dff cell `$procdff$636' with positive edge clock.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.\active_bank_q' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.$proc$pe_program_store.v:79$287'.
+  created $adff cell `$procdff$641' with positive edge clock and positive level reset.
+Creating register for signal `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.\write_pending_q' using process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.$proc$pe_program_store.v:79$287'.
+  created $adff cell `$procdff$646' with positive edge clock and positive level reset.
+Creating register for signal `\gclk_store_fv.\clk_q' using process `\gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+  created $ff cell `$procdff$647' with global clock.
+Creating register for signal `\gclk_store_fv.\p_valid' using process `\gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+  created $ff cell `$procdff$648' with global clock.
+Creating register for signal `\gclk_store_fv.\p_reset_n' using process `\gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+  created $ff cell `$procdff$649' with global clock.
+Creating register for signal `\gclk_store_fv.\p_write_accept' using process `\gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+  created $ff cell `$procdff$650' with global clock.
+Creating register for signal `\gclk_store_fv.\p_write_reject' using process `\gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+  created $ff cell `$procdff$651' with global clock.
+Creating register for signal `\gclk_store_fv.\p_write_channel' using process `\gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+  created $ff cell `$procdff$652' with global clock.
+Creating register for signal `\gclk_store_fv.\p_write_valid' using process `\gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+  created $ff cell `$procdff$653' with global clock.
+Creating register for signal `\gclk_store_fv.\p_write_pending' using process `\gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+  created $ff cell `$procdff$654' with global clock.
+Creating register for signal `\gclk_store_fv.\p_pending_channel' using process `\gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+  created $ff cell `$procdff$655' with global clock.
+Creating register for signal `\gclk_store_fv.\p_write_addr' using process `\gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+  created $ff cell `$procdff$656' with global clock.
+Creating register for signal `\gclk_store_fv.\p_staging_locked' using process `\gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+  created $ff cell `$procdff$657' with global clock.
+Creating register for signal `\gclk_store_fv.\p_promote' using process `\gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+  created $ff cell `$procdff$658' with global clock.
+Creating register for signal `\gclk_store_fv.\p_promote_accept' using process `\gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+  created $ff cell `$procdff$659' with global clock.
+Creating register for signal `\gclk_store_fv.\p_active_bank' using process `\gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+  created $ff cell `$procdff$660' with global clock.
+Creating register for signal `\gclk_store_fv.\p_fetch_data_0' using process `\gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+  created $ff cell `$procdff$661' with global clock.
+Creating register for signal `\gclk_store_fv.\p_fetch_data_1' using process `\gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+  created $ff cell `$procdff$662' with global clock.
+
+5.3.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+5.3.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:34$421'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:34$421'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$418'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$418'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$415'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$415'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$412'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$412'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$409'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$409'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$406'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$406'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$403'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$403'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$400'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$400'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$397'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$397'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$394'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$394'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$391'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$391'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$388'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$388'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$385'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$385'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$382'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$382'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$379'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$379'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$376'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$376'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$373'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$373'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$370'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$370'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$367'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$367'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$364'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$364'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$361'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$361'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$358'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$358'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$355'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$355'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$352'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$352'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$349'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$349'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$346'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$346'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$343'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$343'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$340'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$340'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$337'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$337'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$334'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$334'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$331'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$331'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$328'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$328'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$325'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$proc$pe_program_bank.v:26$325'.
+Found and cleaned up 1 empty switch in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.$proc$pe_program_store.v:93$290'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.$proc$pe_program_store.v:93$290'.
+Removing empty process `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.$proc$pe_program_store.v:79$287'.
+Removing empty process `gclk_store_fv.$proc$gclk_store_fv.sv:120$274'.
+Removing empty process `gclk_store_fv.$proc$gclk_store_fv.sv:114$273'.
+Removing empty process `gclk_store_fv.$proc$gclk_store_fv.sv:241$235'.
+Found and cleaned up 3 empty switches in `\gclk_store_fv.$proc$gclk_store_fv.sv:223$206'.
+Removing empty process `gclk_store_fv.$proc$gclk_store_fv.sv:223$206'.
+Found and cleaned up 13 empty switches in `\gclk_store_fv.$proc$gclk_store_fv.sv:161$153'.
+Removing empty process `gclk_store_fv.$proc$gclk_store_fv.sv:161$153'.
+Found and cleaned up 1 empty switch in `\gclk_store_fv.$proc$gclk_store_fv.sv:150$149'.
+Removing empty process `gclk_store_fv.$proc$gclk_store_fv.sv:150$149'.
+Removing empty process `gclk_store_fv.$proc$gclk_store_fv.sv:128$148'.
+Cleaned up 51 empty switches.
+
+5.3.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.
+<suppressed ~2 debug messages>
+Optimizing module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.
+<suppressed ~8 debug messages>
+Optimizing module gclk_store_fv.
+<suppressed ~12 debug messages>
+
+5.4. Executing FUTURE pass.
+
+5.5. Executing OPT_EXPR pass (perform const folding).
+Optimizing module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.
+Optimizing module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.
+Optimizing module gclk_store_fv.
+
+5.6. Executing CHECK pass (checking for obvious problems).
+Checking module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank...
+Checking module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store...
+Checking module gclk_store_fv...
+Found and reported 0 problems.
+
+5.7. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank..
+Finding unused cells or wires in module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store..
+Finding unused cells or wires in module \gclk_store_fv..
+Removed 7 unused cells and 192 unused wires.
+<suppressed ~11 debug messages>
+
+5.8. Executing OPT pass (performing simple optimizations).
+
+5.8.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.
+Optimizing module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.
+Optimizing module gclk_store_fv.
+
+5.8.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank'.
+Computing hashes of 163 cells of `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank'.
+Finding duplicate cells in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank'.
+Finding identical cells in module `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store'.
+Computing hashes of 54 cells of `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store'.
+Finding duplicate cells in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store'.
+Computing hashes of 50 cells of `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store'.
+Finding duplicate cells in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store'.
+<suppressed ~12 debug messages>
+Finding identical cells in module `\gclk_store_fv'.
+Computing hashes of 176 cells of `\gclk_store_fv'.
+Finding duplicate cells in `\gclk_store_fv'.
+Computing hashes of 161 cells of `\gclk_store_fv'.
+Finding duplicate cells in `\gclk_store_fv'.
+Computing hashes of 154 cells of `\gclk_store_fv'.
+Finding duplicate cells in `\gclk_store_fv'.
+Computing hashes of 150 cells of `\gclk_store_fv'.
+Finding duplicate cells in `\gclk_store_fv'.
+<suppressed ~78 debug messages>
+Removed a total of 30 cells.
+
+5.8.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Running muxtree optimizer on module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Running muxtree optimizer on module \gclk_store_fv..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~136 debug messages>
+
+5.8.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.
+  Optimizing cells in module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.
+  Optimizing cells in module \gclk_store_fv.
+Performed a total of 0 changes.
+
+5.8.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank'.
+Computing hashes of 163 cells of `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank'.
+Finding duplicate cells in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank'.
+Finding identical cells in module `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store'.
+Computing hashes of 50 cells of `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store'.
+Finding duplicate cells in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store'.
+Finding identical cells in module `\gclk_store_fv'.
+Computing hashes of 150 cells of `\gclk_store_fv'.
+Finding duplicate cells in `\gclk_store_fv'.
+Computing hashes of 143 cells of `\gclk_store_fv'.
+Finding duplicate cells in `\gclk_store_fv'.
+Computing hashes of 137 cells of `\gclk_store_fv'.
+Finding duplicate cells in `\gclk_store_fv'.
+<suppressed ~39 debug messages>
+Removed a total of 13 cells.
+
+5.8.6. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank..
+Finding unused cells or wires in module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store..
+Finding unused cells or wires in module \gclk_store_fv..
+Removed 0 unused cells and 43 unused wires.
+<suppressed ~2 debug messages>
+
+5.8.7. Executing OPT_EXPR pass (perform const folding).
+Optimizing module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.
+Optimizing module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.
+Optimizing module gclk_store_fv.
+
+5.8.8. Rerunning OPT passes. (Maybe there is more to do..)
+
+5.8.9. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Running muxtree optimizer on module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Running muxtree optimizer on module \gclk_store_fv..
+  Creating internal representation of mux trees.
+  Evaluating internal representation of mux trees.
+  Analyzing evaluation results.
+Removed 0 multiplexer ports.
+<suppressed ~120 debug messages>
+
+5.8.10. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.
+  Optimizing cells in module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.
+  Optimizing cells in module \gclk_store_fv.
+Performed a total of 0 changes.
+
+5.8.11. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank'.
+Computing hashes of 163 cells of `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank'.
+Finding duplicate cells in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank'.
+Finding identical cells in module `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store'.
+Computing hashes of 50 cells of `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store'.
+Finding duplicate cells in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store'.
+Finding identical cells in module `\gclk_store_fv'.
+Computing hashes of 137 cells of `\gclk_store_fv'.
+Finding duplicate cells in `\gclk_store_fv'.
+Removed a total of 0 cells.
+
+5.8.12. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank..
+Finding unused cells or wires in module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store..
+Finding unused cells or wires in module \gclk_store_fv..
+
+5.8.13. Executing OPT_EXPR pass (perform const folding).
+Optimizing module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.
+Optimizing module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.
+Optimizing module gclk_store_fv.
+
+5.8.14. Finished fast OPT passes. (There is nothing left to do.)
+
+5.9. Executing WREDUCE pass (reducing word size of cells).
+Removed top 26 bits (of 32) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$lt$pe_program_bank.v:34$323 ($lt).
+Removed top 4 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$eq$pe_program_bank.v:27$329 ($eq).
+Removed top 3 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$eq$pe_program_bank.v:27$332 ($eq).
+Removed top 3 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$eq$pe_program_bank.v:27$335 ($eq).
+Removed top 2 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$eq$pe_program_bank.v:27$338 ($eq).
+Removed top 2 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$eq$pe_program_bank.v:27$341 ($eq).
+Removed top 2 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$eq$pe_program_bank.v:27$344 ($eq).
+Removed top 2 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$eq$pe_program_bank.v:27$347 ($eq).
+Removed top 1 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$eq$pe_program_bank.v:27$350 ($eq).
+Removed top 1 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$eq$pe_program_bank.v:27$353 ($eq).
+Removed top 1 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$eq$pe_program_bank.v:27$356 ($eq).
+Removed top 1 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$eq$pe_program_bank.v:27$359 ($eq).
+Removed top 1 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$eq$pe_program_bank.v:27$362 ($eq).
+Removed top 1 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$eq$pe_program_bank.v:27$365 ($eq).
+Removed top 1 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$eq$pe_program_bank.v:27$368 ($eq).
+Removed top 1 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$eq$pe_program_bank.v:27$371 ($eq).
+Removed top 1 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$procmux$441_CMP0 ($eq).
+Removed top 1 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$procmux$442_CMP0 ($eq).
+Removed top 1 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$procmux$443_CMP0 ($eq).
+Removed top 1 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$procmux$444_CMP0 ($eq).
+Removed top 1 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$procmux$445_CMP0 ($eq).
+Removed top 1 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$procmux$446_CMP0 ($eq).
+Removed top 1 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$procmux$447_CMP0 ($eq).
+Removed top 1 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$procmux$448_CMP0 ($eq).
+Removed top 2 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$procmux$449_CMP0 ($eq).
+Removed top 2 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$procmux$450_CMP0 ($eq).
+Removed top 2 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$procmux$451_CMP0 ($eq).
+Removed top 2 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$procmux$452_CMP0 ($eq).
+Removed top 3 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$procmux$453_CMP0 ($eq).
+Removed top 3 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$procmux$454_CMP0 ($eq).
+Removed top 4 bits (of 5) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.$procmux$455_CMP0 ($eq).
+Removed top 26 bits (of 32) from port B of cell $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.$lt$pe_program_store.v:37$276 ($lt).
+Removed top 26 bits (of 32) from port B of cell gclk_store_fv.$lt$gclk_store_fv.sv:168$160 ($lt).
+Removed top 26 bits (of 32) from port B of cell gclk_store_fv.$ge$gclk_store_fv.sv:272$271 ($ge).
+
+5.10. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank..
+Finding unused cells or wires in module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store..
+Finding unused cells or wires in module \gclk_store_fv..
+
+5.11. Executing MEMORY_COLLECT pass (generating $mem cells).
+
+5.12. Executing OPT pass (performing simple optimizations).
+
+5.12.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank.
+Optimizing module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store.
+Optimizing module gclk_store_fv.
+
+5.12.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank'.
+Computing hashes of 163 cells of `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank'.
+Finding duplicate cells in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank'.
+Finding identical cells in module `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store'.
+Computing hashes of 50 cells of `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store'.
+Finding duplicate cells in `$paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store'.
+Finding identical cells in module `\gclk_store_fv'.
+Computing hashes of 137 cells of `\gclk_store_fv'.
+Finding duplicate cells in `\gclk_store_fv'.
+Removed a total of 0 cells.
+
+5.12.3. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank..
+Finding unused cells or wires in module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store..
+Finding unused cells or wires in module \gclk_store_fv..
+
+5.12.4. Finished fast OPT passes.
+
+5.13. Executing SORT pass.
+
+5.14. Printing statistics.
+
+=== $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      168 wires
+     1181 wire bits
+       38 public wires
+      556 public wire bits
+        6 ports
+       44 port bits
+      163 cells
+       32   $dff
+       62   $eq
+       32   $logic_and
+        2   $logic_not
+        1   $lt
+       33   $mux
+        1   $pmux
+
+=== $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       64 wires
+      263 wire bits
+       32 public wires
+      181 public wire bits
+       18 ports
+       79 port bits
+       46 cells
+        2   $adff
+        4   $dff
+       19   $logic_and
+        7   $logic_not
+        1   $lt
+        8   $mux
+        1   $not
+        3   $shiftx
+        1   $xor
+        4 submodules
+        4   $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank
+
+=== gclk_store_fv ===
+
+        +----------Local Count, excluding submodules.
+        | 
+      120 wires
+      219 wire bits
+       35 public wires
+      134 public wire bits
+        2 ports
+        2 port bits
+      136 cells
+        2   $anyconst
+        6   $anyseq
+       26   $check
+        4   $eq
+       16   $ff
+        1   $ge
+       35   $logic_and
+       15   $logic_not
+        1   $lt
+       23   $mux
+        3   $ne
+        2   $not
+        2   $shiftx
+        1 submodules
+        1   $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store
+
+=== design hierarchy ===
+
+        +----------Count including submodules.
+        | 
+      834 gclk_store_fv
+       46 $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store
+      163   $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank
+
+        +----------Count including submodules.
+        | 
+      856 wires
+     5206 wire bits
+      219 public wires
+     2539 public wire bits
+       44 ports
+      257 port bits
+        - memories
+        - memory bits
+        - processes
+      834 cells
+        2   $adff
+        2   $anyconst
+        6   $anyseq
+       26   $check
+      132   $dff
+      252   $eq
+       16   $ff
+        1   $ge
+      182   $logic_and
+       30   $logic_not
+        6   $lt
+      163   $mux
+        3   $ne
+        3   $not
+        4   $pmux
+        5   $shiftx
+        1   $xor
+        1 submodules
+        1   $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store
+
+5.15. Executing CHECK pass (checking for obvious problems).
+Checking module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank...
+Checking module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store...
+Checking module gclk_store_fv...
+Found and reported 0 problems.
+
+6. Executing CHECK pass (checking for obvious problems).
+Checking module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank...
+Checking module $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store...
+Checking module gclk_store_fv...
+Found and reported 0 problems.
+
+7. Executing HIERARCHY pass (managing design hierarchy).
+Attribute `top' found on module `gclk_store_fv'. Setting top module to gclk_store_fv.
+
+7.1. Analyzing design hierarchy..
+Top module:  \gclk_store_fv
+Used module:     $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store
+Used module:         $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank
+
+7.2. Analyzing design hierarchy..
+Top module:  \gclk_store_fv
+Used module:     $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_store
+Used module:         $paramod$c3b6fd9e1d13cb0e7eb77aaf1776da0866c86665\pe_program_bank
+Removed 0 unused modules.
+Module gclk_store_fv directly or indirectly contains formal properties -> setting "keep" attribute.
+
+8. Executing jny backend.
+
+9. Executing RTLIL backend.
+Output filename: ../model/design.il
+
+Warnings: 1 unique messages, 1 total
+End of script. Logfile hash: ecd2f04db1
+Yosys 0.69+150 (git sha1 0d3483f04-dirty, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)
+Time spent: 3% 6x read_verilog (0 sec), 3% 6x opt_expr (0 sec), ...

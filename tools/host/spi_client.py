@@ -1,0 +1,101 @@
+"""Synchronous SPI host operations over a caller-supplied 17-byte transport.
+
+The transport must complete one mode-0 CS selection per call, return all received
+bytes, and enforce its own I/O timeout. No device is opened and nothing is retried.
+One client owns the link; concurrent calls/external channel changes are unsupported.
+"""
+from dev_image import pack, integer
+from spi_host import Request, Op, Result, decode_status, decode_lifecycle
+
+
+class OutcomeUnknown(RuntimeError):
+    def __init__(self, request):
+        self.request = request
+        super().__init__(f'No trustworthy response for {request.operation.name}; do not blindly retry')
+
+
+class CommandRejected(RuntimeError):
+    def __init__(self, request, response):
+        self.request, self.response = request, response
+        super().__init__(f'{request.operation.name}: {response.result.name}')
+
+
+class ActivationFailed(RuntimeError):
+    def __init__(self, status):
+        self.status = status
+        super().__init__('Channel entered ERROR while awaiting activation')
+
+
+class SpiClient:
+    def __init__(self, exchange, depth=32):
+        if not callable(exchange) or depth not in (16, 32):
+            raise ValueError('need an exchange callable and depth 16 or 32')
+        self.exchange, self.depth, self.sequence = exchange, depth, 0
+
+    def command(self, operation, channel, argument=0, bank=0):
+        request = Request(self.sequence, Op(operation), channel, argument, bank)
+        frame = request.frame()  # Local validation precedes any transport action.
+        self.sequence = (self.sequence + 1) & 255
+        try:
+            response = request.response(self.exchange(frame))
+        except Exception as exc:
+            raise OutcomeUnknown(request) from exc
+        if response.result != Result.OK:
+            raise CommandRejected(request, response)
+        return response.payload
+
+    def control(self, channel, *, released=True, enabled=False):
+        if type(released) is not bool or type(enabled) is not bool:
+            raise ValueError('control flags must be boolean')
+        self.command(Op.CONTROL, channel, int(released) | (int(enabled) << 1))
+
+    def status(self, channel):
+        return decode_lifecycle(self.command(Op.STATUS, channel, 1))
+
+    def basic_status(self, channel):
+        return decode_status(self.command(Op.STATUS, channel))
+
+    def upload(self, source):
+        """Accept the assembler's SOURCE image object; stop at the first rejection.
+
+        Does not reset, enable, commit, retry or abort on the caller's behalf.
+        A failed upload can leave a partial staging image; inspect the exception.
+        """
+        image = pack(source)
+        if image['program_words'] != self.depth or image['config_words'] != 4:
+            raise ValueError('image must match configured device depth and include four config words')
+        channel, bank = image['channel'], image['bank']
+        status = self.status(channel)
+        if not status['reset_released'] or status['update_pending'] or status['bank'] == bool(bank):
+            raise ValueError('upload requires a released channel and unlocked inactive bank')
+        self.command(Op.BEGIN, channel, (image['tag'] << 16) | image['expected_crc'], bank)
+        for index, word in enumerate(image['words']):
+            self.command(Op.WORD, channel, (index << 16) | word, bank)
+        self.command(Op.FINISH, channel, bank=bank)
+        return image
+
+    def commit(self, channel, timeout, *, flush=0, enable=False):
+        timeout = integer(timeout, 1, 65535, 'timeout')
+        flush = integer(flush, 0, 3, 'flush')
+        if type(enable) is not bool:
+            raise ValueError('enable must be boolean')
+        self.command(Op.COMMIT_ENABLE if enable else Op.COMMIT, channel, (flush << 16) | timeout)
+
+    def wait_active(self, channel, bank, tag, *, max_polls=100):
+        bank = integer(bank, 0, 1, 'bank')
+        tag = integer(tag, 0, 65535, 'tag')
+        max_polls = integer(max_polls, 1, 1000000, 'max_polls')
+        for _ in range(max_polls):
+            status = self.status(channel)
+            if status['error']:
+                raise ActivationFailed(status)
+            if (status['active_valid'] and not status['update_pending'] and
+                    status['bank'] == bool(bank) and status['resident_tag'] == tag):
+                return status
+        raise TimeoutError('Activation not observed within max_polls; channel was not reset')
+
+    def put_byte(self, channel, value):
+        self.command(Op.TX, channel, value)
+
+    def get_byte(self, channel):
+        return self.command(Op.RX, channel)

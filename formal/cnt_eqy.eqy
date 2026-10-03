@@ -1,0 +1,23 @@
+# RTL versus MAPPED-NETLIST equivalence for pe_cnt.
+#
+# This closes a gap my formal work otherwise leaves open: every property in
+# formal/ is proven about the RTL, but what gets fabricated is the mapped netlist.
+# Synthesis sits between them, and nothing I had run checked that it preserves
+# behaviour.
+#
+# The gate side needs cell definitions. Only the SG13G2 LIBERTY is available
+# locally -- there are no Verilog simulation models -- so the cells are imported
+# from the liberty itself, which gives Yosys their logic functions and flip-flop
+# descriptions.
+[gold]
+read_verilog -sv -DSYNTHESIS ../src/pe_cnt.v
+prep -top pe_cnt
+
+[gate]
+read_liberty -ignore_miss_func ../.local-tools/dl/sg13g2_stdcell.lib
+read_verilog ../build/claude/netlist_pe_cnt.v
+prep -top pe_cnt
+
+[strategy sat]
+use sat
+depth 6

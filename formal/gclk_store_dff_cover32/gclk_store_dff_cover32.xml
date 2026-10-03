@@ -1,0 +1,175 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites>
+<testsuite timestamp="2026-10-02T22:05:31" hostname="Sasank-Surface" package="gclk_store" id="0" name="dff_cover32" tests="25" errors="0" failures="2" time="0" skipped="18">
+<properties>
+<property name="os" value="Windows"/>
+<property name="expect" value="PASS"/>
+<property name="status" value="FAIL"/>
+</properties>
+<testcase classname="dff_cover32" name="build execution" time="0">
+<failure type="FAIL" message="Task returned status FAIL." />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:166.13-166.57" time="0" type="ASSERT" location="gclk_store_fv.sv:166.13-166.57" id="_witness_.check_assert_gclk_store_fv_sv_166_156">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:168.17-168.46" time="0" type="ASSERT" location="gclk_store_fv.sv:168.17-168.46" id="_witness_.check_assert_gclk_store_fv_sv_168_159">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:169.17-169.60" time="0" type="ASSERT" location="gclk_store_fv.sv:169.17-169.60" id="_witness_.check_assert_gclk_store_fv_sv_169_161">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:170.17-170.53" time="0" type="ASSERT" location="gclk_store_fv.sv:170.17-170.53" id="_witness_.check_assert_gclk_store_fv_sv_170_164">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:175.17-175.45" time="0" type="ASSERT" location="gclk_store_fv.sv:175.17-175.45" id="_witness_.check_assert_gclk_store_fv_sv_175_167">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:176.17-176.73" time="0" type="ASSERT" location="gclk_store_fv.sv:176.17-176.73" id="_witness_.check_assert_gclk_store_fv_sv_176_168">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:179.17-179.45" time="0" type="ASSERT" location="gclk_store_fv.sv:179.17-179.45" id="_witness_.check_assert_gclk_store_fv_sv_179_172">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:180.17-180.73" time="0" type="ASSERT" location="gclk_store_fv.sv:180.17-180.73" id="_witness_.check_assert_gclk_store_fv_sv_180_173">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:183.38-183.59" time="0" type="ASSERT" location="gclk_store_fv.sv:183.38-183.59" id="_witness_.check_assert_gclk_store_fv_sv_183_177">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:184.38-184.59" time="0" type="ASSERT" location="gclk_store_fv.sv:184.38-184.59" id="_witness_.check_assert_gclk_store_fv_sv_184_178">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:191.53-191.81" time="0" type="ASSERT" location="gclk_store_fv.sv:191.53-191.81" id="_witness_.check_assert_gclk_store_fv_sv_191_183">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:192.53-192.81" time="0" type="ASSERT" location="gclk_store_fv.sv:192.53-192.81" id="_witness_.check_assert_gclk_store_fv_sv_192_185">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:199.17-199.56" time="0" type="ASSERT" location="gclk_store_fv.sv:199.17-199.56" id="_witness_.check_assert_gclk_store_fv_sv_199_191">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:204.17-204.56" time="0" type="ASSERT" location="gclk_store_fv.sv:204.17-204.56" id="_witness_.check_assert_gclk_store_fv_sv_204_198">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:208.17-208.77" time="0" type="ASSERT" location="gclk_store_fv.sv:208.17-208.77" id="_witness_.check_assert_gclk_store_fv_sv_208_200">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:210.17-210.40" time="0" type="ASSERT" location="gclk_store_fv.sv:210.17-210.40" id="_witness_.check_assert_gclk_store_fv_sv_210_204">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:228.17-228.56" time="0" type="ASSERT" location="gclk_store_fv.sv:228.17-228.56" id="_witness_.check_assert_gclk_store_fv_sv_228_220">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property ASSERT in gclk_store_fv at gclk_store_fv.sv:233.17-233.56" time="0" type="ASSERT" location="gclk_store_fv.sv:233.17-233.56" id="_witness_.check_assert_gclk_store_fv_sv_233_233">
+<skipped />
+</testcase>
+<testcase classname="dff_cover32" name="Property COVER in gclk_store_fv at gclk_store_fv.sv:243.9-243.21" time="0" type="COVER" location="gclk_store_fv.sv:243.9-243.21" id="_witness_.check_cover_gclk_store_fv_sv_243_236" tracefile="engine_0\trace0.vcd">
+</testcase>
+<testcase classname="dff_cover32" name="Property COVER in gclk_store_fv at gclk_store_fv.sv:246.9-246.56" time="0" type="COVER" location="gclk_store_fv.sv:246.9-246.56" id="_witness_.check_cover_gclk_store_fv_sv_246_237" tracefile="engine_0\trace1.vcd">
+</testcase>
+<testcase classname="dff_cover32" name="Property COVER in gclk_store_fv at gclk_store_fv.sv:249.9-250.50" time="0" type="COVER" location="gclk_store_fv.sv:249.9-250.50" id="_witness_.check_cover_gclk_store_fv_sv_249_241" tracefile="engine_0\trace2.vcd">
+</testcase>
+<testcase classname="dff_cover32" name="Property COVER in gclk_store_fv at gclk_store_fv.sv:252.9-252.63" time="0" type="COVER" location="gclk_store_fv.sv:252.9-252.63" id="_witness_.check_cover_gclk_store_fv_sv_252_247" tracefile="engine_0\trace0.vcd">
+</testcase>
+<testcase classname="dff_cover32" name="Property COVER in gclk_store_fv at gclk_store_fv.sv:254.9-255.68" time="0" type="COVER" location="gclk_store_fv.sv:254.9-255.68" id="_witness_.check_cover_gclk_store_fv_sv_254_251" tracefile="engine_0\trace4.vcd">
+</testcase>
+<testcase classname="dff_cover32" name="Property COVER in gclk_store_fv at gclk_store_fv.sv:267.9-269.40" time="0" type="COVER" location="gclk_store_fv.sv:267.9-269.40" id="_witness_.check_cover_gclk_store_fv_sv_267_257" tracefile="engine_0\trace3.vcd">
+</testcase>
+<testcase classname="dff_cover32" name="Property COVER in gclk_store_fv at gclk_store_fv.sv:271.9-272.41" time="0" type="COVER" location="gclk_store_fv.sv:271.9-272.41" id="_witness_.check_cover_gclk_store_fv_sv_271_267">
+<failure type="COVER" message="Property COVER in gclk_store_fv at gclk_store_fv.sv:271.9-272.41 failed." />
+</testcase>
+<system-out>SBY 22:05:27 [gclk_store_dff_cover32] Removing directory 'C:\Users\hsyad\OneDrive\project_random\hw_jane\formal\gclk_store_dff_cover32'.
+SBY 22:05:27 [gclk_store_dff_cover32] Copy 'C:\Users\hsyad\OneDrive\project_random\hw_jane\formal\..\src\pe_program_bank.v' to 'C:\Users\hsyad\OneDrive\project_random\hw_jane\formal\gclk_store_dff_cover32\src\pe_program_bank.v'.
+SBY 22:05:27 [gclk_store_dff_cover32] Copy 'C:\Users\hsyad\OneDrive\project_random\hw_jane\formal\..\src\pe_program_store.v' to 'C:\Users\hsyad\OneDrive\project_random\hw_jane\formal\gclk_store_dff_cover32\src\pe_program_store.v'.
+SBY 22:05:27 [gclk_store_dff_cover32] Copy 'C:\Users\hsyad\OneDrive\project_random\hw_jane\formal\gclk_store_fv.sv' to 'C:\Users\hsyad\OneDrive\project_random\hw_jane\formal\gclk_store_dff_cover32\src\gclk_store_fv.sv'.
+SBY 22:05:27 [gclk_store_dff_cover32] engine_0: smtbmc bitwuzla
+SBY 22:05:27 [gclk_store_dff_cover32] base: starting process &quot;cd gclk_store_dff_cover32/src&amp; yosys -ql ../model/design.log ../model/design.ys&quot;
+SBY 22:05:27 [gclk_store_dff_cover32] base: Warning: Replacing memory \words with list of registers. See pe_program_bank.v:28
+SBY 22:05:27 [gclk_store_dff_cover32] base: finished (returncode=0)
+SBY 22:05:27 [gclk_store_dff_cover32] prep: starting process &quot;cd gclk_store_dff_cover32/model&amp; yosys -ql design_prep.log design_prep.ys&quot;
+SBY 22:05:28 [gclk_store_dff_cover32] prep: finished (returncode=0)
+SBY 22:05:28 [gclk_store_dff_cover32] smt2: starting process &quot;cd gclk_store_dff_cover32/model&amp; yosys -ql design_smt2.log design_smt2.ys&quot;
+SBY 22:05:28 [gclk_store_dff_cover32] smt2: finished (returncode=0)
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: starting process &quot;cd gclk_store_dff_cover32&amp; yosys-smtbmc -s bitwuzla --presat --unroll -c --noprogress -t 24  --append 0 --dump-vcd engine_0/trace%.vcd --dump-yw engine_0/trace%.yw --dump-vlogtb engine_0/trace%_tb.v --dump-smtc engine_0/trace%.smtc model/design_smt2.smt2&quot;
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Solver: bitwuzla
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Checking cover reachability in step 0..
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Reached cover statement in step 0 at gclk_store_fv: gclk_store_fv.sv:243.9-243.21 (_witness_.check_cover_gclk_store_fv_sv_243_236)
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Reached cover statement in step 0 at gclk_store_fv: gclk_store_fv.sv:252.9-252.63 (_witness_.check_cover_gclk_store_fv_sv_252_247)
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace0.vcd
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace0_tb.v
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace0.smtc
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace0.yw
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Checking cover reachability in step 0..
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Checking cover reachability in step 1..
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Checking cover reachability in step 2..
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Reached cover statement in step 2 at gclk_store_fv: gclk_store_fv.sv:246.9-246.56 (_witness_.check_cover_gclk_store_fv_sv_246_237)
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace1.vcd
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace1_tb.v
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace1.smtc
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace1.yw
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Checking cover reachability in step 2..
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Reached cover statement in step 2 at gclk_store_fv: gclk_store_fv.sv:249.9-250.50 (_witness_.check_cover_gclk_store_fv_sv_249_241)
+SBY 22:05:28 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace2.vcd
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace2_tb.v
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace2.smtc
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace2.yw
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Checking cover reachability in step 2..
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Checking cover reachability in step 3..
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Reached cover statement in step 3 at gclk_store_fv: gclk_store_fv.sv:267.9-269.40 (_witness_.check_cover_gclk_store_fv_sv_267_257)
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace3.vcd
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Writing trace to Verilog testbench: engine_0/trace3_tb.v
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Writing trace to constraints file: engine_0/trace3.smtc
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Writing trace to Yosys witness file: engine_0/trace3.yw
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Checking cover reachability in step 3..
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Checking cover reachability in step 4..
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Reached cover statement in step 4 at gclk_store_fv: gclk_store_fv.sv:254.9-255.68 (_witness_.check_cover_gclk_store_fv_sv_254_251)
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:00  Writing trace to VCD file: engine_0/trace4.vcd
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:01  Writing trace to Verilog testbench: engine_0/trace4_tb.v
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:01  Writing trace to constraints file: engine_0/trace4.smtc
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:01  Writing trace to Yosys witness file: engine_0/trace4.yw
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:01  Checking cover reachability in step 4..
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:01  Checking cover reachability in step 5..
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:01  Checking cover reachability in step 6..
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:01  Checking cover reachability in step 7..
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:01  Checking cover reachability in step 8..
+SBY 22:05:29 [gclk_store_dff_cover32] engine_0: ##   0:00:01  Checking cover reachability in step 9..
+SBY 22:05:30 [gclk_store_dff_cover32] engine_0: ##   0:00:01  Checking cover reachability in step 10..
+SBY 22:05:30 [gclk_store_dff_cover32] engine_0: ##   0:00:01  Checking cover reachability in step 11..
+SBY 22:05:30 [gclk_store_dff_cover32] engine_0: ##   0:00:01  Checking cover reachability in step 12..
+SBY 22:05:30 [gclk_store_dff_cover32] engine_0: ##   0:00:01  Checking cover reachability in step 13..
+SBY 22:05:30 [gclk_store_dff_cover32] engine_0: ##   0:00:01  Checking cover reachability in step 14..
+SBY 22:05:30 [gclk_store_dff_cover32] engine_0: ##   0:00:02  Checking cover reachability in step 15..
+SBY 22:05:30 [gclk_store_dff_cover32] engine_0: ##   0:00:02  Checking cover reachability in step 16..
+SBY 22:05:30 [gclk_store_dff_cover32] engine_0: ##   0:00:02  Checking cover reachability in step 17..
+SBY 22:05:30 [gclk_store_dff_cover32] engine_0: ##   0:00:02  Checking cover reachability in step 18..
+SBY 22:05:30 [gclk_store_dff_cover32] engine_0: ##   0:00:02  Checking cover reachability in step 19..
+SBY 22:05:31 [gclk_store_dff_cover32] engine_0: ##   0:00:02  Checking cover reachability in step 20..
+SBY 22:05:31 [gclk_store_dff_cover32] engine_0: ##   0:00:02  Checking cover reachability in step 21..
+SBY 22:05:31 [gclk_store_dff_cover32] engine_0: ##   0:00:02  Checking cover reachability in step 22..
+SBY 22:05:31 [gclk_store_dff_cover32] engine_0: ##   0:00:03  Checking cover reachability in step 23..
+SBY 22:05:31 [gclk_store_dff_cover32] engine_0: ##   0:00:03  Unreached cover statement at gclk_store_fv: gclk_store_fv.sv:271.9-272.41 (_witness_.check_cover_gclk_store_fv_sv_271_267)
+SBY 22:05:31 [gclk_store_dff_cover32] engine_0: ##   0:00:03  Status: failed
+SBY 22:05:31 [gclk_store_dff_cover32] engine_0: finished (returncode=1)
+SBY 22:05:31 [gclk_store_dff_cover32] engine_0: Status returned by engine: FAIL
+SBY 22:05:31 [gclk_store_dff_cover32] summary: Elapsed clock time [H:MM:SS (secs)]: 0:00:04 (4)
+SBY 22:05:31 [gclk_store_dff_cover32] summary: Elapsed process time unvailable on Windows
+SBY 22:05:31 [gclk_store_dff_cover32] summary: engine_0 (smtbmc bitwuzla) returned FAIL
+SBY 22:05:31 [gclk_store_dff_cover32] summary: cover trace: gclk_store_dff_cover32\engine_0\trace0.vcd
+SBY 22:05:31 [gclk_store_dff_cover32] summary:   reached cover statement gclk_store_fv._witness_.check_cover_gclk_store_fv_sv_243_236 at gclk_store_fv.sv:243.9-243.21
+SBY 22:05:31 [gclk_store_dff_cover32] summary:   reached cover statement gclk_store_fv._witness_.check_cover_gclk_store_fv_sv_252_247 at gclk_store_fv.sv:252.9-252.63
+SBY 22:05:31 [gclk_store_dff_cover32] summary: cover trace: gclk_store_dff_cover32\engine_0\trace1.vcd
+SBY 22:05:31 [gclk_store_dff_cover32] summary:   reached cover statement gclk_store_fv._witness_.check_cover_gclk_store_fv_sv_246_237 at gclk_store_fv.sv:246.9-246.56 step 2
+SBY 22:05:31 [gclk_store_dff_cover32] summary: cover trace: gclk_store_dff_cover32\engine_0\trace2.vcd
+SBY 22:05:31 [gclk_store_dff_cover32] summary:   reached cover statement gclk_store_fv._witness_.check_cover_gclk_store_fv_sv_249_241 at gclk_store_fv.sv:249.9-250.50 step 2
+SBY 22:05:31 [gclk_store_dff_cover32] summary: cover trace: gclk_store_dff_cover32\engine_0\trace3.vcd
+SBY 22:05:31 [gclk_store_dff_cover32] summary:   reached cover statement gclk_store_fv._witness_.check_cover_gclk_store_fv_sv_267_257 at gclk_store_fv.sv:267.9-269.40 step 3
+SBY 22:05:31 [gclk_store_dff_cover32] summary: cover trace: gclk_store_dff_cover32\engine_0\trace4.vcd
+SBY 22:05:31 [gclk_store_dff_cover32] summary:   reached cover statement gclk_store_fv._witness_.check_cover_gclk_store_fv_sv_254_251 at gclk_store_fv.sv:254.9-255.68 step 4
+SBY 22:05:31 [gclk_store_dff_cover32] summary: unreached cover statements:
+SBY 22:05:31 [gclk_store_dff_cover32] summary:   gclk_store_fv._witness_.check_cover_gclk_store_fv_sv_271_267 at gclk_store_fv.sv:271.9-272.41
+SBY 22:05:31 [gclk_store_dff_cover32] DONE (FAIL, rc=2)
+</system-out>
+<system-err>
+</system-err>
+</testsuite>
+</testsuites>

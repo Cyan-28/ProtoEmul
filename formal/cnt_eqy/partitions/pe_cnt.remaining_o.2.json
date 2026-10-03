@@ -1,0 +1,31 @@
+{
+  "partition": {
+    "index": 6,
+    "name": "pe_cnt.remaining_o.2",
+    "inbits": {
+      "remaining_q": [
+        2
+      ]
+    },
+    "outbits": {
+      "remaining_o": [
+        2
+      ]
+    },
+    "crossbits": {}
+  },
+  "gold_module": {
+    "name": "gold.pe_cnt.remaining_o.2",
+    "internal": {},
+    "unused": {},
+    "cellcount": 1,
+    "bitcount": 2
+  },
+  "gate_module": {
+    "name": "gold.pe_cnt.remaining_o.2",
+    "internal": {},
+    "unused": {},
+    "cellcount": 1,
+    "bitcount": 2
+  }
+}

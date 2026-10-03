@@ -1,0 +1,1751 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.69+150 (git sha1 0d3483f04-dirty, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)
+
+-- Executing script file `run.ys' --
+
+1. Executing Verilog-2005 frontend: ../../../partitions/pe_cnt.active_q.sv
+Parsing SystemVerilog input from `../../../partitions/pe_cnt.active_q.sv' to AST representation.
+Generating RTLIL representation for module `\miter'.
+Generating RTLIL representation for module `\miter_cmp_prop'.
+Generating RTLIL representation for module `\miter_def_prop'.
+Generating RTLIL representation for module `\gold.pe_cnt.active_q'.
+Generating RTLIL representation for module `\gate.pe_cnt.active_q'.
+Successfully finished Verilog frontend.
+
+2. Executing RTLIL frontend.
+Input filename: ../../../partitions/pe_cnt.active_q.il
+Replacing existing blackbox module \gold.pe_cnt.active_q.
+Replacing existing blackbox module \gate.pe_cnt.active_q.
+
+3. Executing HIERARCHY pass (managing design hierarchy).
+
+3.1. Analyzing design hierarchy..
+Top module:  \miter
+Used module:     \miter_cmp_prop
+Used module:     \gate.pe_cnt.active_q
+Used module:     \gold.pe_cnt.active_q
+Parameter 1 (\WIDTH) = 1
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+
+3.2. Executing AST frontend in derive mode using pre-parsed AST for module `\miter_cmp_prop'.
+Parameter 1 (\WIDTH) = 1
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+Generating RTLIL representation for module `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop'.
+
+3.3. Analyzing design hierarchy..
+Top module:  \miter
+Used module:     $paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop
+Used module:     \gate.pe_cnt.active_q
+Used module:     \gold.pe_cnt.active_q
+
+3.4. Analyzing design hierarchy..
+Top module:  \miter
+Used module:     $paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop
+Used module:     \gate.pe_cnt.active_q
+Used module:     \gold.pe_cnt.active_q
+Removing unused module `\miter_def_prop'.
+Removing unused module `\miter_cmp_prop'.
+Removed 2 unused modules.
+Module $paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop directly or indirectly contains formal properties -> setting "keep" attribute.
+Module miter directly or indirectly contains formal properties -> setting "keep" attribute.
+Mapping positional arguments of cell miter.__po_active_q__assert ($paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop).
+
+4. Executing PROC pass (convert processes to netlists).
+
+4.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+4.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Removed a total of 0 dead cases.
+
+4.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 1 redundant assignment.
+Promoted 3 assignments to connections.
+
+4.4. Executing PROC_INIT pass (extract init attributes).
+
+4.5. Executing PROC_ARST pass (detect async resets in processes).
+
+4.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+
+4.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+Creating decoders for process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$proc$../../../partitions/pe_cnt.active_q.sv:86$222'.
+Creating decoders for process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$proc$../../../partitions/pe_cnt.active_q.sv:80$217'.
+
+4.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+No latch inferred for signal `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.\i' from process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$proc$../../../partitions/pe_cnt.active_q.sv:80$217'.
+No latch inferred for signal `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.\okay' from process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$proc$../../../partitions/pe_cnt.active_q.sv:80$217'.
+
+4.9. Executing PROC_DFF pass (convert process syncs to FFs).
+
+4.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+4.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Removing empty process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$proc$../../../partitions/pe_cnt.active_q.sv:86$222'.
+Removing empty process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$proc$../../../partitions/pe_cnt.active_q.sv:80$217'.
+Cleaned up 0 empty switches.
+
+4.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module gold.pe_cnt.active_q.
+Optimizing module $paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.
+<suppressed ~1 debug messages>
+Optimizing module gate.pe_cnt.active_q.
+Optimizing module miter.
+
+5. Executing ASYNC2SYNC pass.
+Replacing gold.pe_cnt.active_q.$procdff$42 ($adff): ARST=\reset_n_i, D=$0\active_q[0:0], Q=\active_q
+Replacing gate.pe_cnt.active_q.$procdff$111 ($adff): ARST=\reset_n_i, D=$0\active_q[0:0], Q=\active_q
+
+6. Executing FORMALFF pass.
+
+7. Executing SETUNDEF pass (replace undef values with defined constants).
+
+8. Executing FLATTEN pass (flatten design).
+Deleting now unused module gold.pe_cnt.active_q.
+Deleting now unused module $paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.
+Deleting now unused module gate.pe_cnt.active_q.
+<suppressed ~3 debug messages>
+
+9. Executing DFFUNMAP pass (unmap clock enable and synchronous reset from FFs).
+
+10. Executing OPT_EXPR pass (perform const folding).
+Optimizing module miter.
+<suppressed ~1 debug messages>
+
+11. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \miter..
+Removed 1 unused cells and 7 unused wires.
+<suppressed ~2 debug messages>
+
+12. Executing SAT pass (solving SAT problems in the circuit).
+Using SAT solver `minisat`.
+
+Setting up time step 1:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_active_o
+Import def constraint for this timestep: \__pi_clk_i
+Import def constraint for this timestep: \__pi_done_o
+Import def constraint for this timestep: \__pi_event_accept_o
+Import def constraint for this timestep: \__pi_event_i
+Import def constraint for this timestep: \__pi_reset_n_i
+Import def constraint for this timestep: \__pi_start_accept_o
+Import def constraint for this timestep: \__pi_stop_i
+Imported 26 cells to SAT database.
+Import proof for assert: \__po_active_q__assert.okay when 1'1.
+
+** Trying induction with length 1 **
+
+Setting up time step 1:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_active_o
+Import def constraint for this timestep: \__pi_clk_i
+Import def constraint for this timestep: \__pi_done_o
+Import def constraint for this timestep: \__pi_event_accept_o
+Import def constraint for this timestep: \__pi_event_i
+Import def constraint for this timestep: \__pi_reset_n_i
+Import def constraint for this timestep: \__pi_start_accept_o
+Import def constraint for this timestep: \__pi_stop_i
+Imported 26 cells to SAT database.
+Final init constraint equation: $flatten\gold.$auto$async2sync.cc:253:execute$224 = 1'x
+Import proof for assert: \__po_active_q__assert.okay when 1'1.
+Import show expression: \__po_active_q__assert.i
+Import show expression: \__po_active_q__assert.okay
+Import show expression: \__po_active_q__assert.in_gate
+Import show expression: \__po_active_q__assert.in_gold
+Import show expression: \gate.event_accept_o
+Import show expression: \gate.done_o
+Import show expression: \gate._012_
+Import show expression: \gate._007_
+Import show expression: \gate.event_i
+Import show expression: \gate._022_
+Import show expression: \gate._006_
+Import show expression: \gate._002_
+Import show expression: \gate._003_
+Import show expression: \gate.stop_i
+Import show expression: \gate._008_
+Import show expression: \gate.start_accept_o
+Import show expression: \gate._000_
+Import show expression: \gate.active_o
+Import show expression: \gate.clk_i
+Import show expression: \gate.reset_n_i
+Import show expression: \gate.active_q
+Import show expression: \gate.__pi_active_o
+Import show expression: \gate.__pi_clk_i
+Import show expression: \gate.__pi_done_o
+Import show expression: \gate.__pi_event_accept_o
+Import show expression: \gate.__pi_event_i
+Import show expression: \gate.__pi_reset_n_i
+Import show expression: \gate.__pi_start_accept_o
+Import show expression: \gate.__pi_stop_i
+Import show expression: \gate.__po_active_q
+Import show expression: \gold.event_accept_o
+Import show expression: \gold.done_o
+Import show expression: \gold.event_i
+Import show expression: \gold.stop_i
+Import show expression: \gold.start_accept_o
+Import show expression: \gold.active_o
+Import show expression: \gold.clk_i
+Import show expression: \gold.reset_n_i
+Import show expression: \gold.active_q
+Import show expression: \gold.__pi_active_o
+Import show expression: \gold.__pi_clk_i
+Import show expression: \gold.__pi_done_o
+Import show expression: \gold.__pi_event_accept_o
+Import show expression: \gold.__pi_event_i
+Import show expression: \gold.__pi_reset_n_i
+Import show expression: \gold.__pi_start_accept_o
+Import show expression: \gold.__pi_stop_i
+Import show expression: \gold.__po_active_q
+Import show expression: \__po_active_q__gate
+Import show expression: \__po_active_q__gold
+Import show expression: \__pi_stop_i
+Import show expression: \__pi_start_accept_o
+Import show expression: \__pi_reset_n_i
+Import show expression: \__pi_event_i
+Import show expression: \__pi_event_accept_o
+Import show expression: \__pi_done_o
+Import show expression: \__pi_clk_i
+Import show expression: \__pi_active_o
+
+[base case 1] Solving problem with 433 variables and 1128 clauses..
+Base case for induction length 1 proven.
+
+Setting up time step 2:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_active_o
+Import def constraint for this timestep: \__pi_clk_i
+Import def constraint for this timestep: \__pi_done_o
+Import def constraint for this timestep: \__pi_event_accept_o
+Import def constraint for this timestep: \__pi_event_i
+Import def constraint for this timestep: \__pi_reset_n_i
+Import def constraint for this timestep: \__pi_start_accept_o
+Import def constraint for this timestep: \__pi_stop_i
+Imported 26 cells to SAT database.
+Import proof for assert: \__po_active_q__assert.okay when 1'1.
+Import show expression: \__po_active_q__assert.i
+Import show expression: \__po_active_q__assert.okay
+Import show expression: \__po_active_q__assert.in_gate
+Import show expression: \__po_active_q__assert.in_gold
+Import show expression: \gate.event_accept_o
+Import show expression: \gate.done_o
+Import show expression: \gate._012_
+Import show expression: \gate._007_
+Import show expression: \gate.event_i
+Import show expression: \gate._022_
+Import show expression: \gate._006_
+Import show expression: \gate._002_
+Import show expression: \gate._003_
+Import show expression: \gate.stop_i
+Import show expression: \gate._008_
+Import show expression: \gate.start_accept_o
+Import show expression: \gate._000_
+Import show expression: \gate.active_o
+Import show expression: \gate.clk_i
+Import show expression: \gate.reset_n_i
+Import show expression: \gate.active_q
+Import show expression: \gate.__pi_active_o
+Import show expression: \gate.__pi_clk_i
+Import show expression: \gate.__pi_done_o
+Import show expression: \gate.__pi_event_accept_o
+Import show expression: \gate.__pi_event_i
+Import show expression: \gate.__pi_reset_n_i
+Import show expression: \gate.__pi_start_accept_o
+Import show expression: \gate.__pi_stop_i
+Import show expression: \gate.__po_active_q
+Import show expression: \gold.event_accept_o
+Import show expression: \gold.done_o
+Import show expression: \gold.event_i
+Import show expression: \gold.stop_i
+Import show expression: \gold.start_accept_o
+Import show expression: \gold.active_o
+Import show expression: \gold.clk_i
+Import show expression: \gold.reset_n_i
+Import show expression: \gold.active_q
+Import show expression: \gold.__pi_active_o
+Import show expression: \gold.__pi_clk_i
+Import show expression: \gold.__pi_done_o
+Import show expression: \gold.__pi_event_accept_o
+Import show expression: \gold.__pi_event_i
+Import show expression: \gold.__pi_reset_n_i
+Import show expression: \gold.__pi_start_accept_o
+Import show expression: \gold.__pi_stop_i
+Import show expression: \gold.__po_active_q
+Import show expression: \__po_active_q__gate
+Import show expression: \__po_active_q__gold
+Import show expression: \__pi_stop_i
+Import show expression: \__pi_start_accept_o
+Import show expression: \__pi_reset_n_i
+Import show expression: \__pi_event_i
+Import show expression: \__pi_event_accept_o
+Import show expression: \__pi_done_o
+Import show expression: \__pi_clk_i
+Import show expression: \__pi_active_o
+
+[induction step 1] Solving problem with 874 variables and 2280 clauses..
+Induction step failed. Incrementing induction length.
+
+  Time Signal Name                                                    Dec       Hex                                 Bin
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+  init $flatten\gate.$auto$async2sync.cc:253:execute$226                0         0                                   0
+  init $flatten\gold.$auto$async2sync.cc:253:execute$224                0         0                                   0
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     1 \__pi_active_o                                                   1         1                                   1
+     1 \__pi_clk_i                                                      0         0                                   0
+     1 \__pi_done_o                                                     1         1                                   1
+     1 \__pi_event_accept_o                                             0         0                                   0
+     1 \__pi_event_i                                                    1         1                                   1
+     1 \__pi_reset_n_i                                                  1         1                                   1
+     1 \__pi_start_accept_o                                             0         0                                   0
+     1 \__pi_stop_i                                                     0         0                                   0
+     1 \__po_active_q__assert.i                                         1         1    00000000000000000000000000000001
+     1 \__po_active_q__assert.in_gate                                   0         0                                   0
+     1 \__po_active_q__assert.in_gold                                   0         0                                   0
+     1 \__po_active_q__assert.okay                                      1         1                                   1
+     1 \__po_active_q__gate                                             0         0                                   0
+     1 \__po_active_q__gold                                             0         0                                   0
+     1 \gate._000_                                                      0         0                                   0
+     1 \gate._002_                                                      1         1                                   1
+     1 \gate._003_                                                      1         1                                   1
+     1 \gate._006_                                                      0         0                                   0
+     1 \gate._007_                                                      1         1                                   1
+     1 \gate._008_                                                      1         1                                   1
+     1 \gate._012_                                                      1         1                                   1
+     1 \gate._022_                                                      1         1                                   1
+     1 \gate.__pi_active_o                                              1         1                                   1
+     1 \gate.__pi_clk_i                                                 0         0                                   0
+     1 \gate.__pi_done_o                                                1         1                                   1
+     1 \gate.__pi_event_accept_o                                        0         0                                   0
+     1 \gate.__pi_event_i                                               1         1                                   1
+     1 \gate.__pi_reset_n_i                                             1         1                                   1
+     1 \gate.__pi_start_accept_o                                        0         0                                   0
+     1 \gate.__pi_stop_i                                                0         0                                   0
+     1 \gate.__po_active_q                                              0         0                                   0
+     1 \gate.active_o                                                   1         1                                   1
+     1 \gate.active_q                                                   0         0                                   0
+     1 \gate.clk_i                                                      0         0                                   0
+     1 \gate.done_o                                                     1         1                                   1
+     1 \gate.event_accept_o                                             0         0                                   0
+     1 \gate.event_i                                                    1         1                                   1
+     1 \gate.reset_n_i                                                  1         1                                   1
+     1 \gate.start_accept_o                                             0         0                                   0
+     1 \gate.stop_i                                                     0         0                                   0
+     1 \gold.__pi_active_o                                              1         1                                   1
+     1 \gold.__pi_clk_i                                                 0         0                                   0
+     1 \gold.__pi_done_o                                                1         1                                   1
+     1 \gold.__pi_event_accept_o                                        0         0                                   0
+     1 \gold.__pi_event_i                                               1         1                                   1
+     1 \gold.__pi_reset_n_i                                             1         1                                   1
+     1 \gold.__pi_start_accept_o                                        0         0                                   0
+     1 \gold.__pi_stop_i                                                0         0                                   0
+     1 \gold.__po_active_q                                              0         0                                   0
+     1 \gold.active_o                                                   1         1                                   1
+     1 \gold.active_q                                                   0         0                                   0
+     1 \gold.clk_i                                                      0         0                                   0
+     1 \gold.done_o                                                     1         1                                   1
+     1 \gold.event_accept_o                                             0         0                                   0
+     1 \gold.event_i                                                    1         1                                   1
+     1 \gold.reset_n_i                                                  1         1                                   1
+     1 \gold.start_accept_o                                             0         0                                   0
+     1 \gold.stop_i                                                     0         0                                   0
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     2 \__pi_active_o                                                   0         0                                   0
+     2 \__pi_clk_i                                                      0         0                                   0
+     2 \__pi_done_o                                                     0         0                                   0
+     2 \__pi_event_accept_o                                             0         0                                   0
+     2 \__pi_event_i                                                    0         0                                   0
+     2 \__pi_reset_n_i                                                  1         1                                   1
+     2 \__pi_start_accept_o                                             0         0                                   0
+     2 \__pi_stop_i                                                     1         1                                   1
+     2 \__po_active_q__assert.i                                         1         1    00000000000000000000000000000001
+     2 \__po_active_q__assert.in_gate                                   0         0                                   0
+     2 \__po_active_q__assert.in_gold                                   1         1                                   1
+     2 \__po_active_q__assert.okay                                      0         0                                   0
+     2 \__po_active_q__gate                                             0         0                                   0
+     2 \__po_active_q__gold                                             1         1                                   1
+     2 \gate._000_                                                      0         0                                   0
+     2 \gate._002_                                                      1         1                                   1
+     2 \gate._003_                                                      1         1                                   1
+     2 \gate._006_                                                      1         1                                   1
+     2 \gate._007_                                                      0         0                                   0
+     2 \gate._008_                                                      0         0                                   0
+     2 \gate._012_                                                      1         1                                   1
+     2 \gate._022_                                                      0         0                                   0
+     2 \gate.__pi_active_o                                              0         0                                   0
+     2 \gate.__pi_clk_i                                                 0         0                                   0
+     2 \gate.__pi_done_o                                                0         0                                   0
+     2 \gate.__pi_event_accept_o                                        0         0                                   0
+     2 \gate.__pi_event_i                                               0         0                                   0
+     2 \gate.__pi_reset_n_i                                             1         1                                   1
+     2 \gate.__pi_start_accept_o                                        0         0                                   0
+     2 \gate.__pi_stop_i                                                1         1                                   1
+     2 \gate.__po_active_q                                              0         0                                   0
+     2 \gate.active_o                                                   0         0                                   0
+     2 \gate.active_q                                                   0         0                                   0
+     2 \gate.clk_i                                                      0         0                                   0
+     2 \gate.done_o                                                     0         0                                   0
+     2 \gate.event_accept_o                                             0         0                                   0
+     2 \gate.event_i                                                    0         0                                   0
+     2 \gate.reset_n_i                                                  1         1                                   1
+     2 \gate.start_accept_o                                             0         0                                   0
+     2 \gate.stop_i                                                     1         1                                   1
+     2 \gold.__pi_active_o                                              0         0                                   0
+     2 \gold.__pi_clk_i                                                 0         0                                   0
+     2 \gold.__pi_done_o                                                0         0                                   0
+     2 \gold.__pi_event_accept_o                                        0         0                                   0
+     2 \gold.__pi_event_i                                               0         0                                   0
+     2 \gold.__pi_reset_n_i                                             1         1                                   1
+     2 \gold.__pi_start_accept_o                                        0         0                                   0
+     2 \gold.__pi_stop_i                                                1         1                                   1
+     2 \gold.__po_active_q                                              1         1                                   1
+     2 \gold.active_o                                                   0         0                                   0
+     2 \gold.active_q                                                   1         1                                   1
+     2 \gold.clk_i                                                      0         0                                   0
+     2 \gold.done_o                                                     0         0                                   0
+     2 \gold.event_accept_o                                             0         0                                   0
+     2 \gold.event_i                                                    0         0                                   0
+     2 \gold.reset_n_i                                                  1         1                                   1
+     2 \gold.start_accept_o                                             0         0                                   0
+     2 \gold.stop_i                                                     1         1                                   1
+
+** Trying induction with length 2 **
+
+Setting up time step 2:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_active_o
+Import def constraint for this timestep: \__pi_clk_i
+Import def constraint for this timestep: \__pi_done_o
+Import def constraint for this timestep: \__pi_event_accept_o
+Import def constraint for this timestep: \__pi_event_i
+Import def constraint for this timestep: \__pi_reset_n_i
+Import def constraint for this timestep: \__pi_start_accept_o
+Import def constraint for this timestep: \__pi_stop_i
+Imported 26 cells to SAT database.
+Import proof for assert: \__po_active_q__assert.okay when 1'1.
+Import show expression: \__po_active_q__assert.i
+Import show expression: \__po_active_q__assert.okay
+Import show expression: \__po_active_q__assert.in_gate
+Import show expression: \__po_active_q__assert.in_gold
+Import show expression: \gate.event_accept_o
+Import show expression: \gate.done_o
+Import show expression: \gate._012_
+Import show expression: \gate._007_
+Import show expression: \gate.event_i
+Import show expression: \gate._022_
+Import show expression: \gate._006_
+Import show expression: \gate._002_
+Import show expression: \gate._003_
+Import show expression: \gate.stop_i
+Import show expression: \gate._008_
+Import show expression: \gate.start_accept_o
+Import show expression: \gate._000_
+Import show expression: \gate.active_o
+Import show expression: \gate.clk_i
+Import show expression: \gate.reset_n_i
+Import show expression: \gate.active_q
+Import show expression: \gate.__pi_active_o
+Import show expression: \gate.__pi_clk_i
+Import show expression: \gate.__pi_done_o
+Import show expression: \gate.__pi_event_accept_o
+Import show expression: \gate.__pi_event_i
+Import show expression: \gate.__pi_reset_n_i
+Import show expression: \gate.__pi_start_accept_o
+Import show expression: \gate.__pi_stop_i
+Import show expression: \gate.__po_active_q
+Import show expression: \gold.event_accept_o
+Import show expression: \gold.done_o
+Import show expression: \gold.event_i
+Import show expression: \gold.stop_i
+Import show expression: \gold.start_accept_o
+Import show expression: \gold.active_o
+Import show expression: \gold.clk_i
+Import show expression: \gold.reset_n_i
+Import show expression: \gold.active_q
+Import show expression: \gold.__pi_active_o
+Import show expression: \gold.__pi_clk_i
+Import show expression: \gold.__pi_done_o
+Import show expression: \gold.__pi_event_accept_o
+Import show expression: \gold.__pi_event_i
+Import show expression: \gold.__pi_reset_n_i
+Import show expression: \gold.__pi_start_accept_o
+Import show expression: \gold.__pi_stop_i
+Import show expression: \gold.__po_active_q
+Import show expression: \__po_active_q__gate
+Import show expression: \__po_active_q__gold
+Import show expression: \__pi_stop_i
+Import show expression: \__pi_start_accept_o
+Import show expression: \__pi_reset_n_i
+Import show expression: \__pi_event_i
+Import show expression: \__pi_event_accept_o
+Import show expression: \__pi_done_o
+Import show expression: \__pi_clk_i
+Import show expression: \__pi_active_o
+
+[base case 2] Solving problem with 898 variables and 2354 clauses..
+Base case for induction length 2 proven.
+
+Setting up time step 3:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_active_o
+Import def constraint for this timestep: \__pi_clk_i
+Import def constraint for this timestep: \__pi_done_o
+Import def constraint for this timestep: \__pi_event_accept_o
+Import def constraint for this timestep: \__pi_event_i
+Import def constraint for this timestep: \__pi_reset_n_i
+Import def constraint for this timestep: \__pi_start_accept_o
+Import def constraint for this timestep: \__pi_stop_i
+Imported 26 cells to SAT database.
+Import proof for assert: \__po_active_q__assert.okay when 1'1.
+Import show expression: \__po_active_q__assert.i
+Import show expression: \__po_active_q__assert.okay
+Import show expression: \__po_active_q__assert.in_gate
+Import show expression: \__po_active_q__assert.in_gold
+Import show expression: \gate.event_accept_o
+Import show expression: \gate.done_o
+Import show expression: \gate._012_
+Import show expression: \gate._007_
+Import show expression: \gate.event_i
+Import show expression: \gate._022_
+Import show expression: \gate._006_
+Import show expression: \gate._002_
+Import show expression: \gate._003_
+Import show expression: \gate.stop_i
+Import show expression: \gate._008_
+Import show expression: \gate.start_accept_o
+Import show expression: \gate._000_
+Import show expression: \gate.active_o
+Import show expression: \gate.clk_i
+Import show expression: \gate.reset_n_i
+Import show expression: \gate.active_q
+Import show expression: \gate.__pi_active_o
+Import show expression: \gate.__pi_clk_i
+Import show expression: \gate.__pi_done_o
+Import show expression: \gate.__pi_event_accept_o
+Import show expression: \gate.__pi_event_i
+Import show expression: \gate.__pi_reset_n_i
+Import show expression: \gate.__pi_start_accept_o
+Import show expression: \gate.__pi_stop_i
+Import show expression: \gate.__po_active_q
+Import show expression: \gold.event_accept_o
+Import show expression: \gold.done_o
+Import show expression: \gold.event_i
+Import show expression: \gold.stop_i
+Import show expression: \gold.start_accept_o
+Import show expression: \gold.active_o
+Import show expression: \gold.clk_i
+Import show expression: \gold.reset_n_i
+Import show expression: \gold.active_q
+Import show expression: \gold.__pi_active_o
+Import show expression: \gold.__pi_clk_i
+Import show expression: \gold.__pi_done_o
+Import show expression: \gold.__pi_event_accept_o
+Import show expression: \gold.__pi_event_i
+Import show expression: \gold.__pi_reset_n_i
+Import show expression: \gold.__pi_start_accept_o
+Import show expression: \gold.__pi_stop_i
+Import show expression: \gold.__po_active_q
+Import show expression: \__po_active_q__gate
+Import show expression: \__po_active_q__gold
+Import show expression: \__pi_stop_i
+Import show expression: \__pi_start_accept_o
+Import show expression: \__pi_reset_n_i
+Import show expression: \__pi_event_i
+Import show expression: \__pi_event_accept_o
+Import show expression: \__pi_done_o
+Import show expression: \__pi_clk_i
+Import show expression: \__pi_active_o
+
+[induction step 2] Solving problem with 1357 variables and 3561 clauses..
+Induction step failed. Incrementing induction length.
+
+  Time Signal Name                                                    Dec       Hex                                 Bin
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+  init $flatten\gate.$auto$async2sync.cc:253:execute$226                0         0                                   0
+  init $flatten\gold.$auto$async2sync.cc:253:execute$224                0         0                                   0
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     1 \__pi_active_o                                                   1         1                                   1
+     1 \__pi_clk_i                                                      0         0                                   0
+     1 \__pi_done_o                                                     1         1                                   1
+     1 \__pi_event_accept_o                                             1         1                                   1
+     1 \__pi_event_i                                                    1         1                                   1
+     1 \__pi_reset_n_i                                                  1         1                                   1
+     1 \__pi_start_accept_o                                             0         0                                   0
+     1 \__pi_stop_i                                                     0         0                                   0
+     1 \__po_active_q__assert.i                                         1         1    00000000000000000000000000000001
+     1 \__po_active_q__assert.in_gate                                   0         0                                   0
+     1 \__po_active_q__assert.in_gold                                   0         0                                   0
+     1 \__po_active_q__assert.okay                                      1         1                                   1
+     1 \__po_active_q__gate                                             0         0                                   0
+     1 \__po_active_q__gold                                             0         0                                   0
+     1 \gate._000_                                                      0         0                                   0
+     1 \gate._002_                                                      1         1                                   1
+     1 \gate._003_                                                      1         1                                   1
+     1 \gate._006_                                                      0         0                                   0
+     1 \gate._007_                                                      1         1                                   1
+     1 \gate._008_                                                      1         1                                   1
+     1 \gate._012_                                                      1         1                                   1
+     1 \gate._022_                                                      1         1                                   1
+     1 \gate.__pi_active_o                                              1         1                                   1
+     1 \gate.__pi_clk_i                                                 0         0                                   0
+     1 \gate.__pi_done_o                                                1         1                                   1
+     1 \gate.__pi_event_accept_o                                        1         1                                   1
+     1 \gate.__pi_event_i                                               1         1                                   1
+     1 \gate.__pi_reset_n_i                                             1         1                                   1
+     1 \gate.__pi_start_accept_o                                        0         0                                   0
+     1 \gate.__pi_stop_i                                                0         0                                   0
+     1 \gate.__po_active_q                                              0         0                                   0
+     1 \gate.active_o                                                   1         1                                   1
+     1 \gate.active_q                                                   0         0                                   0
+     1 \gate.clk_i                                                      0         0                                   0
+     1 \gate.done_o                                                     1         1                                   1
+     1 \gate.event_accept_o                                             1         1                                   1
+     1 \gate.event_i                                                    1         1                                   1
+     1 \gate.reset_n_i                                                  1         1                                   1
+     1 \gate.start_accept_o                                             0         0                                   0
+     1 \gate.stop_i                                                     0         0                                   0
+     1 \gold.__pi_active_o                                              1         1                                   1
+     1 \gold.__pi_clk_i                                                 0         0                                   0
+     1 \gold.__pi_done_o                                                1         1                                   1
+     1 \gold.__pi_event_accept_o                                        1         1                                   1
+     1 \gold.__pi_event_i                                               1         1                                   1
+     1 \gold.__pi_reset_n_i                                             1         1                                   1
+     1 \gold.__pi_start_accept_o                                        0         0                                   0
+     1 \gold.__pi_stop_i                                                0         0                                   0
+     1 \gold.__po_active_q                                              0         0                                   0
+     1 \gold.active_o                                                   1         1                                   1
+     1 \gold.active_q                                                   0         0                                   0
+     1 \gold.clk_i                                                      0         0                                   0
+     1 \gold.done_o                                                     1         1                                   1
+     1 \gold.event_accept_o                                             1         1                                   1
+     1 \gold.event_i                                                    1         1                                   1
+     1 \gold.reset_n_i                                                  1         1                                   1
+     1 \gold.start_accept_o                                             0         0                                   0
+     1 \gold.stop_i                                                     0         0                                   0
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     2 \__pi_active_o                                                   1         1                                   1
+     2 \__pi_clk_i                                                      0         0                                   0
+     2 \__pi_done_o                                                     1         1                                   1
+     2 \__pi_event_accept_o                                             1         1                                   1
+     2 \__pi_event_i                                                    0         0                                   0
+     2 \__pi_reset_n_i                                                  1         1                                   1
+     2 \__pi_start_accept_o                                             0         0                                   0
+     2 \__pi_stop_i                                                     0         0                                   0
+     2 \__po_active_q__assert.i                                         1         1    00000000000000000000000000000001
+     2 \__po_active_q__assert.in_gate                                   0         0                                   0
+     2 \__po_active_q__assert.in_gold                                   0         0                                   0
+     2 \__po_active_q__assert.okay                                      1         1                                   1
+     2 \__po_active_q__gate                                             0         0                                   0
+     2 \__po_active_q__gold                                             0         0                                   0
+     2 \gate._000_                                                      0         0                                   0
+     2 \gate._002_                                                      0         0                                   0
+     2 \gate._003_                                                      0         0                                   0
+     2 \gate._006_                                                      0         0                                   0
+     2 \gate._007_                                                      1         1                                   1
+     2 \gate._008_                                                      1         1                                   1
+     2 \gate._012_                                                      1         1                                   1
+     2 \gate._022_                                                      0         0                                   0
+     2 \gate.__pi_active_o                                              1         1                                   1
+     2 \gate.__pi_clk_i                                                 0         0                                   0
+     2 \gate.__pi_done_o                                                1         1                                   1
+     2 \gate.__pi_event_accept_o                                        1         1                                   1
+     2 \gate.__pi_event_i                                               0         0                                   0
+     2 \gate.__pi_reset_n_i                                             1         1                                   1
+     2 \gate.__pi_start_accept_o                                        0         0                                   0
+     2 \gate.__pi_stop_i                                                0         0                                   0
+     2 \gate.__po_active_q                                              0         0                                   0
+     2 \gate.active_o                                                   1         1                                   1
+     2 \gate.active_q                                                   0         0                                   0
+     2 \gate.clk_i                                                      0         0                                   0
+     2 \gate.done_o                                                     1         1                                   1
+     2 \gate.event_accept_o                                             1         1                                   1
+     2 \gate.event_i                                                    0         0                                   0
+     2 \gate.reset_n_i                                                  1         1                                   1
+     2 \gate.start_accept_o                                             0         0                                   0
+     2 \gate.stop_i                                                     0         0                                   0
+     2 \gold.__pi_active_o                                              1         1                                   1
+     2 \gold.__pi_clk_i                                                 0         0                                   0
+     2 \gold.__pi_done_o                                                1         1                                   1
+     2 \gold.__pi_event_accept_o                                        1         1                                   1
+     2 \gold.__pi_event_i                                               0         0                                   0
+     2 \gold.__pi_reset_n_i                                             1         1                                   1
+     2 \gold.__pi_start_accept_o                                        0         0                                   0
+     2 \gold.__pi_stop_i                                                0         0                                   0
+     2 \gold.__po_active_q                                              0         0                                   0
+     2 \gold.active_o                                                   1         1                                   1
+     2 \gold.active_q                                                   0         0                                   0
+     2 \gold.clk_i                                                      0         0                                   0
+     2 \gold.done_o                                                     1         1                                   1
+     2 \gold.event_accept_o                                             1         1                                   1
+     2 \gold.event_i                                                    0         0                                   0
+     2 \gold.reset_n_i                                                  1         1                                   1
+     2 \gold.start_accept_o                                             0         0                                   0
+     2 \gold.stop_i                                                     0         0                                   0
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     3 \__pi_active_o                                                   0         0                                   0
+     3 \__pi_clk_i                                                      0         0                                   0
+     3 \__pi_done_o                                                     0         0                                   0
+     3 \__pi_event_accept_o                                             0         0                                   0
+     3 \__pi_event_i                                                    0         0                                   0
+     3 \__pi_reset_n_i                                                  1         1                                   1
+     3 \__pi_start_accept_o                                             0         0                                   0
+     3 \__pi_stop_i                                                     1         1                                   1
+     3 \__po_active_q__assert.i                                         1         1    00000000000000000000000000000001
+     3 \__po_active_q__assert.in_gate                                   1         1                                   1
+     3 \__po_active_q__assert.in_gold                                   0         0                                   0
+     3 \__po_active_q__assert.okay                                      0         0                                   0
+     3 \__po_active_q__gate                                             1         1                                   1
+     3 \__po_active_q__gold                                             0         0                                   0
+     3 \gate._000_                                                      0         0                                   0
+     3 \gate._002_                                                      1         1                                   1
+     3 \gate._003_                                                      1         1                                   1
+     3 \gate._006_                                                      1         1                                   1
+     3 \gate._007_                                                      0         0                                   0
+     3 \gate._008_                                                      0         0                                   0
+     3 \gate._012_                                                      1         1                                   1
+     3 \gate._022_                                                      0         0                                   0
+     3 \gate.__pi_active_o                                              0         0                                   0
+     3 \gate.__pi_clk_i                                                 0         0                                   0
+     3 \gate.__pi_done_o                                                0         0                                   0
+     3 \gate.__pi_event_accept_o                                        0         0                                   0
+     3 \gate.__pi_event_i                                               0         0                                   0
+     3 \gate.__pi_reset_n_i                                             1         1                                   1
+     3 \gate.__pi_start_accept_o                                        0         0                                   0
+     3 \gate.__pi_stop_i                                                1         1                                   1
+     3 \gate.__po_active_q                                              1         1                                   1
+     3 \gate.active_o                                                   0         0                                   0
+     3 \gate.active_q                                                   1         1                                   1
+     3 \gate.clk_i                                                      0         0                                   0
+     3 \gate.done_o                                                     0         0                                   0
+     3 \gate.event_accept_o                                             0         0                                   0
+     3 \gate.event_i                                                    0         0                                   0
+     3 \gate.reset_n_i                                                  1         1                                   1
+     3 \gate.start_accept_o                                             0         0                                   0
+     3 \gate.stop_i                                                     1         1                                   1
+     3 \gold.__pi_active_o                                              0         0                                   0
+     3 \gold.__pi_clk_i                                                 0         0                                   0
+     3 \gold.__pi_done_o                                                0         0                                   0
+     3 \gold.__pi_event_accept_o                                        0         0                                   0
+     3 \gold.__pi_event_i                                               0         0                                   0
+     3 \gold.__pi_reset_n_i                                             1         1                                   1
+     3 \gold.__pi_start_accept_o                                        0         0                                   0
+     3 \gold.__pi_stop_i                                                1         1                                   1
+     3 \gold.__po_active_q                                              0         0                                   0
+     3 \gold.active_o                                                   0         0                                   0
+     3 \gold.active_q                                                   0         0                                   0
+     3 \gold.clk_i                                                      0         0                                   0
+     3 \gold.done_o                                                     0         0                                   0
+     3 \gold.event_accept_o                                             0         0                                   0
+     3 \gold.event_i                                                    0         0                                   0
+     3 \gold.reset_n_i                                                  1         1                                   1
+     3 \gold.start_accept_o                                             0         0                                   0
+     3 \gold.stop_i                                                     1         1                                   1
+
+** Trying induction with length 3 **
+
+Setting up time step 3:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_active_o
+Import def constraint for this timestep: \__pi_clk_i
+Import def constraint for this timestep: \__pi_done_o
+Import def constraint for this timestep: \__pi_event_accept_o
+Import def constraint for this timestep: \__pi_event_i
+Import def constraint for this timestep: \__pi_reset_n_i
+Import def constraint for this timestep: \__pi_start_accept_o
+Import def constraint for this timestep: \__pi_stop_i
+Imported 26 cells to SAT database.
+Import proof for assert: \__po_active_q__assert.okay when 1'1.
+Import show expression: \__po_active_q__assert.i
+Import show expression: \__po_active_q__assert.okay
+Import show expression: \__po_active_q__assert.in_gate
+Import show expression: \__po_active_q__assert.in_gold
+Import show expression: \gate.event_accept_o
+Import show expression: \gate.done_o
+Import show expression: \gate._012_
+Import show expression: \gate._007_
+Import show expression: \gate.event_i
+Import show expression: \gate._022_
+Import show expression: \gate._006_
+Import show expression: \gate._002_
+Import show expression: \gate._003_
+Import show expression: \gate.stop_i
+Import show expression: \gate._008_
+Import show expression: \gate.start_accept_o
+Import show expression: \gate._000_
+Import show expression: \gate.active_o
+Import show expression: \gate.clk_i
+Import show expression: \gate.reset_n_i
+Import show expression: \gate.active_q
+Import show expression: \gate.__pi_active_o
+Import show expression: \gate.__pi_clk_i
+Import show expression: \gate.__pi_done_o
+Import show expression: \gate.__pi_event_accept_o
+Import show expression: \gate.__pi_event_i
+Import show expression: \gate.__pi_reset_n_i
+Import show expression: \gate.__pi_start_accept_o
+Import show expression: \gate.__pi_stop_i
+Import show expression: \gate.__po_active_q
+Import show expression: \gold.event_accept_o
+Import show expression: \gold.done_o
+Import show expression: \gold.event_i
+Import show expression: \gold.stop_i
+Import show expression: \gold.start_accept_o
+Import show expression: \gold.active_o
+Import show expression: \gold.clk_i
+Import show expression: \gold.reset_n_i
+Import show expression: \gold.active_q
+Import show expression: \gold.__pi_active_o
+Import show expression: \gold.__pi_clk_i
+Import show expression: \gold.__pi_done_o
+Import show expression: \gold.__pi_event_accept_o
+Import show expression: \gold.__pi_event_i
+Import show expression: \gold.__pi_reset_n_i
+Import show expression: \gold.__pi_start_accept_o
+Import show expression: \gold.__pi_stop_i
+Import show expression: \gold.__po_active_q
+Import show expression: \__po_active_q__gate
+Import show expression: \__po_active_q__gold
+Import show expression: \__pi_stop_i
+Import show expression: \__pi_start_accept_o
+Import show expression: \__pi_reset_n_i
+Import show expression: \__pi_event_i
+Import show expression: \__pi_event_accept_o
+Import show expression: \__pi_done_o
+Import show expression: \__pi_clk_i
+Import show expression: \__pi_active_o
+
+[base case 3] Solving problem with 1376 variables and 3621 clauses..
+Base case for induction length 3 proven.
+
+Setting up time step 4:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_active_o
+Import def constraint for this timestep: \__pi_clk_i
+Import def constraint for this timestep: \__pi_done_o
+Import def constraint for this timestep: \__pi_event_accept_o
+Import def constraint for this timestep: \__pi_event_i
+Import def constraint for this timestep: \__pi_reset_n_i
+Import def constraint for this timestep: \__pi_start_accept_o
+Import def constraint for this timestep: \__pi_stop_i
+Imported 26 cells to SAT database.
+Import proof for assert: \__po_active_q__assert.okay when 1'1.
+Import show expression: \__po_active_q__assert.i
+Import show expression: \__po_active_q__assert.okay
+Import show expression: \__po_active_q__assert.in_gate
+Import show expression: \__po_active_q__assert.in_gold
+Import show expression: \gate.event_accept_o
+Import show expression: \gate.done_o
+Import show expression: \gate._012_
+Import show expression: \gate._007_
+Import show expression: \gate.event_i
+Import show expression: \gate._022_
+Import show expression: \gate._006_
+Import show expression: \gate._002_
+Import show expression: \gate._003_
+Import show expression: \gate.stop_i
+Import show expression: \gate._008_
+Import show expression: \gate.start_accept_o
+Import show expression: \gate._000_
+Import show expression: \gate.active_o
+Import show expression: \gate.clk_i
+Import show expression: \gate.reset_n_i
+Import show expression: \gate.active_q
+Import show expression: \gate.__pi_active_o
+Import show expression: \gate.__pi_clk_i
+Import show expression: \gate.__pi_done_o
+Import show expression: \gate.__pi_event_accept_o
+Import show expression: \gate.__pi_event_i
+Import show expression: \gate.__pi_reset_n_i
+Import show expression: \gate.__pi_start_accept_o
+Import show expression: \gate.__pi_stop_i
+Import show expression: \gate.__po_active_q
+Import show expression: \gold.event_accept_o
+Import show expression: \gold.done_o
+Import show expression: \gold.event_i
+Import show expression: \gold.stop_i
+Import show expression: \gold.start_accept_o
+Import show expression: \gold.active_o
+Import show expression: \gold.clk_i
+Import show expression: \gold.reset_n_i
+Import show expression: \gold.active_q
+Import show expression: \gold.__pi_active_o
+Import show expression: \gold.__pi_clk_i
+Import show expression: \gold.__pi_done_o
+Import show expression: \gold.__pi_event_accept_o
+Import show expression: \gold.__pi_event_i
+Import show expression: \gold.__pi_reset_n_i
+Import show expression: \gold.__pi_start_accept_o
+Import show expression: \gold.__pi_stop_i
+Import show expression: \gold.__po_active_q
+Import show expression: \__po_active_q__gate
+Import show expression: \__po_active_q__gold
+Import show expression: \__pi_stop_i
+Import show expression: \__pi_start_accept_o
+Import show expression: \__pi_reset_n_i
+Import show expression: \__pi_event_i
+Import show expression: \__pi_event_accept_o
+Import show expression: \__pi_done_o
+Import show expression: \__pi_clk_i
+Import show expression: \__pi_active_o
+
+[induction step 3] Solving problem with 1855 variables and 4888 clauses..
+Induction step failed. Incrementing induction length.
+
+  Time Signal Name                                                    Dec       Hex                                 Bin
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+  init $flatten\gate.$auto$async2sync.cc:253:execute$226                1         1                                   1
+  init $flatten\gold.$auto$async2sync.cc:253:execute$224                1         1                                   1
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     1 \__pi_active_o                                                   1         1                                   1
+     1 \__pi_clk_i                                                      0         0                                   0
+     1 \__pi_done_o                                                     1         1                                   1
+     1 \__pi_event_accept_o                                             0         0                                   0
+     1 \__pi_event_i                                                    1         1                                   1
+     1 \__pi_reset_n_i                                                  1         1                                   1
+     1 \__pi_start_accept_o                                             0         0                                   0
+     1 \__pi_stop_i                                                     0         0                                   0
+     1 \__po_active_q__assert.i                                         1         1    00000000000000000000000000000001
+     1 \__po_active_q__assert.in_gate                                   1         1                                   1
+     1 \__po_active_q__assert.in_gold                                   1         1                                   1
+     1 \__po_active_q__assert.okay                                      1         1                                   1
+     1 \__po_active_q__gate                                             1         1                                   1
+     1 \__po_active_q__gold                                             1         1                                   1
+     1 \gate._000_                                                      0         0                                   0
+     1 \gate._002_                                                      1         1                                   1
+     1 \gate._003_                                                      1         1                                   1
+     1 \gate._006_                                                      0         0                                   0
+     1 \gate._007_                                                      1         1                                   1
+     1 \gate._008_                                                      1         1                                   1
+     1 \gate._012_                                                      1         1                                   1
+     1 \gate._022_                                                      1         1                                   1
+     1 \gate.__pi_active_o                                              1         1                                   1
+     1 \gate.__pi_clk_i                                                 0         0                                   0
+     1 \gate.__pi_done_o                                                1         1                                   1
+     1 \gate.__pi_event_accept_o                                        0         0                                   0
+     1 \gate.__pi_event_i                                               1         1                                   1
+     1 \gate.__pi_reset_n_i                                             1         1                                   1
+     1 \gate.__pi_start_accept_o                                        0         0                                   0
+     1 \gate.__pi_stop_i                                                0         0                                   0
+     1 \gate.__po_active_q                                              1         1                                   1
+     1 \gate.active_o                                                   1         1                                   1
+     1 \gate.active_q                                                   1         1                                   1
+     1 \gate.clk_i                                                      0         0                                   0
+     1 \gate.done_o                                                     1         1                                   1
+     1 \gate.event_accept_o                                             0         0                                   0
+     1 \gate.event_i                                                    1         1                                   1
+     1 \gate.reset_n_i                                                  1         1                                   1
+     1 \gate.start_accept_o                                             0         0                                   0
+     1 \gate.stop_i                                                     0         0                                   0
+     1 \gold.__pi_active_o                                              1         1                                   1
+     1 \gold.__pi_clk_i                                                 0         0                                   0
+     1 \gold.__pi_done_o                                                1         1                                   1
+     1 \gold.__pi_event_accept_o                                        0         0                                   0
+     1 \gold.__pi_event_i                                               1         1                                   1
+     1 \gold.__pi_reset_n_i                                             1         1                                   1
+     1 \gold.__pi_start_accept_o                                        0         0                                   0
+     1 \gold.__pi_stop_i                                                0         0                                   0
+     1 \gold.__po_active_q                                              1         1                                   1
+     1 \gold.active_o                                                   1         1                                   1
+     1 \gold.active_q                                                   1         1                                   1
+     1 \gold.clk_i                                                      0         0                                   0
+     1 \gold.done_o                                                     1         1                                   1
+     1 \gold.event_accept_o                                             0         0                                   0
+     1 \gold.event_i                                                    1         1                                   1
+     1 \gold.reset_n_i                                                  1         1                                   1
+     1 \gold.start_accept_o                                             0         0                                   0
+     1 \gold.stop_i                                                     0         0                                   0
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     2 \__pi_active_o                                                   1         1                                   1
+     2 \__pi_clk_i                                                      0         0                                   0
+     2 \__pi_done_o                                                     1         1                                   1
+     2 \__pi_event_accept_o                                             1         1                                   1
+     2 \__pi_event_i                                                    0         0                                   0
+     2 \__pi_reset_n_i                                                  0         0                                   0
+     2 \__pi_start_accept_o                                             0         0                                   0
+     2 \__pi_stop_i                                                     0         0                                   0
+     2 \__po_active_q__assert.i                                         1         1    00000000000000000000000000000001
+     2 \__po_active_q__assert.in_gate                                   0         0                                   0
+     2 \__po_active_q__assert.in_gold                                   0         0                                   0
+     2 \__po_active_q__assert.okay                                      1         1                                   1
+     2 \__po_active_q__gate                                             0         0                                   0
+     2 \__po_active_q__gold                                             0         0                                   0
+     2 \gate._000_                                                      0         0                                   0
+     2 \gate._002_                                                      0         0                                   0
+     2 \gate._003_                                                      0         0                                   0
+     2 \gate._006_                                                      0         0                                   0
+     2 \gate._007_                                                      0         0                                   0
+     2 \gate._008_                                                      1         1                                   1
+     2 \gate._012_                                                      1         1                                   1
+     2 \gate._022_                                                      0         0                                   0
+     2 \gate.__pi_active_o                                              1         1                                   1
+     2 \gate.__pi_clk_i                                                 0         0                                   0
+     2 \gate.__pi_done_o                                                1         1                                   1
+     2 \gate.__pi_event_accept_o                                        1         1                                   1
+     2 \gate.__pi_event_i                                               0         0                                   0
+     2 \gate.__pi_reset_n_i                                             0         0                                   0
+     2 \gate.__pi_start_accept_o                                        0         0                                   0
+     2 \gate.__pi_stop_i                                                0         0                                   0
+     2 \gate.__po_active_q                                              0         0                                   0
+     2 \gate.active_o                                                   1         1                                   1
+     2 \gate.active_q                                                   0         0                                   0
+     2 \gate.clk_i                                                      0         0                                   0
+     2 \gate.done_o                                                     1         1                                   1
+     2 \gate.event_accept_o                                             1         1                                   1
+     2 \gate.event_i                                                    0         0                                   0
+     2 \gate.reset_n_i                                                  0         0                                   0
+     2 \gate.start_accept_o                                             0         0                                   0
+     2 \gate.stop_i                                                     0         0                                   0
+     2 \gold.__pi_active_o                                              1         1                                   1
+     2 \gold.__pi_clk_i                                                 0         0                                   0
+     2 \gold.__pi_done_o                                                1         1                                   1
+     2 \gold.__pi_event_accept_o                                        1         1                                   1
+     2 \gold.__pi_event_i                                               0         0                                   0
+     2 \gold.__pi_reset_n_i                                             0         0                                   0
+     2 \gold.__pi_start_accept_o                                        0         0                                   0
+     2 \gold.__pi_stop_i                                                0         0                                   0
+     2 \gold.__po_active_q                                              0         0                                   0
+     2 \gold.active_o                                                   1         1                                   1
+     2 \gold.active_q                                                   0         0                                   0
+     2 \gold.clk_i                                                      0         0                                   0
+     2 \gold.done_o                                                     1         1                                   1
+     2 \gold.event_accept_o                                             1         1                                   1
+     2 \gold.event_i                                                    0         0                                   0
+     2 \gold.reset_n_i                                                  0         0                                   0
+     2 \gold.start_accept_o                                             0         0                                   0
+     2 \gold.stop_i                                                     0         0                                   0
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     3 \__pi_active_o                                                   1         1                                   1
+     3 \__pi_clk_i                                                      0         0                                   0
+     3 \__pi_done_o                                                     1         1                                   1
+     3 \__pi_event_accept_o                                             1         1                                   1
+     3 \__pi_event_i                                                    0         0                                   0
+     3 \__pi_reset_n_i                                                  1         1                                   1
+     3 \__pi_start_accept_o                                             0         0                                   0
+     3 \__pi_stop_i                                                     0         0                                   0
+     3 \__po_active_q__assert.i                                         1         1    00000000000000000000000000000001
+     3 \__po_active_q__assert.in_gate                                   0         0                                   0
+     3 \__po_active_q__assert.in_gold                                   0         0                                   0
+     3 \__po_active_q__assert.okay                                      1         1                                   1
+     3 \__po_active_q__gate                                             0         0                                   0
+     3 \__po_active_q__gold                                             0         0                                   0
+     3 \gate._000_                                                      0         0                                   0
+     3 \gate._002_                                                      0         0                                   0
+     3 \gate._003_                                                      0         0                                   0
+     3 \gate._006_                                                      0         0                                   0
+     3 \gate._007_                                                      1         1                                   1
+     3 \gate._008_                                                      1         1                                   1
+     3 \gate._012_                                                      1         1                                   1
+     3 \gate._022_                                                      0         0                                   0
+     3 \gate.__pi_active_o                                              1         1                                   1
+     3 \gate.__pi_clk_i                                                 0         0                                   0
+     3 \gate.__pi_done_o                                                1         1                                   1
+     3 \gate.__pi_event_accept_o                                        1         1                                   1
+     3 \gate.__pi_event_i                                               0         0                                   0
+     3 \gate.__pi_reset_n_i                                             1         1                                   1
+     3 \gate.__pi_start_accept_o                                        0         0                                   0
+     3 \gate.__pi_stop_i                                                0         0                                   0
+     3 \gate.__po_active_q                                              0         0                                   0
+     3 \gate.active_o                                                   1         1                                   1
+     3 \gate.active_q                                                   0         0                                   0
+     3 \gate.clk_i                                                      0         0                                   0
+     3 \gate.done_o                                                     1         1                                   1
+     3 \gate.event_accept_o                                             1         1                                   1
+     3 \gate.event_i                                                    0         0                                   0
+     3 \gate.reset_n_i                                                  1         1                                   1
+     3 \gate.start_accept_o                                             0         0                                   0
+     3 \gate.stop_i                                                     0         0                                   0
+     3 \gold.__pi_active_o                                              1         1                                   1
+     3 \gold.__pi_clk_i                                                 0         0                                   0
+     3 \gold.__pi_done_o                                                1         1                                   1
+     3 \gold.__pi_event_accept_o                                        1         1                                   1
+     3 \gold.__pi_event_i                                               0         0                                   0
+     3 \gold.__pi_reset_n_i                                             1         1                                   1
+     3 \gold.__pi_start_accept_o                                        0         0                                   0
+     3 \gold.__pi_stop_i                                                0         0                                   0
+     3 \gold.__po_active_q                                              0         0                                   0
+     3 \gold.active_o                                                   1         1                                   1
+     3 \gold.active_q                                                   0         0                                   0
+     3 \gold.clk_i                                                      0         0                                   0
+     3 \gold.done_o                                                     1         1                                   1
+     3 \gold.event_accept_o                                             1         1                                   1
+     3 \gold.event_i                                                    0         0                                   0
+     3 \gold.reset_n_i                                                  1         1                                   1
+     3 \gold.start_accept_o                                             0         0                                   0
+     3 \gold.stop_i                                                     0         0                                   0
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     4 \__pi_active_o                                                   0         0                                   0
+     4 \__pi_clk_i                                                      0         0                                   0
+     4 \__pi_done_o                                                     0         0                                   0
+     4 \__pi_event_accept_o                                             0         0                                   0
+     4 \__pi_event_i                                                    0         0                                   0
+     4 \__pi_reset_n_i                                                  1         1                                   1
+     4 \__pi_start_accept_o                                             0         0                                   0
+     4 \__pi_stop_i                                                     1         1                                   1
+     4 \__po_active_q__assert.i                                         1         1    00000000000000000000000000000001
+     4 \__po_active_q__assert.in_gate                                   1         1                                   1
+     4 \__po_active_q__assert.in_gold                                   0         0                                   0
+     4 \__po_active_q__assert.okay                                      0         0                                   0
+     4 \__po_active_q__gate                                             1         1                                   1
+     4 \__po_active_q__gold                                             0         0                                   0
+     4 \gate._000_                                                      0         0                                   0
+     4 \gate._002_                                                      1         1                                   1
+     4 \gate._003_                                                      1         1                                   1
+     4 \gate._006_                                                      1         1                                   1
+     4 \gate._007_                                                      0         0                                   0
+     4 \gate._008_                                                      0         0                                   0
+     4 \gate._012_                                                      1         1                                   1
+     4 \gate._022_                                                      0         0                                   0
+     4 \gate.__pi_active_o                                              0         0                                   0
+     4 \gate.__pi_clk_i                                                 0         0                                   0
+     4 \gate.__pi_done_o                                                0         0                                   0
+     4 \gate.__pi_event_accept_o                                        0         0                                   0
+     4 \gate.__pi_event_i                                               0         0                                   0
+     4 \gate.__pi_reset_n_i                                             1         1                                   1
+     4 \gate.__pi_start_accept_o                                        0         0                                   0
+     4 \gate.__pi_stop_i                                                1         1                                   1
+     4 \gate.__po_active_q                                              1         1                                   1
+     4 \gate.active_o                                                   0         0                                   0
+     4 \gate.active_q                                                   1         1                                   1
+     4 \gate.clk_i                                                      0         0                                   0
+     4 \gate.done_o                                                     0         0                                   0
+     4 \gate.event_accept_o                                             0         0                                   0
+     4 \gate.event_i                                                    0         0                                   0
+     4 \gate.reset_n_i                                                  1         1                                   1
+     4 \gate.start_accept_o                                             0         0                                   0
+     4 \gate.stop_i                                                     1         1                                   1
+     4 \gold.__pi_active_o                                              0         0                                   0
+     4 \gold.__pi_clk_i                                                 0         0                                   0
+     4 \gold.__pi_done_o                                                0         0                                   0
+     4 \gold.__pi_event_accept_o                                        0         0                                   0
+     4 \gold.__pi_event_i                                               0         0                                   0
+     4 \gold.__pi_reset_n_i                                             1         1                                   1
+     4 \gold.__pi_start_accept_o                                        0         0                                   0
+     4 \gold.__pi_stop_i                                                1         1                                   1
+     4 \gold.__po_active_q                                              0         0                                   0
+     4 \gold.active_o                                                   0         0                                   0
+     4 \gold.active_q                                                   0         0                                   0
+     4 \gold.clk_i                                                      0         0                                   0
+     4 \gold.done_o                                                     0         0                                   0
+     4 \gold.event_accept_o                                             0         0                                   0
+     4 \gold.event_i                                                    0         0                                   0
+     4 \gold.reset_n_i                                                  1         1                                   1
+     4 \gold.start_accept_o                                             0         0                                   0
+     4 \gold.stop_i                                                     1         1                                   1
+
+** Trying induction with length 4 **
+
+Setting up time step 4:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_active_o
+Import def constraint for this timestep: \__pi_clk_i
+Import def constraint for this timestep: \__pi_done_o
+Import def constraint for this timestep: \__pi_event_accept_o
+Import def constraint for this timestep: \__pi_event_i
+Import def constraint for this timestep: \__pi_reset_n_i
+Import def constraint for this timestep: \__pi_start_accept_o
+Import def constraint for this timestep: \__pi_stop_i
+Imported 26 cells to SAT database.
+Import proof for assert: \__po_active_q__assert.okay when 1'1.
+Import show expression: \__po_active_q__assert.i
+Import show expression: \__po_active_q__assert.okay
+Import show expression: \__po_active_q__assert.in_gate
+Import show expression: \__po_active_q__assert.in_gold
+Import show expression: \gate.event_accept_o
+Import show expression: \gate.done_o
+Import show expression: \gate._012_
+Import show expression: \gate._007_
+Import show expression: \gate.event_i
+Import show expression: \gate._022_
+Import show expression: \gate._006_
+Import show expression: \gate._002_
+Import show expression: \gate._003_
+Import show expression: \gate.stop_i
+Import show expression: \gate._008_
+Import show expression: \gate.start_accept_o
+Import show expression: \gate._000_
+Import show expression: \gate.active_o
+Import show expression: \gate.clk_i
+Import show expression: \gate.reset_n_i
+Import show expression: \gate.active_q
+Import show expression: \gate.__pi_active_o
+Import show expression: \gate.__pi_clk_i
+Import show expression: \gate.__pi_done_o
+Import show expression: \gate.__pi_event_accept_o
+Import show expression: \gate.__pi_event_i
+Import show expression: \gate.__pi_reset_n_i
+Import show expression: \gate.__pi_start_accept_o
+Import show expression: \gate.__pi_stop_i
+Import show expression: \gate.__po_active_q
+Import show expression: \gold.event_accept_o
+Import show expression: \gold.done_o
+Import show expression: \gold.event_i
+Import show expression: \gold.stop_i
+Import show expression: \gold.start_accept_o
+Import show expression: \gold.active_o
+Import show expression: \gold.clk_i
+Import show expression: \gold.reset_n_i
+Import show expression: \gold.active_q
+Import show expression: \gold.__pi_active_o
+Import show expression: \gold.__pi_clk_i
+Import show expression: \gold.__pi_done_o
+Import show expression: \gold.__pi_event_accept_o
+Import show expression: \gold.__pi_event_i
+Import show expression: \gold.__pi_reset_n_i
+Import show expression: \gold.__pi_start_accept_o
+Import show expression: \gold.__pi_stop_i
+Import show expression: \gold.__po_active_q
+Import show expression: \__po_active_q__gate
+Import show expression: \__po_active_q__gold
+Import show expression: \__pi_stop_i
+Import show expression: \__pi_start_accept_o
+Import show expression: \__pi_reset_n_i
+Import show expression: \__pi_event_i
+Import show expression: \__pi_event_accept_o
+Import show expression: \__pi_done_o
+Import show expression: \__pi_clk_i
+Import show expression: \__pi_active_o
+
+[base case 4] Solving problem with 1869 variables and 4934 clauses..
+Base case for induction length 4 proven.
+
+Setting up time step 5:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_active_o
+Import def constraint for this timestep: \__pi_clk_i
+Import def constraint for this timestep: \__pi_done_o
+Import def constraint for this timestep: \__pi_event_accept_o
+Import def constraint for this timestep: \__pi_event_i
+Import def constraint for this timestep: \__pi_reset_n_i
+Import def constraint for this timestep: \__pi_start_accept_o
+Import def constraint for this timestep: \__pi_stop_i
+Imported 26 cells to SAT database.
+Import proof for assert: \__po_active_q__assert.okay when 1'1.
+Import show expression: \__po_active_q__assert.i
+Import show expression: \__po_active_q__assert.okay
+Import show expression: \__po_active_q__assert.in_gate
+Import show expression: \__po_active_q__assert.in_gold
+Import show expression: \gate.event_accept_o
+Import show expression: \gate.done_o
+Import show expression: \gate._012_
+Import show expression: \gate._007_
+Import show expression: \gate.event_i
+Import show expression: \gate._022_
+Import show expression: \gate._006_
+Import show expression: \gate._002_
+Import show expression: \gate._003_
+Import show expression: \gate.stop_i
+Import show expression: \gate._008_
+Import show expression: \gate.start_accept_o
+Import show expression: \gate._000_
+Import show expression: \gate.active_o
+Import show expression: \gate.clk_i
+Import show expression: \gate.reset_n_i
+Import show expression: \gate.active_q
+Import show expression: \gate.__pi_active_o
+Import show expression: \gate.__pi_clk_i
+Import show expression: \gate.__pi_done_o
+Import show expression: \gate.__pi_event_accept_o
+Import show expression: \gate.__pi_event_i
+Import show expression: \gate.__pi_reset_n_i
+Import show expression: \gate.__pi_start_accept_o
+Import show expression: \gate.__pi_stop_i
+Import show expression: \gate.__po_active_q
+Import show expression: \gold.event_accept_o
+Import show expression: \gold.done_o
+Import show expression: \gold.event_i
+Import show expression: \gold.stop_i
+Import show expression: \gold.start_accept_o
+Import show expression: \gold.active_o
+Import show expression: \gold.clk_i
+Import show expression: \gold.reset_n_i
+Import show expression: \gold.active_q
+Import show expression: \gold.__pi_active_o
+Import show expression: \gold.__pi_clk_i
+Import show expression: \gold.__pi_done_o
+Import show expression: \gold.__pi_event_accept_o
+Import show expression: \gold.__pi_event_i
+Import show expression: \gold.__pi_reset_n_i
+Import show expression: \gold.__pi_start_accept_o
+Import show expression: \gold.__pi_stop_i
+Import show expression: \gold.__po_active_q
+Import show expression: \__po_active_q__gate
+Import show expression: \__po_active_q__gold
+Import show expression: \__pi_stop_i
+Import show expression: \__pi_start_accept_o
+Import show expression: \__pi_reset_n_i
+Import show expression: \__pi_event_i
+Import show expression: \__pi_event_accept_o
+Import show expression: \__pi_done_o
+Import show expression: \__pi_clk_i
+Import show expression: \__pi_active_o
+
+[induction step 4] Solving problem with 2368 variables and 6261 clauses..
+Induction step failed. Incrementing induction length.
+
+  Time Signal Name                                                    Dec       Hex                                 Bin
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+  init $flatten\gate.$auto$async2sync.cc:253:execute$226                1         1                                   1
+  init $flatten\gold.$auto$async2sync.cc:253:execute$224                1         1                                   1
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     1 \__pi_active_o                                                   1         1                                   1
+     1 \__pi_clk_i                                                      0         0                                   0
+     1 \__pi_done_o                                                     1         1                                   1
+     1 \__pi_event_accept_o                                             0         0                                   0
+     1 \__pi_event_i                                                    0         0                                   0
+     1 \__pi_reset_n_i                                                  1         1                                   1
+     1 \__pi_start_accept_o                                             1         1                                   1
+     1 \__pi_stop_i                                                     0         0                                   0
+     1 \__po_active_q__assert.i                                         1         1    00000000000000000000000000000001
+     1 \__po_active_q__assert.in_gate                                   1         1                                   1
+     1 \__po_active_q__assert.in_gold                                   1         1                                   1
+     1 \__po_active_q__assert.okay                                      1         1                                   1
+     1 \__po_active_q__gate                                             1         1                                   1
+     1 \__po_active_q__gold                                             1         1                                   1
+     1 \gate._000_                                                      1         1                                   1
+     1 \gate._002_                                                      1         1                                   1
+     1 \gate._003_                                                      1         1                                   1
+     1 \gate._006_                                                      1         1                                   1
+     1 \gate._007_                                                      1         1                                   1
+     1 \gate._008_                                                      1         1                                   1
+     1 \gate._012_                                                      1         1                                   1
+     1 \gate._022_                                                      0         0                                   0
+     1 \gate.__pi_active_o                                              1         1                                   1
+     1 \gate.__pi_clk_i                                                 0         0                                   0
+     1 \gate.__pi_done_o                                                1         1                                   1
+     1 \gate.__pi_event_accept_o                                        0         0                                   0
+     1 \gate.__pi_event_i                                               0         0                                   0
+     1 \gate.__pi_reset_n_i                                             1         1                                   1
+     1 \gate.__pi_start_accept_o                                        1         1                                   1
+     1 \gate.__pi_stop_i                                                0         0                                   0
+     1 \gate.__po_active_q                                              1         1                                   1
+     1 \gate.active_o                                                   1         1                                   1
+     1 \gate.active_q                                                   1         1                                   1
+     1 \gate.clk_i                                                      0         0                                   0
+     1 \gate.done_o                                                     1         1                                   1
+     1 \gate.event_accept_o                                             0         0                                   0
+     1 \gate.event_i                                                    0         0                                   0
+     1 \gate.reset_n_i                                                  1         1                                   1
+     1 \gate.start_accept_o                                             1         1                                   1
+     1 \gate.stop_i                                                     0         0                                   0
+     1 \gold.__pi_active_o                                              1         1                                   1
+     1 \gold.__pi_clk_i                                                 0         0                                   0
+     1 \gold.__pi_done_o                                                1         1                                   1
+     1 \gold.__pi_event_accept_o                                        0         0                                   0
+     1 \gold.__pi_event_i                                               0         0                                   0
+     1 \gold.__pi_reset_n_i                                             1         1                                   1
+     1 \gold.__pi_start_accept_o                                        1         1                                   1
+     1 \gold.__pi_stop_i                                                0         0                                   0
+     1 \gold.__po_active_q                                              1         1                                   1
+     1 \gold.active_o                                                   1         1                                   1
+     1 \gold.active_q                                                   1         1                                   1
+     1 \gold.clk_i                                                      0         0                                   0
+     1 \gold.done_o                                                     1         1                                   1
+     1 \gold.event_accept_o                                             0         0                                   0
+     1 \gold.event_i                                                    0         0                                   0
+     1 \gold.reset_n_i                                                  1         1                                   1
+     1 \gold.start_accept_o                                             1         1                                   1
+     1 \gold.stop_i                                                     0         0                                   0
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     2 \__pi_active_o                                                   1         1                                   1
+     2 \__pi_clk_i                                                      0         0                                   0
+     2 \__pi_done_o                                                     1         1                                   1
+     2 \__pi_event_accept_o                                             1         1                                   1
+     2 \__pi_event_i                                                    0         0                                   0
+     2 \__pi_reset_n_i                                                  1         1                                   1
+     2 \__pi_start_accept_o                                             0         0                                   0
+     2 \__pi_stop_i                                                     0         0                                   0
+     2 \__po_active_q__assert.i                                         1         1    00000000000000000000000000000001
+     2 \__po_active_q__assert.in_gate                                   1         1                                   1
+     2 \__po_active_q__assert.in_gold                                   1         1                                   1
+     2 \__po_active_q__assert.okay                                      1         1                                   1
+     2 \__po_active_q__gate                                             1         1                                   1
+     2 \__po_active_q__gold                                             1         1                                   1
+     2 \gate._000_                                                      0         0                                   0
+     2 \gate._002_                                                      0         0                                   0
+     2 \gate._003_                                                      0         0                                   0
+     2 \gate._006_                                                      0         0                                   0
+     2 \gate._007_                                                      1         1                                   1
+     2 \gate._008_                                                      1         1                                   1
+     2 \gate._012_                                                      1         1                                   1
+     2 \gate._022_                                                      0         0                                   0
+     2 \gate.__pi_active_o                                              1         1                                   1
+     2 \gate.__pi_clk_i                                                 0         0                                   0
+     2 \gate.__pi_done_o                                                1         1                                   1
+     2 \gate.__pi_event_accept_o                                        1         1                                   1
+     2 \gate.__pi_event_i                                               0         0                                   0
+     2 \gate.__pi_reset_n_i                                             1         1                                   1
+     2 \gate.__pi_start_accept_o                                        0         0                                   0
+     2 \gate.__pi_stop_i                                                0         0                                   0
+     2 \gate.__po_active_q                                              1         1                                   1
+     2 \gate.active_o                                                   1         1                                   1
+     2 \gate.active_q                                                   1         1                                   1
+     2 \gate.clk_i                                                      0         0                                   0
+     2 \gate.done_o                                                     1         1                                   1
+     2 \gate.event_accept_o                                             1         1                                   1
+     2 \gate.event_i                                                    0         0                                   0
+     2 \gate.reset_n_i                                                  1         1                                   1
+     2 \gate.start_accept_o                                             0         0                                   0
+     2 \gate.stop_i                                                     0         0                                   0
+     2 \gold.__pi_active_o                                              1         1                                   1
+     2 \gold.__pi_clk_i                                                 0         0                                   0
+     2 \gold.__pi_done_o                                                1         1                                   1
+     2 \gold.__pi_event_accept_o                                        1         1                                   1
+     2 \gold.__pi_event_i                                               0         0                                   0
+     2 \gold.__pi_reset_n_i                                             1         1                                   1
+     2 \gold.__pi_start_accept_o                                        0         0                                   0
+     2 \gold.__pi_stop_i                                                0         0                                   0
+     2 \gold.__po_active_q                                              1         1                                   1
+     2 \gold.active_o                                                   1         1                                   1
+     2 \gold.active_q                                                   1         1                                   1
+     2 \gold.clk_i                                                      0         0                                   0
+     2 \gold.done_o                                                     1         1                                   1
+     2 \gold.event_accept_o                                             1         1                                   1
+     2 \gold.event_i                                                    0         0                                   0
+     2 \gold.reset_n_i                                                  1         1                                   1
+     2 \gold.start_accept_o                                             0         0                                   0
+     2 \gold.stop_i                                                     0         0                                   0
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     3 \__pi_active_o                                                   1         1                                   1
+     3 \__pi_clk_i                                                      0         0                                   0
+     3 \__pi_done_o                                                     1         1                                   1
+     3 \__pi_event_accept_o                                             0         0                                   0
+     3 \__pi_event_i                                                    0         0                                   0
+     3 \__pi_reset_n_i                                                  0         0                                   0
+     3 \__pi_start_accept_o                                             0         0                                   0
+     3 \__pi_stop_i                                                     0         0                                   0
+     3 \__po_active_q__assert.i                                         1         1    00000000000000000000000000000001
+     3 \__po_active_q__assert.in_gate                                   0         0                                   0
+     3 \__po_active_q__assert.in_gold                                   0         0                                   0
+     3 \__po_active_q__assert.okay                                      1         1                                   1
+     3 \__po_active_q__gate                                             0         0                                   0
+     3 \__po_active_q__gold                                             0         0                                   0
+     3 \gate._000_                                                      0         0                                   0
+     3 \gate._002_                                                      0         0                                   0
+     3 \gate._003_                                                      0         0                                   0
+     3 \gate._006_                                                      0         0                                   0
+     3 \gate._007_                                                      0         0                                   0
+     3 \gate._008_                                                      1         1                                   1
+     3 \gate._012_                                                      1         1                                   1
+     3 \gate._022_                                                      0         0                                   0
+     3 \gate.__pi_active_o                                              1         1                                   1
+     3 \gate.__pi_clk_i                                                 0         0                                   0
+     3 \gate.__pi_done_o                                                1         1                                   1
+     3 \gate.__pi_event_accept_o                                        0         0                                   0
+     3 \gate.__pi_event_i                                               0         0                                   0
+     3 \gate.__pi_reset_n_i                                             0         0                                   0
+     3 \gate.__pi_start_accept_o                                        0         0                                   0
+     3 \gate.__pi_stop_i                                                0         0                                   0
+     3 \gate.__po_active_q                                              0         0                                   0
+     3 \gate.active_o                                                   1         1                                   1
+     3 \gate.active_q                                                   0         0                                   0
+     3 \gate.clk_i                                                      0         0                                   0
+     3 \gate.done_o                                                     1         1                                   1
+     3 \gate.event_accept_o                                             0         0                                   0
+     3 \gate.event_i                                                    0         0                                   0
+     3 \gate.reset_n_i                                                  0         0                                   0
+     3 \gate.start_accept_o                                             0         0                                   0
+     3 \gate.stop_i                                                     0         0                                   0
+     3 \gold.__pi_active_o                                              1         1                                   1
+     3 \gold.__pi_clk_i                                                 0         0                                   0
+     3 \gold.__pi_done_o                                                1         1                                   1
+     3 \gold.__pi_event_accept_o                                        0         0                                   0
+     3 \gold.__pi_event_i                                               0         0                                   0
+     3 \gold.__pi_reset_n_i                                             0         0                                   0
+     3 \gold.__pi_start_accept_o                                        0         0                                   0
+     3 \gold.__pi_stop_i                                                0         0                                   0
+     3 \gold.__po_active_q                                              0         0                                   0
+     3 \gold.active_o                                                   1         1                                   1
+     3 \gold.active_q                                                   0         0                                   0
+     3 \gold.clk_i                                                      0         0                                   0
+     3 \gold.done_o                                                     1         1                                   1
+     3 \gold.event_accept_o                                             0         0                                   0
+     3 \gold.event_i                                                    0         0                                   0
+     3 \gold.reset_n_i                                                  0         0                                   0
+     3 \gold.start_accept_o                                             0         0                                   0
+     3 \gold.stop_i                                                     0         0                                   0
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     4 \__pi_active_o                                                   1         1                                   1
+     4 \__pi_clk_i                                                      0         0                                   0
+     4 \__pi_done_o                                                     1         1                                   1
+     4 \__pi_event_accept_o                                             0         0                                   0
+     4 \__pi_event_i                                                    1         1                                   1
+     4 \__pi_reset_n_i                                                  1         1                                   1
+     4 \__pi_start_accept_o                                             0         0                                   0
+     4 \__pi_stop_i                                                     0         0                                   0
+     4 \__po_active_q__assert.i                                         1         1    00000000000000000000000000000001
+     4 \__po_active_q__assert.in_gate                                   0         0                                   0
+     4 \__po_active_q__assert.in_gold                                   0         0                                   0
+     4 \__po_active_q__assert.okay                                      1         1                                   1
+     4 \__po_active_q__gate                                             0         0                                   0
+     4 \__po_active_q__gold                                             0         0                                   0
+     4 \gate._000_                                                      0         0                                   0
+     4 \gate._002_                                                      1         1                                   1
+     4 \gate._003_                                                      1         1                                   1
+     4 \gate._006_                                                      0         0                                   0
+     4 \gate._007_                                                      1         1                                   1
+     4 \gate._008_                                                      1         1                                   1
+     4 \gate._012_                                                      1         1                                   1
+     4 \gate._022_                                                      1         1                                   1
+     4 \gate.__pi_active_o                                              1         1                                   1
+     4 \gate.__pi_clk_i                                                 0         0                                   0
+     4 \gate.__pi_done_o                                                1         1                                   1
+     4 \gate.__pi_event_accept_o                                        0         0                                   0
+     4 \gate.__pi_event_i                                               1         1                                   1
+     4 \gate.__pi_reset_n_i                                             1         1                                   1
+     4 \gate.__pi_start_accept_o                                        0         0                                   0
+     4 \gate.__pi_stop_i                                                0         0                                   0
+     4 \gate.__po_active_q                                              0         0                                   0
+     4 \gate.active_o                                                   1         1                                   1
+     4 \gate.active_q                                                   0         0                                   0
+     4 \gate.clk_i                                                      0         0                                   0
+     4 \gate.done_o                                                     1         1                                   1
+     4 \gate.event_accept_o                                             0         0                                   0
+     4 \gate.event_i                                                    1         1                                   1
+     4 \gate.reset_n_i                                                  1         1                                   1
+     4 \gate.start_accept_o                                             0         0                                   0
+     4 \gate.stop_i                                                     0         0                                   0
+     4 \gold.__pi_active_o                                              1         1                                   1
+     4 \gold.__pi_clk_i                                                 0         0                                   0
+     4 \gold.__pi_done_o                                                1         1                                   1
+     4 \gold.__pi_event_accept_o                                        0         0                                   0
+     4 \gold.__pi_event_i                                               1         1                                   1
+     4 \gold.__pi_reset_n_i                                             1         1                                   1
+     4 \gold.__pi_start_accept_o                                        0         0                                   0
+     4 \gold.__pi_stop_i                                                0         0                                   0
+     4 \gold.__po_active_q                                              0         0                                   0
+     4 \gold.active_o                                                   1         1                                   1
+     4 \gold.active_q                                                   0         0                                   0
+     4 \gold.clk_i                                                      0         0                                   0
+     4 \gold.done_o                                                     1         1                                   1
+     4 \gold.event_accept_o                                             0         0                                   0
+     4 \gold.event_i                                                    1         1                                   1
+     4 \gold.reset_n_i                                                  1         1                                   1
+     4 \gold.start_accept_o                                             0         0                                   0
+     4 \gold.stop_i                                                     0         0                                   0
+  ---- ------------------------------------------------------ ----------- --------- -----------------------------------
+     5 \__pi_active_o                                                   0         0                                   0
+     5 \__pi_clk_i                                                      0         0                                   0
+     5 \__pi_done_o                                                     0         0                                   0
+     5 \__pi_event_accept_o                                             0         0                                   0
+     5 \__pi_event_i                                                    0         0                                   0
+     5 \__pi_reset_n_i                                                  1         1                                   1
+     5 \__pi_start_accept_o                                             0         0                                   0
+     5 \__pi_stop_i                                                     1         1                                   1
+     5 \__po_active_q__assert.i                                         1         1    00000000000000000000000000000001
+     5 \__po_active_q__assert.in_gate                                   0         0                                   0
+     5 \__po_active_q__assert.in_gold                                   1         1                                   1
+     5 \__po_active_q__assert.okay                                      0         0                                   0
+     5 \__po_active_q__gate                                             0         0                                   0
+     5 \__po_active_q__gold                                             1         1                                   1
+     5 \gate._000_                                                      0         0                                   0
+     5 \gate._002_                                                      1         1                                   1
+     5 \gate._003_                                                      1         1                                   1
+     5 \gate._006_                                                      1         1                                   1
+     5 \gate._007_                                                      0         0                                   0
+     5 \gate._008_                                                      0         0                                   0
+     5 \gate._012_                                                      1         1                                   1
+     5 \gate._022_                                                      0         0                                   0
+     5 \gate.__pi_active_o                                              0         0                                   0
+     5 \gate.__pi_clk_i                                                 0         0                                   0
+     5 \gate.__pi_done_o                                                0         0                                   0
+     5 \gate.__pi_event_accept_o                                        0         0                                   0
+     5 \gate.__pi_event_i                                               0         0                                   0
+     5 \gate.__pi_reset_n_i                                             1         1                                   1
+     5 \gate.__pi_start_accept_o                                        0         0                                   0
+     5 \gate.__pi_stop_i                                                1         1                                   1
+     5 \gate.__po_active_q                                              0         0                                   0
+     5 \gate.active_o                                                   0         0                                   0
+     5 \gate.active_q                                                   0         0                                   0
+     5 \gate.clk_i                                                      0         0                                   0
+     5 \gate.done_o                                                     0         0                                   0
+     5 \gate.event_accept_o                                             0         0                                   0
+     5 \gate.event_i                                                    0         0                                   0
+     5 \gate.reset_n_i                                                  1         1                                   1
+     5 \gate.start_accept_o                                             0         0                                   0
+     5 \gate.stop_i                                                     1         1                                   1
+     5 \gold.__pi_active_o                                              0         0                                   0
+     5 \gold.__pi_clk_i                                                 0         0                                   0
+     5 \gold.__pi_done_o                                                0         0                                   0
+     5 \gold.__pi_event_accept_o                                        0         0                                   0
+     5 \gold.__pi_event_i                                               0         0                                   0
+     5 \gold.__pi_reset_n_i                                             1         1                                   1
+     5 \gold.__pi_start_accept_o                                        0         0                                   0
+     5 \gold.__pi_stop_i                                                1         1                                   1
+     5 \gold.__po_active_q                                              1         1                                   1
+     5 \gold.active_o                                                   0         0                                   0
+     5 \gold.active_q                                                   1         1                                   1
+     5 \gold.clk_i                                                      0         0                                   0
+     5 \gold.done_o                                                     0         0                                   0
+     5 \gold.event_accept_o                                             0         0                                   0
+     5 \gold.event_i                                                    0         0                                   0
+     5 \gold.reset_n_i                                                  1         1                                   1
+     5 \gold.start_accept_o                                             0         0                                   0
+     5 \gold.stop_i                                                     1         1                                   1
+
+** Trying induction with length 5 **
+
+Setting up time step 5:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_active_o
+Import def constraint for this timestep: \__pi_clk_i
+Import def constraint for this timestep: \__pi_done_o
+Import def constraint for this timestep: \__pi_event_accept_o
+Import def constraint for this timestep: \__pi_event_i
+Import def constraint for this timestep: \__pi_reset_n_i
+Import def constraint for this timestep: \__pi_start_accept_o
+Import def constraint for this timestep: \__pi_stop_i
+Imported 26 cells to SAT database.
+Import proof for assert: \__po_active_q__assert.okay when 1'1.
+Import show expression: \__po_active_q__assert.i
+Import show expression: \__po_active_q__assert.okay
+Import show expression: \__po_active_q__assert.in_gate
+Import show expression: \__po_active_q__assert.in_gold
+Import show expression: \gate.event_accept_o
+Import show expression: \gate.done_o
+Import show expression: \gate._012_
+Import show expression: \gate._007_
+Import show expression: \gate.event_i
+Import show expression: \gate._022_
+Import show expression: \gate._006_
+Import show expression: \gate._002_
+Import show expression: \gate._003_
+Import show expression: \gate.stop_i
+Import show expression: \gate._008_
+Import show expression: \gate.start_accept_o
+Import show expression: \gate._000_
+Import show expression: \gate.active_o
+Import show expression: \gate.clk_i
+Import show expression: \gate.reset_n_i
+Import show expression: \gate.active_q
+Import show expression: \gate.__pi_active_o
+Import show expression: \gate.__pi_clk_i
+Import show expression: \gate.__pi_done_o
+Import show expression: \gate.__pi_event_accept_o
+Import show expression: \gate.__pi_event_i
+Import show expression: \gate.__pi_reset_n_i
+Import show expression: \gate.__pi_start_accept_o
+Import show expression: \gate.__pi_stop_i
+Import show expression: \gate.__po_active_q
+Import show expression: \gold.event_accept_o
+Import show expression: \gold.done_o
+Import show expression: \gold.event_i
+Import show expression: \gold.stop_i
+Import show expression: \gold.start_accept_o
+Import show expression: \gold.active_o
+Import show expression: \gold.clk_i
+Import show expression: \gold.reset_n_i
+Import show expression: \gold.active_q
+Import show expression: \gold.__pi_active_o
+Import show expression: \gold.__pi_clk_i
+Import show expression: \gold.__pi_done_o
+Import show expression: \gold.__pi_event_accept_o
+Import show expression: \gold.__pi_event_i
+Import show expression: \gold.__pi_reset_n_i
+Import show expression: \gold.__pi_start_accept_o
+Import show expression: \gold.__pi_stop_i
+Import show expression: \gold.__po_active_q
+Import show expression: \__po_active_q__gate
+Import show expression: \__po_active_q__gold
+Import show expression: \__pi_stop_i
+Import show expression: \__pi_start_accept_o
+Import show expression: \__pi_reset_n_i
+Import show expression: \__pi_event_i
+Import show expression: \__pi_event_accept_o
+Import show expression: \__pi_done_o
+Import show expression: \__pi_clk_i
+Import show expression: \__pi_active_o
+
+[base case 5] Solving problem with 2377 variables and 6293 clauses..
+Base case for induction length 5 proven.
+
+Setting up time step 6:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_active_o
+Import def constraint for this timestep: \__pi_clk_i
+Import def constraint for this timestep: \__pi_done_o
+Import def constraint for this timestep: \__pi_event_accept_o
+Import def constraint for this timestep: \__pi_event_i
+Import def constraint for this timestep: \__pi_reset_n_i
+Import def constraint for this timestep: \__pi_start_accept_o
+Import def constraint for this timestep: \__pi_stop_i
+Imported 26 cells to SAT database.
+Import proof for assert: \__po_active_q__assert.okay when 1'1.
+Import show expression: \__po_active_q__assert.i
+Import show expression: \__po_active_q__assert.okay
+Import show expression: \__po_active_q__assert.in_gate
+Import show expression: \__po_active_q__assert.in_gold
+Import show expression: \gate.event_accept_o
+Import show expression: \gate.done_o
+Import show expression: \gate._012_
+Import show expression: \gate._007_
+Import show expression: \gate.event_i
+Import show expression: \gate._022_
+Import show expression: \gate._006_
+Import show expression: \gate._002_
+Import show expression: \gate._003_
+Import show expression: \gate.stop_i
+Import show expression: \gate._008_
+Import show expression: \gate.start_accept_o
+Import show expression: \gate._000_
+Import show expression: \gate.active_o
+Import show expression: \gate.clk_i
+Import show expression: \gate.reset_n_i
+Import show expression: \gate.active_q
+Import show expression: \gate.__pi_active_o
+Import show expression: \gate.__pi_clk_i
+Import show expression: \gate.__pi_done_o
+Import show expression: \gate.__pi_event_accept_o
+Import show expression: \gate.__pi_event_i
+Import show expression: \gate.__pi_reset_n_i
+Import show expression: \gate.__pi_start_accept_o
+Import show expression: \gate.__pi_stop_i
+Import show expression: \gate.__po_active_q
+Import show expression: \gold.event_accept_o
+Import show expression: \gold.done_o
+Import show expression: \gold.event_i
+Import show expression: \gold.stop_i
+Import show expression: \gold.start_accept_o
+Import show expression: \gold.active_o
+Import show expression: \gold.clk_i
+Import show expression: \gold.reset_n_i
+Import show expression: \gold.active_q
+Import show expression: \gold.__pi_active_o
+Import show expression: \gold.__pi_clk_i
+Import show expression: \gold.__pi_done_o
+Import show expression: \gold.__pi_event_accept_o
+Import show expression: \gold.__pi_event_i
+Import show expression: \gold.__pi_reset_n_i
+Import show expression: \gold.__pi_start_accept_o
+Import show expression: \gold.__pi_stop_i
+Import show expression: \gold.__po_active_q
+Import show expression: \__po_active_q__gate
+Import show expression: \__po_active_q__gold
+Import show expression: \__pi_stop_i
+Import show expression: \__pi_start_accept_o
+Import show expression: \__pi_reset_n_i
+Import show expression: \__pi_event_i
+Import show expression: \__pi_event_accept_o
+Import show expression: \__pi_done_o
+Import show expression: \__pi_clk_i
+Import show expression: \__pi_active_o
+
+[induction step 5] Solving problem with 2896 variables and 7680 clauses..
+Induction step proven: SUCCESS!
+
+                  /$$$$$$      /$$$$$$$$     /$$$$$$$    
+                 /$$__  $$    | $$_____/    | $$__  $$   
+                | $$  \ $$    | $$          | $$  \ $$   
+                | $$  | $$    | $$$$$       | $$  | $$   
+                | $$  | $$    | $$__/       | $$  | $$   
+                | $$/$$ $$    | $$          | $$  | $$   
+                |  $$$$$$/ /$$| $$$$$$$$ /$$| $$$$$$$//$$
+                 \____ $$$|__/|________/|__/|_______/|__/
+                       \__/                              
+
+End of script. Logfile hash: e91cf93225
+Yosys 0.69+150 (git sha1 0d3483f04-dirty, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)
+Time spent: 4% 2x read_verilog (0 sec), 4% 2x read_rtlil (0 sec), ...

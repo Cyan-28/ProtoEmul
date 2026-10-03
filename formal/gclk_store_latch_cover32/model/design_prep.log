@@ -1,0 +1,141 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.69+150 (git sha1 0d3483f04-dirty, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)
+
+-- Executing script file `design_prep.ys' --
+
+1. Executing RTLIL frontend.
+Input filename: design.il
+
+2. Executing SCC pass (detecting logic loops).
+Found 0 SCCs in module $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.
+Found 0 SCCs in module $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store.
+Found 0 SCCs in module gclk_store_fv.
+Found 0 SCCs.
+
+3. Executing SIMPLEMAP pass (map simple cells to gate primitives).
+
+4. Executing MEMORY_NORDFF pass (extracting $dff cells from memories).
+
+5. Executing CLK2FFLOGIC pass (convert clocked FFs to generic $ff cells).
+
+5.1. Executing PEEPOPT pass (run peephole optimizers).
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$1005 ($dlatch): EN=$auto$rtlil.cc:3234:Not$1004, D=\write_data_i, Q=\words[1]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$1016 ($dlatch): EN=$auto$rtlil.cc:3234:Not$1015, D=\write_data_i, Q=\words[0]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$675 ($dlatch): EN=$auto$rtlil.cc:3234:Not$674, D=\write_data_i, Q=\words[31]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$686 ($dlatch): EN=$auto$rtlil.cc:3234:Not$685, D=\write_data_i, Q=\words[30]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$697 ($dlatch): EN=$auto$rtlil.cc:3234:Not$696, D=\write_data_i, Q=\words[29]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$708 ($dlatch): EN=$auto$rtlil.cc:3234:Not$707, D=\write_data_i, Q=\words[28]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$719 ($dlatch): EN=$auto$rtlil.cc:3234:Not$718, D=\write_data_i, Q=\words[27]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$730 ($dlatch): EN=$auto$rtlil.cc:3234:Not$729, D=\write_data_i, Q=\words[26]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$741 ($dlatch): EN=$auto$rtlil.cc:3234:Not$740, D=\write_data_i, Q=\words[25]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$752 ($dlatch): EN=$auto$rtlil.cc:3234:Not$751, D=\write_data_i, Q=\words[24]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$763 ($dlatch): EN=$auto$rtlil.cc:3234:Not$762, D=\write_data_i, Q=\words[23]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$774 ($dlatch): EN=$auto$rtlil.cc:3234:Not$773, D=\write_data_i, Q=\words[22]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$785 ($dlatch): EN=$auto$rtlil.cc:3234:Not$784, D=\write_data_i, Q=\words[21]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$796 ($dlatch): EN=$auto$rtlil.cc:3234:Not$795, D=\write_data_i, Q=\words[20]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$807 ($dlatch): EN=$auto$rtlil.cc:3234:Not$806, D=\write_data_i, Q=\words[19]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$818 ($dlatch): EN=$auto$rtlil.cc:3234:Not$817, D=\write_data_i, Q=\words[18]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$829 ($dlatch): EN=$auto$rtlil.cc:3234:Not$828, D=\write_data_i, Q=\words[17]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$840 ($dlatch): EN=$auto$rtlil.cc:3234:Not$839, D=\write_data_i, Q=\words[16]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$851 ($dlatch): EN=$auto$rtlil.cc:3234:Not$850, D=\write_data_i, Q=\words[15]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$862 ($dlatch): EN=$auto$rtlil.cc:3234:Not$861, D=\write_data_i, Q=\words[14]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$873 ($dlatch): EN=$auto$rtlil.cc:3234:Not$872, D=\write_data_i, Q=\words[13]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$884 ($dlatch): EN=$auto$rtlil.cc:3234:Not$883, D=\write_data_i, Q=\words[12]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$895 ($dlatch): EN=$auto$rtlil.cc:3234:Not$894, D=\write_data_i, Q=\words[11]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$906 ($dlatch): EN=$auto$rtlil.cc:3234:Not$905, D=\write_data_i, Q=\words[10]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$917 ($dlatch): EN=$auto$rtlil.cc:3234:Not$916, D=\write_data_i, Q=\words[9]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$928 ($dlatch): EN=$auto$rtlil.cc:3234:Not$927, D=\write_data_i, Q=\words[8]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$939 ($dlatch): EN=$auto$rtlil.cc:3234:Not$938, D=\write_data_i, Q=\words[7]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$950 ($dlatch): EN=$auto$rtlil.cc:3234:Not$949, D=\write_data_i, Q=\words[6]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$961 ($dlatch): EN=$auto$rtlil.cc:3234:Not$960, D=\write_data_i, Q=\words[5]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$972 ($dlatch): EN=$auto$rtlil.cc:3234:Not$971, D=\write_data_i, Q=\words[4]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$983 ($dlatch): EN=$auto$rtlil.cc:3234:Not$982, D=\write_data_i, Q=\words[3]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.$auto$proc_dlatch.cc:542:proc_dlatch$994 ($dlatch): EN=$auto$rtlil.cc:3234:Not$993, D=\write_data_i, Q=\words[2]
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store.$procdff$1017 ($dff): CLK=\clk_i, D=$0\write_channel_q[0:0], Q=\write_channel_q
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store.$procdff$1018 ($dff): CLK=\clk_i, D=$0\write_bank_q[0:0], Q=\write_bank_q
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store.$procdff$1019 ($dff): CLK=\clk_i, D=$0\write_addr_q[4:0], Q=\write_addr_q
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store.$procdff$1020 ($dff): CLK=\clk_i, D=$0\write_data_q[15:0], Q=\write_data_q
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store.$procdff$1025 ($adff): CLK=\clk_i, D=$0\active_bank_q[1:0], Q=\active_bank_q
+Replacing $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store.$procdff$1030 ($adff): CLK=\clk_i, D=\write_accept_o, Q=\write_pending_q
+
+6. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank..
+Finding unused cells or wires in module $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store..
+Finding unused cells or wires in module \gclk_store_fv..
+Removed 45 unused cells and 83 unused wires.
+<suppressed ~48 debug messages>
+
+7. Executing FORMALFF pass.
+
+8. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank..
+Finding unused cells or wires in module $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store..
+Finding unused cells or wires in module \gclk_store_fv..
+Removed 64 unused cells and 64 unused wires.
+<suppressed ~71 debug messages>
+
+9. Executing CHECK pass (checking for obvious problems).
+Checking module $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank...
+Checking module $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store...
+Checking module gclk_store_fv...
+Found and reported 0 problems.
+
+10. Executing SETUNDEF pass (replace undef values with defined constants).
+
+11. Executing OPT pass (performing simple optimizations).
+
+11.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank.
+Optimizing module $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store.
+<suppressed ~2 debug messages>
+Optimizing module gclk_store_fv.
+
+11.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `$paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank'.
+Computing hashes of 262 cells of `$paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank'.
+Finding duplicate cells in `$paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank'.
+Computing hashes of 231 cells of `$paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank'.
+Finding duplicate cells in `$paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank'.
+<suppressed ~93 debug messages>
+Finding identical cells in module `$paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store'.
+Computing hashes of 82 cells of `$paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store'.
+Finding duplicate cells in `$paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store'.
+Computing hashes of 76 cells of `$paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store'.
+Finding duplicate cells in `$paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store'.
+Computing hashes of 70 cells of `$paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store'.
+Finding duplicate cells in `$paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store'.
+<suppressed ~36 debug messages>
+Finding identical cells in module `\gclk_store_fv'.
+Computing hashes of 55 cells of `\gclk_store_fv'.
+Finding duplicate cells in `\gclk_store_fv'.
+Removed a total of 43 cells.
+
+11.3. Executing OPT_DFF pass (perform DFF optimizations).
+
+11.4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank..
+Finding unused cells or wires in module $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store..
+Finding unused cells or wires in module \gclk_store_fv..
+Removed 0 unused cells and 43 unused wires.
+<suppressed ~2 debug messages>
+
+11.5. Finished fast OPT passes.
+
+12. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_bank..
+Finding unused cells or wires in module $paramod$2cf71c2ec9bc0e9adf4b09edb90e9da7367b42cc\pe_program_store..
+Finding unused cells or wires in module \gclk_store_fv..
+Removed 0 unused cells and 1 unused wires.
+<suppressed ~1 debug messages>
+
+13. Executing RTLIL backend.
+Output filename: ../model/design_prep.il
+
+End of script. Logfile hash: 18667f6479
+Yosys 0.69+150 (git sha1 0d3483f04-dirty, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)
+Time spent: 5% 4x opt_clean (0 sec), 5% 4x id_gc (0 sec), ...

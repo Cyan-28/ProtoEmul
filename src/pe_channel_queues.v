@@ -1,0 +1,76 @@
+`timescale 1ns/1ps
+// One channel's host/program byte queues and frozen activation flush policy.
+// Inputs are synchronous events, not SPI commands. See the queue handoff.
+module pe_channel_queues #(
+    parameter integer DEPTH = 4,
+    parameter integer ADDR_WIDTH = (DEPTH <= 1) ? 1 : $clog2(DEPTH)
+) (
+    input wire clk_i, input wire reset_n_i,
+    input wire commit_accept_i, input wire [1:0] commit_flush_i,
+    input wire activation_success_i, input wire activation_abort_i,
+    output wire update_pending_o, output wire [1:0] frozen_flush_o,
+    output wire activation_consumed_o, output wire [1:0] flush_applied_o,
+    input wire host_tx_push_i, input wire [7:0] host_tx_data_i,
+    output wire host_tx_accept_o, output wire host_tx_retry_flush_o,
+    output wire host_tx_would_block_o,
+    input wire host_rx_pop_i, output wire [7:0] host_rx_data_o,
+    output wire host_rx_accept_o, output wire host_rx_retry_flush_o,
+    output wire host_rx_would_block_o,
+    // Offered program effects and final permission from the safety arbiter.
+    input wire program_allow_i,
+    input wire program_tx_pop_i, output wire program_tx_ready_o,
+    output wire program_tx_accept_o, output wire [7:0] program_tx_data_o,
+    input wire program_rx_push_i, input wire [7:0] program_rx_data_i,
+    output wire program_rx_ready_o, output wire program_rx_accept_o,
+    output wire tx_empty_o, output wire tx_full_o,
+    output wire rx_empty_o, output wire rx_full_o,
+    output wire [ADDR_WIDTH:0] tx_count_o, output wire [ADDR_WIDTH:0] rx_count_o
+);
+    reg pending_q;
+    reg [1:0] flush_q;
+    wire [7:0] tx_head, rx_head;
+    wire tx_push_ready, rx_pop_ready;
+    assign update_pending_o = pending_q;
+    assign frozen_flush_o = flush_q;
+    // Abort wins a conflicting success. No success without a pending commit.
+    assign activation_consumed_o = reset_n_i && pending_q &&
+                                   activation_success_i && !activation_abort_i;
+    assign flush_applied_o = {2{activation_consumed_o}} & flush_q;
+    always @(posedge clk_i or negedge reset_n_i) begin
+        if (!reset_n_i) begin
+            pending_q <= 0; flush_q <= 0;
+        end else if (pending_q) begin
+            if (activation_abort_i || activation_consumed_o) begin
+                pending_q <= 0; flush_q <= 0;
+            end
+        end else if (commit_accept_i && !activation_abort_i) begin
+            pending_q <= 1; flush_q <= commit_flush_i;
+        end
+    end
+
+    pe_fifo #(.WIDTH(8), .DEPTH(DEPTH), .ADDR_WIDTH(ADDR_WIDTH)) tx (
+        .clk_i(clk_i), .reset_n_i(reset_n_i), .flush_i(flush_applied_o[0]),
+        .push_i(host_tx_push_i), .push_data_i(host_tx_data_i),
+        .pop_i(program_tx_pop_i && program_allow_i),
+        .push_ready_o(tx_push_ready), .pop_ready_o(program_tx_ready_o),
+        .push_accept_o(host_tx_accept_o), .pop_accept_o(program_tx_accept_o),
+        .head_o(tx_head), .empty_o(tx_empty_o), .full_o(tx_full_o), .count_o(tx_count_o)
+    );
+    pe_fifo #(.WIDTH(8), .DEPTH(DEPTH), .ADDR_WIDTH(ADDR_WIDTH)) rx (
+        .clk_i(clk_i), .reset_n_i(reset_n_i), .flush_i(flush_applied_o[1]),
+        .push_i(program_rx_push_i && program_allow_i), .push_data_i(program_rx_data_i),
+        .pop_i(host_rx_pop_i),
+        .push_ready_o(program_rx_ready_o), .pop_ready_o(rx_pop_ready),
+        .push_accept_o(program_rx_accept_o), .pop_accept_o(host_rx_accept_o),
+        .head_o(rx_head), .empty_o(rx_empty_o), .full_o(rx_full_o), .count_o(rx_count_o)
+    );
+    // Accept is also the read-payload-valid indication; rejected reads expose zero.
+    assign program_tx_data_o = program_tx_accept_o ? tx_head : 8'b0;
+    assign host_rx_data_o = host_rx_accept_o ? rx_head : 8'b0;
+    assign host_tx_retry_flush_o = reset_n_i && host_tx_push_i && flush_applied_o[0];
+    assign host_rx_retry_flush_o = reset_n_i && host_rx_pop_i && flush_applied_o[1];
+    assign host_tx_would_block_o = reset_n_i && host_tx_push_i &&
+                                  !flush_applied_o[0] && !tx_push_ready;
+    assign host_rx_would_block_o = reset_n_i && host_rx_pop_i &&
+                                  !flush_applied_o[1] && !rx_pop_ready;
+endmodule

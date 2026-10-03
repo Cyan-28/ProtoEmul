@@ -1,0 +1,85 @@
+{
+  "partition": {
+    "index": 11,
+    "name": "pe_cnt.active_q",
+    "inbits": {
+      "active_o": [
+        0
+      ],
+      "clk_i": [
+        0
+      ],
+      "done_o": [
+        0
+      ],
+      "event_accept_o": [
+        0
+      ],
+      "event_i": [
+        0
+      ],
+      "reset_n_i": [
+        0
+      ],
+      "start_accept_o": [
+        0
+      ],
+      "stop_i": [
+        0
+      ]
+    },
+    "outbits": {
+      "active_q": [
+        0
+      ]
+    },
+    "crossbits": {}
+  },
+  "gold_module": {
+    "name": "gold.pe_cnt.active_q",
+    "internal": {},
+    "unused": {
+      "event_i": [
+        0
+      ]
+    },
+    "cellcount": 5,
+    "bitcount": 13
+  },
+  "gate_module": {
+    "name": "gold.pe_cnt.active_q",
+    "internal": {
+      "_000_": [
+        0
+      ],
+      "_002_": [
+        0
+      ],
+      "_003_": [
+        0
+      ],
+      "_006_": [
+        0
+      ],
+      "_007_": [
+        0
+      ],
+      "_008_": [
+        0
+      ],
+      "_012_": [
+        0
+      ],
+      "_022_": [
+        0
+      ]
+    },
+    "unused": {
+      "event_accept_o": [
+        0
+      ]
+    },
+    "cellcount": 10,
+    "bitcount": 18
+  }
+}

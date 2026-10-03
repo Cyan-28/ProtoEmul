@@ -1,0 +1,982 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.69+150 (git sha1 0d3483f04-dirty, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)
+
+-- Executing script file `cnt_eqy/gate.ys' --
+
+1. Executing Liberty frontend: ../.local-tools/dl/sg13g2_stdcell.lib
+Ignoring cell sg13g2_lgcp_1 with missing function on output int_GATE.
+Ignoring cell sg13g2_slgcp_1 with missing function on output int_GATE.
+Imported 82 cell types from liberty file.
+<suppressed ~2 debug messages>
+
+2. Executing Verilog-2005 frontend: ../build/claude/netlist_pe_cnt.v
+Parsing Verilog input from `../build/claude/netlist_pe_cnt.v' to AST representation.
+Generating RTLIL representation for module `\pe_cnt'.
+Successfully finished Verilog frontend.
+
+3. Executing PREP pass.
+
+3.1. Executing HIERARCHY pass (managing design hierarchy).
+
+3.1.1. Analyzing design hierarchy..
+Top module:  \pe_cnt
+Used module:     \sg13g2_dfrbpq_1
+Used module:     \sg13g2_nor4_1
+Used module:     \sg13g2_nor2_1
+Used module:     \sg13g2_nor3_1
+Used module:     \sg13g2_nand2_1
+Used module:     \sg13g2_o21ai_1
+Used module:     \sg13g2_or4_1
+Used module:     \sg13g2_a22oi_1
+Used module:     \sg13g2_xnor2_1
+Used module:     \sg13g2_nor2b_1
+Used module:     \sg13g2_inv_1
+Used module:     \sg13g2_xor2_1
+Used module:     \sg13g2_or2_1
+Used module:     \sg13g2_a21oi_1
+Used module:     \sg13g2_nand2b_1
+Used module:     \sg13g2_nand3_1
+
+3.1.2. Analyzing design hierarchy..
+Top module:  \pe_cnt
+Used module:     \sg13g2_dfrbpq_1
+Used module:     \sg13g2_nor4_1
+Used module:     \sg13g2_nor2_1
+Used module:     \sg13g2_nor3_1
+Used module:     \sg13g2_nand2_1
+Used module:     \sg13g2_o21ai_1
+Used module:     \sg13g2_or4_1
+Used module:     \sg13g2_a22oi_1
+Used module:     \sg13g2_xnor2_1
+Used module:     \sg13g2_nor2b_1
+Used module:     \sg13g2_inv_1
+Used module:     \sg13g2_xor2_1
+Used module:     \sg13g2_or2_1
+Used module:     \sg13g2_a21oi_1
+Used module:     \sg13g2_nand2b_1
+Used module:     \sg13g2_nand3_1
+Removing unused module `\sg13g2_tielo'.
+Removing unused module `\sg13g2_tiehi'.
+Removing unused module `\sg13g2_sighold'.
+Removing unused module `\sg13g2_sdfrbpq_2'.
+Removing unused module `\sg13g2_sdfrbpq_1'.
+Removing unused module `\sg13g2_sdfrbp_2'.
+Removing unused module `\sg13g2_sdfrbp_1'.
+Removing unused module `\sg13g2_sdfbbp_1'.
+Removing unused module `\sg13g2_or4_2'.
+Removing unused module `\sg13g2_or3_2'.
+Removing unused module `\sg13g2_or3_1'.
+Removing unused module `\sg13g2_or2_2'.
+Removing unused module `\sg13g2_nor4_2'.
+Removing unused module `\sg13g2_nor3_2'.
+Removing unused module `\sg13g2_nor2b_2'.
+Removing unused module `\sg13g2_nor2_2'.
+Removing unused module `\sg13g2_nand4_1'.
+Removing unused module `\sg13g2_nand3b_1'.
+Removing unused module `\sg13g2_nand2b_2'.
+Removing unused module `\sg13g2_nand2_2'.
+Removing unused module `\sg13g2_mux4_1'.
+Removing unused module `\sg13g2_mux2_2'.
+Removing unused module `\sg13g2_mux2_1'.
+Removing unused module `\sg13g2_inv_8'.
+Removing unused module `\sg13g2_inv_4'.
+Removing unused module `\sg13g2_inv_2'.
+Removing unused module `\sg13g2_inv_16'.
+Removing unused module `\sg13g2_fill_8'.
+Removing unused module `\sg13g2_fill_4'.
+Removing unused module `\sg13g2_fill_2'.
+Removing unused module `\sg13g2_fill_1'.
+Removing unused module `\sg13g2_einvn_8'.
+Removing unused module `\sg13g2_einvn_4'.
+Removing unused module `\sg13g2_einvn_2'.
+Removing unused module `\sg13g2_ebufn_8'.
+Removing unused module `\sg13g2_ebufn_4'.
+Removing unused module `\sg13g2_ebufn_2'.
+Removing unused module `\sg13g2_dlygate4sd3_1'.
+Removing unused module `\sg13g2_dlygate4sd2_1'.
+Removing unused module `\sg13g2_dlygate4sd1_1'.
+Removing unused module `\sg13g2_dllrq_1'.
+Removing unused module `\sg13g2_dllr_1'.
+Removing unused module `\sg13g2_dlhrq_1'.
+Removing unused module `\sg13g2_dlhr_1'.
+Removing unused module `\sg13g2_dlhq_1'.
+Removing unused module `\sg13g2_dfrbpq_2'.
+Removing unused module `\sg13g2_dfrbp_2'.
+Removing unused module `\sg13g2_dfrbp_1'.
+Removing unused module `\sg13g2_decap_8'.
+Removing unused module `\sg13g2_decap_4'.
+Removing unused module `\sg13g2_buf_8'.
+Removing unused module `\sg13g2_buf_4'.
+Removing unused module `\sg13g2_buf_2'.
+Removing unused module `\sg13g2_buf_16'.
+Removing unused module `\sg13g2_buf_1'.
+Removing unused module `\sg13g2_antennanp'.
+Removing unused module `\sg13g2_and4_2'.
+Removing unused module `\sg13g2_and4_1'.
+Removing unused module `\sg13g2_and3_2'.
+Removing unused module `\sg13g2_and3_1'.
+Removing unused module `\sg13g2_and2_2'.
+Removing unused module `\sg13g2_and2_1'.
+Removing unused module `\sg13g2_a221oi_1'.
+Removing unused module `\sg13g2_a21oi_2'.
+Removing unused module `\sg13g2_a21o_2'.
+Removing unused module `\sg13g2_a21o_1'.
+Removed 66 unused modules.
+
+3.2. Executing PROC pass (convert processes to netlists).
+
+3.2.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+3.2.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Removed a total of 0 dead cases.
+
+3.2.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 0 redundant assignments.
+Promoted 0 assignments to connections.
+
+3.2.4. Executing PROC_INIT pass (extract init attributes).
+
+3.2.5. Executing PROC_ARST pass (detect async resets in processes).
+
+3.2.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+
+3.2.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+
+3.2.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+
+3.2.9. Executing PROC_DFF pass (convert process syncs to FFs).
+
+3.2.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+3.2.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+3.2.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module sg13g2_xnor2_1.
+Optimizing module sg13g2_nor2_1.
+Optimizing module sg13g2_or2_1.
+Optimizing module sg13g2_inv_1.
+Optimizing module sg13g2_o21ai_1.
+Optimizing module sg13g2_nand3_1.
+Optimizing module sg13g2_or4_1.
+Optimizing module sg13g2_nand2b_1.
+Optimizing module sg13g2_nor4_1.
+Optimizing module sg13g2_dfrbpq_1.
+Optimizing module sg13g2_nand2_1.
+Optimizing module sg13g2_a22oi_1.
+Optimizing module pe_cnt.
+Optimizing module sg13g2_nor3_1.
+Optimizing module sg13g2_a21oi_1.
+Optimizing module sg13g2_xor2_1.
+Optimizing module sg13g2_nor2b_1.
+
+3.3. Executing FUTURE pass.
+
+3.4. Executing OPT_EXPR pass (perform const folding).
+Optimizing module sg13g2_xnor2_1.
+Optimizing module sg13g2_nor2_1.
+Optimizing module sg13g2_or2_1.
+Optimizing module sg13g2_inv_1.
+Optimizing module sg13g2_o21ai_1.
+Optimizing module sg13g2_nand3_1.
+Optimizing module sg13g2_or4_1.
+Optimizing module sg13g2_nand2b_1.
+Optimizing module sg13g2_nor4_1.
+Optimizing module sg13g2_dfrbpq_1.
+Optimizing module sg13g2_nand2_1.
+Optimizing module sg13g2_a22oi_1.
+Optimizing module pe_cnt.
+Optimizing module sg13g2_nor3_1.
+Optimizing module sg13g2_a21oi_1.
+Optimizing module sg13g2_xor2_1.
+Optimizing module sg13g2_nor2b_1.
+
+3.5. Executing CHECK pass (checking for obvious problems).
+Checking module sg13g2_xnor2_1...
+Checking module sg13g2_nor2_1...
+Checking module sg13g2_or2_1...
+Checking module sg13g2_inv_1...
+Checking module sg13g2_o21ai_1...
+Checking module sg13g2_nand3_1...
+Checking module sg13g2_or4_1...
+Checking module sg13g2_nand2b_1...
+Checking module sg13g2_nor4_1...
+Checking module sg13g2_dfrbpq_1...
+Checking module sg13g2_nand2_1...
+Checking module sg13g2_a22oi_1...
+Checking module pe_cnt...
+Checking module sg13g2_nor3_1...
+Checking module sg13g2_a21oi_1...
+Checking module sg13g2_xor2_1...
+Checking module sg13g2_nor2b_1...
+Found and reported 0 problems.
+
+3.6. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \sg13g2_xnor2_1..
+Finding unused cells or wires in module \sg13g2_nor2_1..
+Finding unused cells or wires in module \sg13g2_or2_1..
+Finding unused cells or wires in module \sg13g2_inv_1..
+Finding unused cells or wires in module \sg13g2_o21ai_1..
+Finding unused cells or wires in module \sg13g2_nand3_1..
+Finding unused cells or wires in module \sg13g2_or4_1..
+Finding unused cells or wires in module \sg13g2_nand2b_1..
+Finding unused cells or wires in module \sg13g2_nor4_1..
+Finding unused cells or wires in module \sg13g2_dfrbpq_1..
+Finding unused cells or wires in module \sg13g2_nand2_1..
+Finding unused cells or wires in module \sg13g2_a22oi_1..
+Finding unused cells or wires in module \pe_cnt..
+Finding unused cells or wires in module \sg13g2_nor3_1..
+Finding unused cells or wires in module \sg13g2_a21oi_1..
+Finding unused cells or wires in module \sg13g2_xor2_1..
+Finding unused cells or wires in module \sg13g2_nor2b_1..
+Removed 2 unused cells and 17 unused wires.
+<suppressed ~19 debug messages>
+
+3.7. Executing OPT pass (performing simple optimizations).
+
+3.7.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module sg13g2_xnor2_1.
+Optimizing module sg13g2_nor2_1.
+Optimizing module sg13g2_or2_1.
+Optimizing module sg13g2_inv_1.
+Optimizing module sg13g2_o21ai_1.
+Optimizing module sg13g2_nand3_1.
+Optimizing module sg13g2_or4_1.
+Optimizing module sg13g2_nand2b_1.
+Optimizing module sg13g2_nor4_1.
+Optimizing module sg13g2_dfrbpq_1.
+Optimizing module sg13g2_nand2_1.
+Optimizing module sg13g2_a22oi_1.
+Optimizing module pe_cnt.
+Optimizing module sg13g2_nor3_1.
+Optimizing module sg13g2_a21oi_1.
+Optimizing module sg13g2_xor2_1.
+Optimizing module sg13g2_nor2b_1.
+
+3.7.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\sg13g2_xnor2_1'.
+Computing hashes of 2 cells of `\sg13g2_xnor2_1'.
+Finding duplicate cells in `\sg13g2_xnor2_1'.
+Finding identical cells in module `\sg13g2_nor2_1'.
+Computing hashes of 2 cells of `\sg13g2_nor2_1'.
+Finding duplicate cells in `\sg13g2_nor2_1'.
+Finding identical cells in module `\sg13g2_or2_1'.
+Computing hashes of 1 cells of `\sg13g2_or2_1'.
+Finding duplicate cells in `\sg13g2_or2_1'.
+Finding identical cells in module `\sg13g2_inv_1'.
+Computing hashes of 1 cells of `\sg13g2_inv_1'.
+Finding duplicate cells in `\sg13g2_inv_1'.
+Finding identical cells in module `\sg13g2_o21ai_1'.
+Computing hashes of 3 cells of `\sg13g2_o21ai_1'.
+Finding duplicate cells in `\sg13g2_o21ai_1'.
+Finding identical cells in module `\sg13g2_nand3_1'.
+Computing hashes of 3 cells of `\sg13g2_nand3_1'.
+Finding duplicate cells in `\sg13g2_nand3_1'.
+Finding identical cells in module `\sg13g2_or4_1'.
+Computing hashes of 3 cells of `\sg13g2_or4_1'.
+Finding duplicate cells in `\sg13g2_or4_1'.
+Finding identical cells in module `\sg13g2_nand2b_1'.
+Computing hashes of 3 cells of `\sg13g2_nand2b_1'.
+Finding duplicate cells in `\sg13g2_nand2b_1'.
+Finding identical cells in module `\sg13g2_nor4_1'.
+Computing hashes of 4 cells of `\sg13g2_nor4_1'.
+Finding duplicate cells in `\sg13g2_nor4_1'.
+Finding identical cells in module `\sg13g2_dfrbpq_1'.
+Computing hashes of 2 cells of `\sg13g2_dfrbpq_1'.
+Finding duplicate cells in `\sg13g2_dfrbpq_1'.
+Finding identical cells in module `\sg13g2_nand2_1'.
+Computing hashes of 2 cells of `\sg13g2_nand2_1'.
+Finding duplicate cells in `\sg13g2_nand2_1'.
+Finding identical cells in module `\sg13g2_a22oi_1'.
+Computing hashes of 4 cells of `\sg13g2_a22oi_1'.
+Finding duplicate cells in `\sg13g2_a22oi_1'.
+Finding identical cells in module `\pe_cnt'.
+Computing hashes of 48 cells of `\pe_cnt'.
+Finding duplicate cells in `\pe_cnt'.
+Finding identical cells in module `\sg13g2_nor3_1'.
+Computing hashes of 3 cells of `\sg13g2_nor3_1'.
+Finding duplicate cells in `\sg13g2_nor3_1'.
+Finding identical cells in module `\sg13g2_a21oi_1'.
+Computing hashes of 3 cells of `\sg13g2_a21oi_1'.
+Finding duplicate cells in `\sg13g2_a21oi_1'.
+Finding identical cells in module `\sg13g2_xor2_1'.
+Computing hashes of 1 cells of `\sg13g2_xor2_1'.
+Finding duplicate cells in `\sg13g2_xor2_1'.
+Finding identical cells in module `\sg13g2_nor2b_1'.
+Computing hashes of 3 cells of `\sg13g2_nor2b_1'.
+Finding duplicate cells in `\sg13g2_nor2b_1'.
+Removed a total of 0 cells.
+
+3.7.3. Executing OPT_MUXTREE pass (detect dead branches in mux trees).
+Running muxtree optimizer on module \sg13g2_xnor2_1..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Running muxtree optimizer on module \sg13g2_nor2_1..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Running muxtree optimizer on module \sg13g2_or2_1..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Running muxtree optimizer on module \sg13g2_inv_1..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Running muxtree optimizer on module \sg13g2_o21ai_1..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Running muxtree optimizer on module \sg13g2_nand3_1..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Running muxtree optimizer on module \sg13g2_or4_1..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Running muxtree optimizer on module \sg13g2_nand2b_1..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Running muxtree optimizer on module \sg13g2_nor4_1..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Running muxtree optimizer on module \sg13g2_dfrbpq_1..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Running muxtree optimizer on module \sg13g2_nand2_1..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Running muxtree optimizer on module \sg13g2_a22oi_1..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Running muxtree optimizer on module \pe_cnt..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Running muxtree optimizer on module \sg13g2_nor3_1..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Running muxtree optimizer on module \sg13g2_a21oi_1..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Running muxtree optimizer on module \sg13g2_xor2_1..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Running muxtree optimizer on module \sg13g2_nor2b_1..
+  Creating internal representation of mux trees.
+  No muxes found in this module.
+Removed 0 multiplexer ports.
+
+3.7.4. Executing OPT_REDUCE pass (consolidate $*mux and $reduce_* inputs).
+  Optimizing cells in module \sg13g2_xnor2_1.
+  Optimizing cells in module \sg13g2_nor2_1.
+  Optimizing cells in module \sg13g2_or2_1.
+  Optimizing cells in module \sg13g2_inv_1.
+  Optimizing cells in module \sg13g2_o21ai_1.
+  Optimizing cells in module \sg13g2_nand3_1.
+  Optimizing cells in module \sg13g2_or4_1.
+  Optimizing cells in module \sg13g2_nand2b_1.
+  Optimizing cells in module \sg13g2_nor4_1.
+  Optimizing cells in module \sg13g2_dfrbpq_1.
+  Optimizing cells in module \sg13g2_nand2_1.
+  Optimizing cells in module \sg13g2_a22oi_1.
+  Optimizing cells in module \pe_cnt.
+  Optimizing cells in module \sg13g2_nor3_1.
+  Optimizing cells in module \sg13g2_a21oi_1.
+  Optimizing cells in module \sg13g2_xor2_1.
+  Optimizing cells in module \sg13g2_nor2b_1.
+Performed a total of 0 changes.
+
+3.7.5. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\sg13g2_xnor2_1'.
+Computing hashes of 2 cells of `\sg13g2_xnor2_1'.
+Finding duplicate cells in `\sg13g2_xnor2_1'.
+Finding identical cells in module `\sg13g2_nor2_1'.
+Computing hashes of 2 cells of `\sg13g2_nor2_1'.
+Finding duplicate cells in `\sg13g2_nor2_1'.
+Finding identical cells in module `\sg13g2_or2_1'.
+Computing hashes of 1 cells of `\sg13g2_or2_1'.
+Finding duplicate cells in `\sg13g2_or2_1'.
+Finding identical cells in module `\sg13g2_inv_1'.
+Computing hashes of 1 cells of `\sg13g2_inv_1'.
+Finding duplicate cells in `\sg13g2_inv_1'.
+Finding identical cells in module `\sg13g2_o21ai_1'.
+Computing hashes of 3 cells of `\sg13g2_o21ai_1'.
+Finding duplicate cells in `\sg13g2_o21ai_1'.
+Finding identical cells in module `\sg13g2_nand3_1'.
+Computing hashes of 3 cells of `\sg13g2_nand3_1'.
+Finding duplicate cells in `\sg13g2_nand3_1'.
+Finding identical cells in module `\sg13g2_or4_1'.
+Computing hashes of 3 cells of `\sg13g2_or4_1'.
+Finding duplicate cells in `\sg13g2_or4_1'.
+Finding identical cells in module `\sg13g2_nand2b_1'.
+Computing hashes of 3 cells of `\sg13g2_nand2b_1'.
+Finding duplicate cells in `\sg13g2_nand2b_1'.
+Finding identical cells in module `\sg13g2_nor4_1'.
+Computing hashes of 4 cells of `\sg13g2_nor4_1'.
+Finding duplicate cells in `\sg13g2_nor4_1'.
+Finding identical cells in module `\sg13g2_dfrbpq_1'.
+Computing hashes of 2 cells of `\sg13g2_dfrbpq_1'.
+Finding duplicate cells in `\sg13g2_dfrbpq_1'.
+Finding identical cells in module `\sg13g2_nand2_1'.
+Computing hashes of 2 cells of `\sg13g2_nand2_1'.
+Finding duplicate cells in `\sg13g2_nand2_1'.
+Finding identical cells in module `\sg13g2_a22oi_1'.
+Computing hashes of 4 cells of `\sg13g2_a22oi_1'.
+Finding duplicate cells in `\sg13g2_a22oi_1'.
+Finding identical cells in module `\pe_cnt'.
+Computing hashes of 48 cells of `\pe_cnt'.
+Finding duplicate cells in `\pe_cnt'.
+Finding identical cells in module `\sg13g2_nor3_1'.
+Computing hashes of 3 cells of `\sg13g2_nor3_1'.
+Finding duplicate cells in `\sg13g2_nor3_1'.
+Finding identical cells in module `\sg13g2_a21oi_1'.
+Computing hashes of 3 cells of `\sg13g2_a21oi_1'.
+Finding duplicate cells in `\sg13g2_a21oi_1'.
+Finding identical cells in module `\sg13g2_xor2_1'.
+Computing hashes of 1 cells of `\sg13g2_xor2_1'.
+Finding duplicate cells in `\sg13g2_xor2_1'.
+Finding identical cells in module `\sg13g2_nor2b_1'.
+Computing hashes of 3 cells of `\sg13g2_nor2b_1'.
+Finding duplicate cells in `\sg13g2_nor2b_1'.
+Removed a total of 0 cells.
+
+3.7.6. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \sg13g2_xnor2_1..
+Finding unused cells or wires in module \sg13g2_nor2_1..
+Finding unused cells or wires in module \sg13g2_or2_1..
+Finding unused cells or wires in module \sg13g2_inv_1..
+Finding unused cells or wires in module \sg13g2_o21ai_1..
+Finding unused cells or wires in module \sg13g2_nand3_1..
+Finding unused cells or wires in module \sg13g2_or4_1..
+Finding unused cells or wires in module \sg13g2_nand2b_1..
+Finding unused cells or wires in module \sg13g2_nor4_1..
+Finding unused cells or wires in module \sg13g2_dfrbpq_1..
+Finding unused cells or wires in module \sg13g2_nand2_1..
+Finding unused cells or wires in module \sg13g2_a22oi_1..
+Finding unused cells or wires in module \pe_cnt..
+Finding unused cells or wires in module \sg13g2_nor3_1..
+Finding unused cells or wires in module \sg13g2_a21oi_1..
+Finding unused cells or wires in module \sg13g2_xor2_1..
+Finding unused cells or wires in module \sg13g2_nor2b_1..
+
+3.7.7. Executing OPT_EXPR pass (perform const folding).
+Optimizing module sg13g2_xnor2_1.
+Optimizing module sg13g2_nor2_1.
+Optimizing module sg13g2_or2_1.
+Optimizing module sg13g2_inv_1.
+Optimizing module sg13g2_o21ai_1.
+Optimizing module sg13g2_nand3_1.
+Optimizing module sg13g2_or4_1.
+Optimizing module sg13g2_nand2b_1.
+Optimizing module sg13g2_nor4_1.
+Optimizing module sg13g2_dfrbpq_1.
+Optimizing module sg13g2_nand2_1.
+Optimizing module sg13g2_a22oi_1.
+Optimizing module pe_cnt.
+Optimizing module sg13g2_nor3_1.
+Optimizing module sg13g2_a21oi_1.
+Optimizing module sg13g2_xor2_1.
+Optimizing module sg13g2_nor2b_1.
+
+3.7.8. Finished fast OPT passes. (There is nothing left to do.)
+
+3.8. Executing WREDUCE pass (reducing word size of cells).
+
+3.9. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \sg13g2_xnor2_1..
+Finding unused cells or wires in module \sg13g2_nor2_1..
+Finding unused cells or wires in module \sg13g2_or2_1..
+Finding unused cells or wires in module \sg13g2_inv_1..
+Finding unused cells or wires in module \sg13g2_o21ai_1..
+Finding unused cells or wires in module \sg13g2_nand3_1..
+Finding unused cells or wires in module \sg13g2_or4_1..
+Finding unused cells or wires in module \sg13g2_nand2b_1..
+Finding unused cells or wires in module \sg13g2_nor4_1..
+Finding unused cells or wires in module \sg13g2_dfrbpq_1..
+Finding unused cells or wires in module \sg13g2_nand2_1..
+Finding unused cells or wires in module \sg13g2_a22oi_1..
+Finding unused cells or wires in module \pe_cnt..
+Finding unused cells or wires in module \sg13g2_nor3_1..
+Finding unused cells or wires in module \sg13g2_a21oi_1..
+Finding unused cells or wires in module \sg13g2_xor2_1..
+Finding unused cells or wires in module \sg13g2_nor2b_1..
+
+3.10. Executing MEMORY_COLLECT pass (generating $mem cells).
+
+3.11. Executing OPT pass (performing simple optimizations).
+
+3.11.1. Executing OPT_EXPR pass (perform const folding).
+Optimizing module sg13g2_xnor2_1.
+Optimizing module sg13g2_nor2_1.
+Optimizing module sg13g2_or2_1.
+Optimizing module sg13g2_inv_1.
+Optimizing module sg13g2_o21ai_1.
+Optimizing module sg13g2_nand3_1.
+Optimizing module sg13g2_or4_1.
+Optimizing module sg13g2_nand2b_1.
+Optimizing module sg13g2_nor4_1.
+Optimizing module sg13g2_dfrbpq_1.
+Optimizing module sg13g2_nand2_1.
+Optimizing module sg13g2_a22oi_1.
+Optimizing module pe_cnt.
+Optimizing module sg13g2_nor3_1.
+Optimizing module sg13g2_a21oi_1.
+Optimizing module sg13g2_xor2_1.
+Optimizing module sg13g2_nor2b_1.
+
+3.11.2. Executing OPT_MERGE pass (detect identical cells).
+Finding identical cells in module `\sg13g2_xnor2_1'.
+Computing hashes of 2 cells of `\sg13g2_xnor2_1'.
+Finding duplicate cells in `\sg13g2_xnor2_1'.
+Finding identical cells in module `\sg13g2_nor2_1'.
+Computing hashes of 2 cells of `\sg13g2_nor2_1'.
+Finding duplicate cells in `\sg13g2_nor2_1'.
+Finding identical cells in module `\sg13g2_or2_1'.
+Computing hashes of 1 cells of `\sg13g2_or2_1'.
+Finding duplicate cells in `\sg13g2_or2_1'.
+Finding identical cells in module `\sg13g2_inv_1'.
+Computing hashes of 1 cells of `\sg13g2_inv_1'.
+Finding duplicate cells in `\sg13g2_inv_1'.
+Finding identical cells in module `\sg13g2_o21ai_1'.
+Computing hashes of 3 cells of `\sg13g2_o21ai_1'.
+Finding duplicate cells in `\sg13g2_o21ai_1'.
+Finding identical cells in module `\sg13g2_nand3_1'.
+Computing hashes of 3 cells of `\sg13g2_nand3_1'.
+Finding duplicate cells in `\sg13g2_nand3_1'.
+Finding identical cells in module `\sg13g2_or4_1'.
+Computing hashes of 3 cells of `\sg13g2_or4_1'.
+Finding duplicate cells in `\sg13g2_or4_1'.
+Finding identical cells in module `\sg13g2_nand2b_1'.
+Computing hashes of 3 cells of `\sg13g2_nand2b_1'.
+Finding duplicate cells in `\sg13g2_nand2b_1'.
+Finding identical cells in module `\sg13g2_nor4_1'.
+Computing hashes of 4 cells of `\sg13g2_nor4_1'.
+Finding duplicate cells in `\sg13g2_nor4_1'.
+Finding identical cells in module `\sg13g2_dfrbpq_1'.
+Computing hashes of 2 cells of `\sg13g2_dfrbpq_1'.
+Finding duplicate cells in `\sg13g2_dfrbpq_1'.
+Finding identical cells in module `\sg13g2_nand2_1'.
+Computing hashes of 2 cells of `\sg13g2_nand2_1'.
+Finding duplicate cells in `\sg13g2_nand2_1'.
+Finding identical cells in module `\sg13g2_a22oi_1'.
+Computing hashes of 4 cells of `\sg13g2_a22oi_1'.
+Finding duplicate cells in `\sg13g2_a22oi_1'.
+Finding identical cells in module `\pe_cnt'.
+Computing hashes of 48 cells of `\pe_cnt'.
+Finding duplicate cells in `\pe_cnt'.
+Finding identical cells in module `\sg13g2_nor3_1'.
+Computing hashes of 3 cells of `\sg13g2_nor3_1'.
+Finding duplicate cells in `\sg13g2_nor3_1'.
+Finding identical cells in module `\sg13g2_a21oi_1'.
+Computing hashes of 3 cells of `\sg13g2_a21oi_1'.
+Finding duplicate cells in `\sg13g2_a21oi_1'.
+Finding identical cells in module `\sg13g2_xor2_1'.
+Computing hashes of 1 cells of `\sg13g2_xor2_1'.
+Finding duplicate cells in `\sg13g2_xor2_1'.
+Finding identical cells in module `\sg13g2_nor2b_1'.
+Computing hashes of 3 cells of `\sg13g2_nor2b_1'.
+Finding duplicate cells in `\sg13g2_nor2b_1'.
+Removed a total of 0 cells.
+
+3.11.3. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \sg13g2_xnor2_1..
+Finding unused cells or wires in module \sg13g2_nor2_1..
+Finding unused cells or wires in module \sg13g2_or2_1..
+Finding unused cells or wires in module \sg13g2_inv_1..
+Finding unused cells or wires in module \sg13g2_o21ai_1..
+Finding unused cells or wires in module \sg13g2_nand3_1..
+Finding unused cells or wires in module \sg13g2_or4_1..
+Finding unused cells or wires in module \sg13g2_nand2b_1..
+Finding unused cells or wires in module \sg13g2_nor4_1..
+Finding unused cells or wires in module \sg13g2_dfrbpq_1..
+Finding unused cells or wires in module \sg13g2_nand2_1..
+Finding unused cells or wires in module \sg13g2_a22oi_1..
+Finding unused cells or wires in module \pe_cnt..
+Finding unused cells or wires in module \sg13g2_nor3_1..
+Finding unused cells or wires in module \sg13g2_a21oi_1..
+Finding unused cells or wires in module \sg13g2_xor2_1..
+Finding unused cells or wires in module \sg13g2_nor2b_1..
+
+3.11.4. Finished fast OPT passes.
+
+3.12. Executing SORT pass.
+
+3.13. Printing statistics.
+
+=== pe_cnt ===
+
+        +----------Local Count, excluding submodules.
+        | 
+       51 wires
+       66 wire bits
+       51 public wires
+       66 public wire bits
+       12 ports
+       22 port bits
+       48 submodules
+        1   sg13g2_a21oi_1
+        6   sg13g2_a22oi_1
+        7   sg13g2_dfrbpq_1
+        3   sg13g2_inv_1
+        4   sg13g2_nand2_1
+        2   sg13g2_nand2b_1
+        1   sg13g2_nand3_1
+        3   sg13g2_nor2_1
+        3   sg13g2_nor2b_1
+        2   sg13g2_nor3_1
+        2   sg13g2_nor4_1
+        8   sg13g2_o21ai_1
+        1   sg13g2_or2_1
+        1   sg13g2_or4_1
+        2   sg13g2_xnor2_1
+        2   sg13g2_xor2_1
+
+=== sg13g2_a21oi_1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        6 wires
+        6 wire bits
+        4 public wires
+        4 public wire bits
+        4 ports
+        4 port bits
+        3 cells
+        1   $_AND_
+        1   $_NOT_
+        1   $_OR_
+
+=== sg13g2_a22oi_1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        8 wires
+        8 wire bits
+        5 public wires
+        5 public wire bits
+        5 ports
+        5 port bits
+        4 cells
+        2   $_AND_
+        1   $_NOT_
+        1   $_OR_
+
+=== sg13g2_dfrbpq_1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        6 wires
+        6 wire bits
+        5 public wires
+        5 public wire bits
+        4 ports
+        4 port bits
+        2 cells
+        1   $_DFF_PP0_
+        1   $_NOT_
+
+=== sg13g2_inv_1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        2 wires
+        2 wire bits
+        2 public wires
+        2 public wire bits
+        2 ports
+        2 port bits
+        1 cells
+        1   $_NOT_
+
+=== sg13g2_nand2_1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        4 wires
+        4 wire bits
+        3 public wires
+        3 public wire bits
+        3 ports
+        3 port bits
+        2 cells
+        1   $_AND_
+        1   $_NOT_
+
+=== sg13g2_nand2b_1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        5 wires
+        5 wire bits
+        3 public wires
+        3 public wire bits
+        3 ports
+        3 port bits
+        3 cells
+        1   $_AND_
+        2   $_NOT_
+
+=== sg13g2_nand3_1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        6 wires
+        6 wire bits
+        4 public wires
+        4 public wire bits
+        4 ports
+        4 port bits
+        3 cells
+        2   $_AND_
+        1   $_NOT_
+
+=== sg13g2_nor2_1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        4 wires
+        4 wire bits
+        3 public wires
+        3 public wire bits
+        3 ports
+        3 port bits
+        2 cells
+        1   $_NOT_
+        1   $_OR_
+
+=== sg13g2_nor2b_1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        5 wires
+        5 wire bits
+        3 public wires
+        3 public wire bits
+        3 ports
+        3 port bits
+        3 cells
+        2   $_NOT_
+        1   $_OR_
+
+=== sg13g2_nor3_1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        6 wires
+        6 wire bits
+        4 public wires
+        4 public wire bits
+        4 ports
+        4 port bits
+        3 cells
+        1   $_NOT_
+        2   $_OR_
+
+=== sg13g2_nor4_1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        8 wires
+        8 wire bits
+        5 public wires
+        5 public wire bits
+        5 ports
+        5 port bits
+        4 cells
+        1   $_NOT_
+        3   $_OR_
+
+=== sg13g2_o21ai_1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        6 wires
+        6 wire bits
+        4 public wires
+        4 public wire bits
+        4 ports
+        4 port bits
+        3 cells
+        1   $_AND_
+        1   $_NOT_
+        1   $_OR_
+
+=== sg13g2_or2_1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        3 wires
+        3 wire bits
+        3 public wires
+        3 public wire bits
+        3 ports
+        3 port bits
+        1 cells
+        1   $_OR_
+
+=== sg13g2_or4_1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        7 wires
+        7 wire bits
+        5 public wires
+        5 public wire bits
+        5 ports
+        5 port bits
+        3 cells
+        3   $_OR_
+
+=== sg13g2_xnor2_1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        4 wires
+        4 wire bits
+        3 public wires
+        3 public wire bits
+        3 ports
+        3 port bits
+        2 cells
+        1   $_NOT_
+        1   $_XOR_
+
+=== sg13g2_xor2_1 ===
+
+        +----------Local Count, excluding submodules.
+        | 
+        3 wires
+        3 wire bits
+        3 public wires
+        3 public wire bits
+        3 ports
+        3 port bits
+        1 cells
+        1   $_XOR_
+
+=== design hierarchy ===
+
+        +----------Count including submodules.
+        | 
+      124 pe_cnt
+        3 sg13g2_a21oi_1
+        4 sg13g2_a22oi_1
+        2 sg13g2_dfrbpq_1
+        1 sg13g2_inv_1
+        2 sg13g2_nand2_1
+        3 sg13g2_nand2b_1
+        3 sg13g2_nand3_1
+        2 sg13g2_nor2_1
+        3 sg13g2_nor2b_1
+        3 sg13g2_nor3_1
+        4 sg13g2_nor4_1
+        3 sg13g2_o21ai_1
+        1 sg13g2_or2_1
+        3 sg13g2_or4_1
+        2 sg13g2_xnor2_1
+        1 sg13g2_xor2_1
+
+        +----------Count including submodules.
+        | 
+      312 wires
+      327 wire bits
+      236 public wires
+      251 public wire bits
+      190 ports
+      200 port bits
+        - memories
+        - memory bits
+        - processes
+      124 cells
+       29   $_AND_
+        7   $_DFF_PP0_
+       49   $_NOT_
+       35   $_OR_
+        4   $_XOR_
+       48 submodules
+        1   sg13g2_a21oi_1
+        6   sg13g2_a22oi_1
+        7   sg13g2_dfrbpq_1
+        3   sg13g2_inv_1
+        4   sg13g2_nand2_1
+        2   sg13g2_nand2b_1
+        1   sg13g2_nand3_1
+        3   sg13g2_nor2_1
+        3   sg13g2_nor2b_1
+        2   sg13g2_nor3_1
+        2   sg13g2_nor4_1
+        8   sg13g2_o21ai_1
+        1   sg13g2_or2_1
+        1   sg13g2_or4_1
+        2   sg13g2_xnor2_1
+        2   sg13g2_xor2_1
+
+3.14. Executing CHECK pass (checking for obvious problems).
+Checking module pe_cnt...
+Checking module sg13g2_a21oi_1...
+Checking module sg13g2_a22oi_1...
+Checking module sg13g2_dfrbpq_1...
+Checking module sg13g2_inv_1...
+Checking module sg13g2_nand2_1...
+Checking module sg13g2_nand2b_1...
+Checking module sg13g2_nand3_1...
+Checking module sg13g2_nor2_1...
+Checking module sg13g2_nor2b_1...
+Checking module sg13g2_nor3_1...
+Checking module sg13g2_nor4_1...
+Checking module sg13g2_o21ai_1...
+Checking module sg13g2_or2_1...
+Checking module sg13g2_or4_1...
+Checking module sg13g2_xnor2_1...
+Checking module sg13g2_xor2_1...
+Found and reported 0 problems.
+
+4. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \pe_cnt..
+Finding unused cells or wires in module \sg13g2_a21oi_1..
+Finding unused cells or wires in module \sg13g2_a22oi_1..
+Finding unused cells or wires in module \sg13g2_dfrbpq_1..
+Finding unused cells or wires in module \sg13g2_inv_1..
+Finding unused cells or wires in module \sg13g2_nand2_1..
+Finding unused cells or wires in module \sg13g2_nand2b_1..
+Finding unused cells or wires in module \sg13g2_nand3_1..
+Finding unused cells or wires in module \sg13g2_nor2_1..
+Finding unused cells or wires in module \sg13g2_nor2b_1..
+Finding unused cells or wires in module \sg13g2_nor3_1..
+Finding unused cells or wires in module \sg13g2_nor4_1..
+Finding unused cells or wires in module \sg13g2_o21ai_1..
+Finding unused cells or wires in module \sg13g2_or2_1..
+Finding unused cells or wires in module \sg13g2_or4_1..
+Finding unused cells or wires in module \sg13g2_xnor2_1..
+Finding unused cells or wires in module \sg13g2_xor2_1..
+
+5. Executing CHECK pass (checking for obvious problems).
+Checking module pe_cnt...
+Checking module sg13g2_a21oi_1...
+Checking module sg13g2_a22oi_1...
+Checking module sg13g2_dfrbpq_1...
+Checking module sg13g2_inv_1...
+Checking module sg13g2_nand2_1...
+Checking module sg13g2_nand2b_1...
+Checking module sg13g2_nand3_1...
+Checking module sg13g2_nor2_1...
+Checking module sg13g2_nor2b_1...
+Checking module sg13g2_nor3_1...
+Checking module sg13g2_nor4_1...
+Checking module sg13g2_o21ai_1...
+Checking module sg13g2_or2_1...
+Checking module sg13g2_or4_1...
+Checking module sg13g2_xnor2_1...
+Checking module sg13g2_xor2_1...
+Found and reported 0 problems.
+
+6. Executing SETUNDEF pass (replace undef values with defined constants).
+
+7. Executing RTLIL backend.
+Output filename: cnt_eqy/gate.il
+
+End of script. Logfile hash: e975b94abf
+Yosys 0.69+150 (git sha1 0d3483f04-dirty, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)
+Time spent: 3% 5x opt_expr (0 sec), 3% 5x opt_clean (0 sec), ...

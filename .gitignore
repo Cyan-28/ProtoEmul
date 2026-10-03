@@ -1,0 +1,5 @@
+# Local developer tools and disposable smoke-test artifacts.
+.local-tools/
+build/
+__pycache__/
+*.pyc

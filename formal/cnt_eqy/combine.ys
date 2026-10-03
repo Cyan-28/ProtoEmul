@@ -1,0 +1,11 @@
+plugin -i C:\Users\hsyad\OneDrive\project_random\hw_jane\.local-tools\oss-cad-suite\bin/../share/yosys/plugins/eqy_combine.so
+read_rtlil cnt_eqy/gold.il
+uniquify
+hierarchy
+design -stash gold
+read_rtlil cnt_eqy/gate_recoded.il
+uniquify
+hierarchy
+design -stash gate
+eqy_combine -gold_ids cnt_eqy/gold.ids -gate_ids cnt_eqy/gate_recoded.ids
+write_rtlil cnt_eqy/combined.il

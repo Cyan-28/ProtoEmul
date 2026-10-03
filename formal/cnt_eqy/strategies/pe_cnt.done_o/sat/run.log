@@ -1,0 +1,376 @@
+
+ /----------------------------------------------------------------------------\
+ |  yosys -- Yosys Open SYnthesis Suite                                       |
+ |  Copyright (C) 2012 - 2026  Claire Xenia Wolf <claire@yosyshq.com>         |
+ |  Distributed under an ISC-like license, type "license" to see terms        |
+ \----------------------------------------------------------------------------/
+ Yosys 0.69+150 (git sha1 0d3483f04-dirty, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)
+
+-- Executing script file `run.ys' --
+
+1. Executing Verilog-2005 frontend: ../../../partitions/pe_cnt.done_o.sv
+Parsing SystemVerilog input from `../../../partitions/pe_cnt.done_o.sv' to AST representation.
+Generating RTLIL representation for module `\miter'.
+Generating RTLIL representation for module `\miter_cmp_prop'.
+Generating RTLIL representation for module `\miter_def_prop'.
+Generating RTLIL representation for module `\gold.pe_cnt.done_o'.
+Generating RTLIL representation for module `\gate.pe_cnt.done_o'.
+Successfully finished Verilog frontend.
+
+2. Executing RTLIL frontend.
+Input filename: ../../../partitions/pe_cnt.done_o.il
+Replacing existing blackbox module \gold.pe_cnt.done_o.
+Replacing existing blackbox module \gate.pe_cnt.done_o.
+
+3. Executing HIERARCHY pass (managing design hierarchy).
+
+3.1. Analyzing design hierarchy..
+Top module:  \miter
+Used module:     \miter_cmp_prop
+Used module:     \gate.pe_cnt.done_o
+Used module:     \gold.pe_cnt.done_o
+Parameter 1 (\WIDTH) = 1
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+
+3.2. Executing AST frontend in derive mode using pre-parsed AST for module `\miter_cmp_prop'.
+Parameter 1 (\WIDTH) = 1
+Parameter 2 (\TYPE) = 48'011000010111001101110011011001010111001001110100
+Generating RTLIL representation for module `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop'.
+
+3.3. Analyzing design hierarchy..
+Top module:  \miter
+Used module:     $paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop
+Used module:     \gate.pe_cnt.done_o
+Used module:     \gold.pe_cnt.done_o
+
+3.4. Analyzing design hierarchy..
+Top module:  \miter
+Used module:     $paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop
+Used module:     \gate.pe_cnt.done_o
+Used module:     \gold.pe_cnt.done_o
+Removing unused module `\miter_def_prop'.
+Removing unused module `\miter_cmp_prop'.
+Removed 2 unused modules.
+Module $paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop directly or indirectly contains formal properties -> setting "keep" attribute.
+Module miter directly or indirectly contains formal properties -> setting "keep" attribute.
+Mapping positional arguments of cell miter.__po_done_o__assert ($paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop).
+
+4. Executing PROC pass (convert processes to netlists).
+
+4.1. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Cleaned up 0 empty switches.
+
+4.2. Executing PROC_RMDEAD pass (remove dead branches from decision trees).
+Removed a total of 0 dead cases.
+
+4.3. Executing PROC_PRUNE pass (remove redundant assignments in processes).
+Removed 1 redundant assignment.
+Promoted 3 assignments to connections.
+
+4.4. Executing PROC_INIT pass (extract init attributes).
+
+4.5. Executing PROC_ARST pass (detect async resets in processes).
+
+4.6. Executing PROC_ROM pass (convert switches to ROMs).
+Converted 0 switches.
+
+4.7. Executing PROC_MUX pass (convert decision trees to multiplexers).
+Creating decoders for process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$proc$../../../partitions/pe_cnt.done_o.sv:78$716'.
+Creating decoders for process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$proc$../../../partitions/pe_cnt.done_o.sv:72$711'.
+
+4.8. Executing PROC_DLATCH pass (convert process syncs to latches).
+No latch inferred for signal `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.\i' from process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$proc$../../../partitions/pe_cnt.done_o.sv:72$711'.
+No latch inferred for signal `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.\okay' from process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$proc$../../../partitions/pe_cnt.done_o.sv:72$711'.
+
+4.9. Executing PROC_DFF pass (convert process syncs to FFs).
+
+4.10. Executing PROC_MEMWR pass (convert process memory writes to cells).
+
+4.11. Executing PROC_CLEAN pass (remove empty switches from decision trees).
+Removing empty process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$proc$../../../partitions/pe_cnt.done_o.sv:78$716'.
+Removing empty process `$paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.$proc$../../../partitions/pe_cnt.done_o.sv:72$711'.
+Cleaned up 0 empty switches.
+
+4.12. Executing OPT_EXPR pass (perform const folding).
+Optimizing module gold.pe_cnt.done_o.
+Optimizing module $paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.
+<suppressed ~1 debug messages>
+Optimizing module gate.pe_cnt.done_o.
+Optimizing module miter.
+
+5. Executing ASYNC2SYNC pass.
+
+6. Executing FORMALFF pass.
+
+7. Executing SETUNDEF pass (replace undef values with defined constants).
+
+8. Executing FLATTEN pass (flatten design).
+Deleting now unused module gold.pe_cnt.done_o.
+Deleting now unused module $paramod$7c68cd0f50b67350b96c971f2e7bf39c83376225\miter_cmp_prop.
+Deleting now unused module gate.pe_cnt.done_o.
+<suppressed ~3 debug messages>
+
+9. Executing DFFUNMAP pass (unmap clock enable and synchronous reset from FFs).
+
+10. Executing OPT_EXPR pass (perform const folding).
+Optimizing module miter.
+<suppressed ~1 debug messages>
+
+11. Executing OPT_CLEAN pass (remove unused cells and wires).
+Finding unused cells or wires in module \miter..
+Removed 1 unused cells and 7 unused wires.
+<suppressed ~61 debug messages>
+
+12. Executing SAT pass (solving SAT problems in the circuit).
+Using SAT solver `minisat`.
+
+Setting up time step 1:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_active_o
+Import def constraint for this timestep: \__pi_event_accept_o
+Import def constraint for this timestep: \__pi_event_i
+Import def constraint for this timestep: \__pi_reset_n_i
+Import def constraint for this timestep: \__pi_stop_i
+Import def constraint for this timestep: \__pi_remaining_o
+Imported 21 cells to SAT database.
+Import proof for assert: \__po_done_o__assert.okay when 1'1.
+
+** Trying induction with length 1 **
+
+Setting up time step 1:
+Final constraint equation: { } = { }
+Import def constraint for this timestep: \__pi_active_o
+Import def constraint for this timestep: \__pi_event_accept_o
+Import def constraint for this timestep: \__pi_event_i
+Import def constraint for this timestep: \__pi_reset_n_i
+Import def constraint for this timestep: \__pi_stop_i
+Import def constraint for this timestep: \__pi_remaining_o
+Imported 21 cells to SAT database.
+No constraints for initial state found.
+
+Import proof for assert: \__po_done_o__assert.okay when 1'1.
+Import show expression: \__po_done_o__assert.i
+Import show expression: \__po_done_o__assert.okay
+Import show expression: \__po_done_o__assert.in_gate
+Import show expression: \__po_done_o__assert.in_gold
+Import show expression: \gate.event_accept_o
+Import show expression: \gate.remaining_o
+Import show expression: \gate._59_.A
+Import show expression: \gate._69_.A
+Import show expression: \gate._70_.B2
+Import show expression: \gate._71_.D
+Import show expression: \gate._47_.C
+Import show expression: \gate._65_.B1
+Import show expression: \gate._67_.B2
+Import show expression: \gate._71_.C
+Import show expression: \gate._61_.A
+Import show expression: \gate._62_.B2
+Import show expression: \gate._71_.B
+Import show expression: \gate._37_.A
+Import show expression: \gate._47_.B
+Import show expression: \gate._54_.B
+Import show expression: \gate._57_.B2
+Import show expression: \gate._58_.A1
+Import show expression: \gate._65_.A2
+Import show expression: \gate._37_.Y
+Import show expression: \gate._07_
+Import show expression: \gate._71_.A
+Import show expression: \gate._71_.X
+Import show expression: \gate._10_
+Import show expression: \gate._73_.D
+Import show expression: \gate.event_i
+Import show expression: \gate._38_.C
+Import show expression: \gate.reset_n_i
+Import show expression: \gate._38_.B
+Import show expression: \gate._74_.A
+Import show expression: \gate._78_.RESET_B
+Import show expression: \gate._79_.RESET_B
+Import show expression: \gate._80_.RESET_B
+Import show expression: \gate._81_.RESET_B
+Import show expression: \gate._82_.RESET_B
+Import show expression: \gate._83_.RESET_B
+Import show expression: \gate._84_.RESET_B
+Import show expression: \gate.active_o
+Import show expression: \gate._38_.A
+Import show expression: \gate._42_.B
+Import show expression: \gate._75_.A
+Import show expression: \gate._38_.Y
+Import show expression: \gate._08_
+Import show expression: \gate._44_.B
+Import show expression: \gate._49_.B
+Import show expression: \gate.stop_i
+Import show expression: \gate._42_.A_N
+Import show expression: \gate._44_.A_N
+Import show expression: \gate._49_.A
+Import show expression: \gate._75_.B
+Import show expression: \gate._49_.X
+Import show expression: \gate._09_
+Import show expression: \gate._56_.A1
+Import show expression: \gate._58_.A2
+Import show expression: \gate._60_.A
+Import show expression: \gate._63_.A1
+Import show expression: \gate._68_.A1
+Import show expression: \gate._72_.A1
+Import show expression: \gate._73_.C
+Import show expression: \gate._47_.A
+Import show expression: \gate._54_.A
+Import show expression: \gate._55_.B2
+Import show expression: \gate._65_.A1
+Import show expression: \gate._73_.B
+Import show expression: \gate._46_.A
+Import show expression: \gate._48_.A
+Import show expression: \gate._50_.A
+Import show expression: \gate._73_.A
+Import show expression: \gate._73_.Y
+Import show expression: \gate.done_o
+Import show expression: \gate.__pi_active_o
+Import show expression: \gate.__pi_event_accept_o
+Import show expression: \gate.__pi_event_i
+Import show expression: \gate.__pi_remaining_o
+Import show expression: \gate.__pi_reset_n_i
+Import show expression: \gate.__pi_stop_i
+Import show expression: \gate.__po_done_o
+Import show expression: \gold.event_accept_o
+Import show expression: \gold.remaining_o
+Import show expression: \gold.event_i
+Import show expression: \gold.reset_n_i
+Import show expression: \gold.active_o
+Import show expression: \gold.stop_i
+Import show expression: \gold.done_o
+Import show expression: \gold.__pi_active_o
+Import show expression: \gold.__pi_event_accept_o
+Import show expression: \gold.__pi_event_i
+Import show expression: \gold.__pi_remaining_o
+Import show expression: \gold.__pi_reset_n_i
+Import show expression: \gold.__pi_stop_i
+Import show expression: \gold.__po_done_o
+Import show expression: \__po_done_o__gate
+Import show expression: \__po_done_o__gold
+Import show expression: \__pi_stop_i
+Import show expression: \__pi_reset_n_i
+Import show expression: \__pi_remaining_o
+Import show expression: \__pi_event_i
+Import show expression: \__pi_event_accept_o
+Import show expression: \__pi_active_o
+
+[base case 1] Solving problem with 354 variables and 911 clauses..
+SAT temporal induction proof finished - model found for base case: FAIL!
+
+   ______                   ___       ___       _ _            _ _ 
+  (_____ \                 / __)     / __)     (_) |          | | |
+   _____) )___ ___   ___ _| |__    _| |__ _____ _| | _____  __| | |
+  |  ____/ ___) _ \ / _ (_   __)  (_   __|____ | | || ___ |/ _  |_|
+  | |   | |  | |_| | |_| || |       | |  / ___ | | || ____( (_| |_ 
+  |_|   |_|   \___/ \___/ |_|       |_|  \_____|_|\_)_____)\____|_|
+
+
+  Time Signal Name                               Dec       Hex                                 Bin
+  ---- --------------------------------- ----------- --------- -----------------------------------
+     1 \__pi_active_o                              0         0                                   0
+     1 \__pi_event_accept_o                        1         1                                   1
+     1 \__pi_event_i                               0         0                                   0
+     1 \__pi_remaining_o                           1         1                              000001
+     1 \__pi_reset_n_i                             0         0                                   0
+     1 \__pi_stop_i                                0         0                                   0
+     1 \__po_done_o__assert.i                      1         1    00000000000000000000000000000001
+     1 \__po_done_o__assert.in_gate                0         0                                   0
+     1 \__po_done_o__assert.in_gold                1         1                                   1
+     1 \__po_done_o__assert.okay                   0         0                                   0
+     1 \__po_done_o__gate                          0         0                                   0
+     1 \__po_done_o__gold                          1         1                                   1
+     1 \gate._07_                                  0         0                                   0
+     1 \gate._08_                                  1         1                                   1
+     1 \gate._09_                                  1         1                                   1
+     1 \gate._10_                                  0         0                                   0
+     1 \gate._37_.A                                1         1                                   1
+     1 \gate._37_.Y                                0         0                                   0
+     1 \gate._38_.A                                0         0                                   0
+     1 \gate._38_.B                                0         0                                   0
+     1 \gate._38_.C                                0         0                                   0
+     1 \gate._38_.Y                                1         1                                   1
+     1 \gate._42_.A_N                              0         0                                   0
+     1 \gate._42_.B                                0         0                                   0
+     1 \gate._44_.A_N                              0         0                                   0
+     1 \gate._44_.B                                1         1                                   1
+     1 \gate._46_.A                                0         0                                   0
+     1 \gate._47_.A                                0         0                                   0
+     1 \gate._47_.B                                1         1                                   1
+     1 \gate._47_.C                                0         0                                   0
+     1 \gate._48_.A                                0         0                                   0
+     1 \gate._49_.A                                0         0                                   0
+     1 \gate._49_.B                                1         1                                   1
+     1 \gate._49_.X                                1         1                                   1
+     1 \gate._50_.A                                0         0                                   0
+     1 \gate._54_.A                                0         0                                   0
+     1 \gate._54_.B                                1         1                                   1
+     1 \gate._55_.B2                               0         0                                   0
+     1 \gate._56_.A1                               1         1                                   1
+     1 \gate._57_.B2                               1         1                                   1
+     1 \gate._58_.A1                               1         1                                   1
+     1 \gate._58_.A2                               1         1                                   1
+     1 \gate._59_.A                                0         0                                   0
+     1 \gate._60_.A                                1         1                                   1
+     1 \gate._61_.A                                0         0                                   0
+     1 \gate._62_.B2                               0         0                                   0
+     1 \gate._63_.A1                               1         1                                   1
+     1 \gate._65_.A1                               0         0                                   0
+     1 \gate._65_.A2                               1         1                                   1
+     1 \gate._65_.B1                               0         0                                   0
+     1 \gate._67_.B2                               0         0                                   0
+     1 \gate._68_.A1                               1         1                                   1
+     1 \gate._69_.A                                0         0                                   0
+     1 \gate._70_.B2                               0         0                                   0
+     1 \gate._71_.A                                0         0                                   0
+     1 \gate._71_.B                                0         0                                   0
+     1 \gate._71_.C                                0         0                                   0
+     1 \gate._71_.D                                0         0                                   0
+     1 \gate._71_.X                                0         0                                   0
+     1 \gate._72_.A1                               1         1                                   1
+     1 \gate._73_.A                                0         0                                   0
+     1 \gate._73_.B                                0         0                                   0
+     1 \gate._73_.C                                1         1                                   1
+     1 \gate._73_.D                                0         0                                   0
+     1 \gate._73_.Y                                0         0                                   0
+     1 \gate._74_.A                                0         0                                   0
+     1 \gate._75_.A                                0         0                                   0
+     1 \gate._75_.B                                0         0                                   0
+     1 \gate._78_.RESET_B                          0         0                                   0
+     1 \gate._79_.RESET_B                          0         0                                   0
+     1 \gate._80_.RESET_B                          0         0                                   0
+     1 \gate._81_.RESET_B                          0         0                                   0
+     1 \gate._82_.RESET_B                          0         0                                   0
+     1 \gate._83_.RESET_B                          0         0                                   0
+     1 \gate._84_.RESET_B                          0         0                                   0
+     1 \gate.__pi_active_o                         0         0                                   0
+     1 \gate.__pi_event_accept_o                   1         1                                   1
+     1 \gate.__pi_event_i                          0         0                                   0
+     1 \gate.__pi_remaining_o                      1         1                              000001
+     1 \gate.__pi_reset_n_i                        0         0                                   0
+     1 \gate.__pi_stop_i                           0         0                                   0
+     1 \gate.__po_done_o                           0         0                                   0
+     1 \gate.active_o                              0         0                                   0
+     1 \gate.done_o                                0         0                                   0
+     1 \gate.event_accept_o                        1         1                                   1
+     1 \gate.event_i                               0         0                                   0
+     1 \gate.remaining_o                           1         1                              000001
+     1 \gate.reset_n_i                             0         0                                   0
+     1 \gate.stop_i                                0         0                                   0
+     1 \gold.__pi_active_o                         0         0                                   0
+     1 \gold.__pi_event_accept_o                   1         1                                   1
+     1 \gold.__pi_event_i                          0         0                                   0
+     1 \gold.__pi_remaining_o                      1         1                              000001
+     1 \gold.__pi_reset_n_i                        0         0                                   0
+     1 \gold.__pi_stop_i                           0         0                                   0
+     1 \gold.__po_done_o                           1         1                                   1
+     1 \gold.active_o                              0         0                                   0
+     1 \gold.done_o                                1         1                                   1
+     1 \gold.event_accept_o                        1         1                                   1
+     1 \gold.event_i                               0         0                                   0
+     1 \gold.remaining_o                           1         1                              000001
+     1 \gold.reset_n_i                             0         0                                   0
+     1 \gold.stop_i                                0         0                                   0
+Dumping SAT model to VCD file trace.vcd
+
+End of script. Logfile hash: fa9959068f
+Yosys 0.69+150 (git sha1 0d3483f04-dirty, Release, GNU /usr/bin/x86_64-w64-mingw32-g++ 15.2.1)
+Time spent: 4% 2x read_verilog (0 sec), 4% 2x read_rtlil (0 sec), ...

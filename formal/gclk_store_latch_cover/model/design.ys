@@ -1,0 +1,15 @@
+# running in gclk_store_latch_cover/src/
+read -formal pe_program_bank.v
+read -formal pe_program_store.v
+read -formal gclk_store_fv.sv
+chparam -set DEPTH 16 -set USE_LATCHES 1 gclk_store_fv
+prep -top gclk_store_fv
+# Open-source Yosys does not resolve hierarchical references and leaves silently
+# undriven wires behind instead of erroring, so every prep in this project is followed
+# by an explicit check.
+check -assert
+
+hierarchy -smtcheck
+rename -witness
+write_jny -no-connections ../model/design.json
+write_rtlil ../model/design.il

@@ -1,0 +1,158 @@
+[tasks]
+sync_bmc
+sync_cover
+ldr_bmc
+ldr_cover
+act_bmc
+act_cover
+div_bmc
+pb_prove
+pb_cover
+div_cover
+cnt_prove
+cnt_cover
+q2_prove
+q2_cover
+q1_prove
+q3_prove
+
+[options]
+sync_bmc: mode bmc
+sync_bmc: depth 14
+sync_cover: mode cover
+sync_cover: depth 14
+ldr_bmc: mode bmc
+ldr_bmc: depth 14
+ldr_cover: mode cover
+ldr_cover: depth 14
+act_bmc: mode bmc
+act_bmc: depth 16
+act_cover: mode cover
+act_cover: depth 16
+div_bmc: mode bmc
+div_bmc: depth 20
+pb_prove: mode prove
+pb_prove: depth 16
+pb_cover: mode cover
+pb_cover: depth 16
+div_cover: mode cover
+div_cover: depth 20
+cnt_prove: mode prove
+cnt_prove: depth 20
+cnt_cover: mode cover
+cnt_cover: depth 20
+q2_prove:  mode prove
+q2_prove:  depth 16
+q2_cover:  mode cover
+q2_cover:  depth 16
+# Depth one and a non-power-of-two depth, per the queues handoff request to cover
+# collision edges at those sizes.
+q1_prove:  mode prove
+q1_prove:  depth 16
+q3_prove:  mode prove
+q3_prove:  depth 16
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+sync_bmc: read -formal pe_input_sync.v
+sync_cover: read -formal pe_input_sync.v
+sync_bmc: read -formal inputsync_fv.sv
+sync_cover: read -formal inputsync_fv.sv
+sync_bmc: prep -top inputsync_fv
+sync_bmc: check -assert
+sync_cover: prep -top inputsync_fv
+sync_cover: check -assert
+
+ldr_bmc: read -formal pe_image_loader.v
+ldr_cover: read -formal pe_image_loader.v
+ldr_bmc: read -formal loader_fv.sv
+ldr_cover: read -formal loader_fv.sv
+ldr_bmc: prep -top loader_fv
+ldr_bmc: check -assert
+ldr_cover: prep -top loader_fv
+ldr_cover: check -assert
+
+act_bmc: read -formal pe_safe_drain.v
+act_cover: read -formal pe_safe_drain.v
+act_bmc: read -formal pe_activation.v
+act_cover: read -formal pe_activation.v
+act_bmc: read -formal activation_fv.sv
+act_cover: read -formal activation_fv.sv
+act_bmc: prep -top activation_fv
+act_bmc: check -assert
+act_cover: prep -top activation_fv
+act_cover: check -assert
+
+pb_prove: read -formal pe_pin_bank.v
+pb_cover: read -formal pe_pin_bank.v
+pb_prove: read -formal pinbank_fv.sv
+pb_cover: read -formal pinbank_fv.sv
+pb_prove: prep -top pinbank_fv
+pb_prove: check -assert
+pb_cover: prep -top pinbank_fv
+pb_cover: check -assert
+
+div_bmc: read -formal pe_div.v
+div_cover: read -formal pe_div.v
+div_bmc: read -formal div_fv.sv
+div_cover: read -formal div_fv.sv
+div_bmc: prep -top div_fv
+div_bmc: check -assert
+div_cover: prep -top div_fv
+div_cover: check -assert
+div_bmc: async2sync
+div_cover: async2sync
+
+cnt_prove: read -formal pe_cnt.v
+cnt_cover: read -formal pe_cnt.v
+cnt_prove: read -formal prim_fv.sv
+cnt_cover: read -formal prim_fv.sv
+cnt_prove: prep -top cnt_fv
+cnt_prove: check -assert
+cnt_cover: prep -top cnt_fv
+cnt_cover: check -assert
+
+q2_prove: read -formal pe_fifo.v
+q2_cover: read -formal pe_fifo.v
+q1_prove: read -formal pe_fifo.v
+q3_prove: read -formal pe_fifo.v
+q2_prove: read -formal pe_channel_queues.v
+q2_cover: read -formal pe_channel_queues.v
+q1_prove: read -formal pe_channel_queues.v
+q3_prove: read -formal pe_channel_queues.v
+q2_prove: read -formal queues_fv.sv
+q2_cover: read -formal queues_fv.sv
+q1_prove: read -formal queues_fv.sv
+q3_prove: read -formal queues_fv.sv
+q2_prove: chparam -set DEPTH 2 queues_fv
+q2_cover: chparam -set DEPTH 2 queues_fv
+q1_prove: chparam -set DEPTH 1 queues_fv
+q3_prove: chparam -set DEPTH 3 queues_fv
+q2_prove: prep -top queues_fv
+q2_prove: check -assert
+q2_cover: prep -top queues_fv
+q2_cover: check -assert
+q1_prove: prep -top queues_fv
+q1_prove: check -assert
+q3_prove: prep -top queues_fv
+q3_prove: check -assert
+
+[files]
+../src/pe_input_sync.v
+inputsync_fv.sv
+../src/pe_image_loader.v
+loader_fv.sv
+../src/pe_safe_drain.v
+../src/pe_activation.v
+../src/pe_pin_bank.v
+../src/pe_div.v
+../src/pe_cnt.v
+../src/pe_fifo.v
+../src/pe_channel_queues.v
+prim_fv.sv
+pinbank_fv.sv
+activation_fv.sv
+div_fv.sv
+queues_fv.sv

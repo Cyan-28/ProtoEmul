@@ -1,0 +1,22 @@
+Elapsed clock time [H:MM:SS (secs)]: 0:00:02 (2)
+Elapsed process time unvailable on Windows
+engine_0 (smtbmc bitwuzla) returned pass
+cover trace: engine_0\trace0.vcd
+cover trace: engine_0\trace0.yw
+  reached cover statement gclk_store_fv._witness_.check_cover_gclk_store_fv_sv_243_236 at gclk_store_fv.sv:243.9-243.21
+  reached cover statement gclk_store_fv._witness_.check_cover_gclk_store_fv_sv_271_267 at gclk_store_fv.sv:271.9-272.41
+cover trace: engine_0\trace1.vcd
+cover trace: engine_0\trace1.yw
+  reached cover statement gclk_store_fv._witness_.check_cover_gclk_store_fv_sv_252_247 at gclk_store_fv.sv:252.9-252.63
+cover trace: engine_0\trace2.vcd
+cover trace: engine_0\trace2.yw
+  reached cover statement gclk_store_fv._witness_.check_cover_gclk_store_fv_sv_246_237 at gclk_store_fv.sv:246.9-246.56 step 2
+cover trace: engine_0\trace3.vcd
+cover trace: engine_0\trace3.yw
+  reached cover statement gclk_store_fv._witness_.check_cover_gclk_store_fv_sv_249_241 at gclk_store_fv.sv:249.9-250.50 step 2
+cover trace: engine_0\trace4.vcd
+cover trace: engine_0\trace4.yw
+  reached cover statement gclk_store_fv._witness_.check_cover_gclk_store_fv_sv_267_257 at gclk_store_fv.sv:267.9-269.40 step 3
+cover trace: engine_0\trace5.vcd
+cover trace: engine_0\trace5.yw
+  reached cover statement gclk_store_fv._witness_.check_cover_gclk_store_fv_sv_254_251 at gclk_store_fv.sv:254.9-255.68 step 4

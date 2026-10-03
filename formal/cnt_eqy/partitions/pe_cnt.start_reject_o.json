@@ -1,0 +1,104 @@
+{
+  "partition": {
+    "index": 0,
+    "name": "pe_cnt.start_reject_o",
+    "inbits": {
+      "reset_n_i": [
+        0
+      ],
+      "start_accept_o": [
+        0
+      ],
+      "start_i": [
+        0
+      ]
+    },
+    "outbits": {
+      "start_reject_o": [
+        0
+      ]
+    },
+    "crossbits": {}
+  },
+  "gold_module": {
+    "name": "gold.pe_cnt.start_reject_o",
+    "internal": {},
+    "unused": {},
+    "cellcount": 3,
+    "bitcount": 6
+  },
+  "gate_module": {
+    "name": "gold.pe_cnt.start_reject_o",
+    "internal": {
+      "_11_": [
+        0
+      ],
+      "_38_.B": [
+        0
+      ],
+      "_52_.B": [
+        0
+      ],
+      "_55_.A2": [
+        0
+      ],
+      "_57_.A2": [
+        0
+      ],
+      "_62_.A2": [
+        0
+      ],
+      "_64_.A": [
+        0
+      ],
+      "_64_.B": [
+        0
+      ],
+      "_64_.Y": [
+        0
+      ],
+      "_67_.A2": [
+        0
+      ],
+      "_70_.A2": [
+        0
+      ],
+      "_74_.A": [
+        0
+      ],
+      "_74_.B": [
+        0
+      ],
+      "_74_.Y": [
+        0
+      ],
+      "_75_.C": [
+        0
+      ],
+      "_78_.RESET_B": [
+        0
+      ],
+      "_79_.RESET_B": [
+        0
+      ],
+      "_80_.RESET_B": [
+        0
+      ],
+      "_81_.RESET_B": [
+        0
+      ],
+      "_82_.RESET_B": [
+        0
+      ],
+      "_83_.RESET_B": [
+        0
+      ],
+      "_84_.RESET_B": [
+        0
+      ]
+    },
+    "unused": {},
+    "cellcount": 25,
+    "bitcount": 28
+  }
+}

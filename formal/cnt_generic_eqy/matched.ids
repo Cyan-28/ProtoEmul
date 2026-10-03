@@ -1,0 +1,15 @@
+# [*] gold-match *
+pe_cnt active_o active_o
+pe_cnt active_q active_q
+pe_cnt clk_i clk_i
+pe_cnt count_i count_i
+pe_cnt done_o done_o
+pe_cnt event_accept_o event_accept_o
+pe_cnt event_i event_i
+pe_cnt remaining_o remaining_o
+pe_cnt remaining_q remaining_q
+pe_cnt reset_n_i reset_n_i
+pe_cnt start_accept_o start_accept_o
+pe_cnt start_i start_i
+pe_cnt start_reject_o start_reject_o
+pe_cnt stop_i stop_i

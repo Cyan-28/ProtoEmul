@@ -1,0 +1,8 @@
+{
+    "template_revision":  "b86a2a781484bcab7ba522dc5de540086695a430",
+    "support_tools_revision":  "d66cf179e7bc4d296362ab7e2e3b344dc3c4f665",
+    "gds_action_revision":  "3412659307918422f3f0727917cf9b499aaca588",
+    "pdk_revision":  "2bbec755dc67ca3db0261c3d6163e15735d66710",
+    "pdk_archive_sha256":  "026ee6daaa7b8dffc9484002dcf5dcc1dacc5074edcd95371e73c72e6cb8d869",
+    "image":  "ghcr.io/librelane/librelane@sha256:d109140b8f17fc54f4fca998beb8124f4949404ec52e339eebd2250854a18b5a"
+}

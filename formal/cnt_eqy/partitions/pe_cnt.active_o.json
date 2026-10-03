@@ -1,0 +1,31 @@
+{
+  "partition": {
+    "index": 12,
+    "name": "pe_cnt.active_o",
+    "inbits": {
+      "active_q": [
+        0
+      ]
+    },
+    "outbits": {
+      "active_o": [
+        0
+      ]
+    },
+    "crossbits": {}
+  },
+  "gold_module": {
+    "name": "gold.pe_cnt.active_o",
+    "internal": {},
+    "unused": {},
+    "cellcount": 1,
+    "bitcount": 2
+  },
+  "gate_module": {
+    "name": "gold.pe_cnt.active_o",
+    "internal": {},
+    "unused": {},
+    "cellcount": 1,
+    "bitcount": 2
+  }
+}

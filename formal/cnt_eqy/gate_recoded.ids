@@ -1,0 +1,285 @@
+pe_cnt . A:src="../build/claude/netlist_pe_cnt.v:3.1-343.10" A:top=1
+pe_cnt _84_ c=$scopeinfo A:module="pe_cnt._84_" A:module_hdlname="sg13g2_dfrbpq_1" A:module_unique=1 A:module_area="48.9888" A:cell_src="../build/claude/netlist_pe_cnt.v:335.19-340.4" A:cell_module_not_derived=1
+pe_cnt _83_ c=$scopeinfo A:module="pe_cnt._83_" A:module_hdlname="sg13g2_dfrbpq_1" A:module_unique=1 A:module_area="48.9888" A:cell_src="../build/claude/netlist_pe_cnt.v:329.19-334.4" A:cell_module_not_derived=1
+pe_cnt _82_ c=$scopeinfo A:module="pe_cnt._82_" A:module_hdlname="sg13g2_dfrbpq_1" A:module_unique=1 A:module_area="48.9888" A:cell_src="../build/claude/netlist_pe_cnt.v:323.19-328.4" A:cell_module_not_derived=1
+pe_cnt _81_ c=$scopeinfo A:module="pe_cnt._81_" A:module_hdlname="sg13g2_dfrbpq_1" A:module_unique=1 A:module_area="48.9888" A:cell_src="../build/claude/netlist_pe_cnt.v:317.19-322.4" A:cell_module_not_derived=1
+pe_cnt _80_ c=$scopeinfo A:module="pe_cnt._80_" A:module_hdlname="sg13g2_dfrbpq_1" A:module_unique=1 A:module_area="48.9888" A:cell_src="../build/claude/netlist_pe_cnt.v:311.19-316.4" A:cell_module_not_derived=1
+pe_cnt _79_ c=$scopeinfo A:module="pe_cnt._79_" A:module_hdlname="sg13g2_dfrbpq_1" A:module_unique=1 A:module_area="48.9888" A:cell_src="../build/claude/netlist_pe_cnt.v:305.19-310.4" A:cell_module_not_derived=1
+pe_cnt _78_ c=$scopeinfo A:module="pe_cnt._78_" A:module_hdlname="sg13g2_dfrbpq_1" A:module_unique=1 A:module_area="48.9888" A:cell_src="../build/claude/netlist_pe_cnt.v:299.19-304.4" A:cell_module_not_derived=1
+pe_cnt _77_ c=$scopeinfo A:module="pe_cnt._77_" A:module_hdlname="sg13g2_nor4_1" A:module_unique=1 A:module_area="10.8864" A:cell_src="../build/claude/netlist_pe_cnt.v:292.17-298.4" A:cell_module_not_derived=1
+pe_cnt _76_ c=$scopeinfo A:module="pe_cnt._76_" A:module_hdlname="sg13g2_nor2_1" A:module_unique=1 A:module_area="7.2576" A:cell_src="../build/claude/netlist_pe_cnt.v:287.17-291.4" A:cell_module_not_derived=1
+pe_cnt _75_ c=$scopeinfo A:module="pe_cnt._75_" A:module_hdlname="sg13g2_nor3_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:281.17-286.4" A:cell_module_not_derived=1
+pe_cnt _74_ c=$scopeinfo A:module="pe_cnt._74_" A:module_hdlname="sg13g2_nand2_1" A:module_unique=1 A:module_area="7.2576" A:cell_src="../build/claude/netlist_pe_cnt.v:276.18-280.4" A:cell_module_not_derived=1
+pe_cnt _73_ c=$scopeinfo A:module="pe_cnt._73_" A:module_hdlname="sg13g2_nor4_1" A:module_unique=1 A:module_area="10.8864" A:cell_src="../build/claude/netlist_pe_cnt.v:269.17-275.4" A:cell_module_not_derived=1
+pe_cnt _72_ c=$scopeinfo A:module="pe_cnt._72_" A:module_hdlname="sg13g2_o21ai_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:263.18-268.4" A:cell_module_not_derived=1
+pe_cnt _71_ c=$scopeinfo A:module="pe_cnt._71_" A:module_hdlname="sg13g2_or4_1" A:module_unique=1 A:module_area="14.5152" A:cell_src="../build/claude/netlist_pe_cnt.v:256.16-262.4" A:cell_module_not_derived=1
+pe_cnt _70_ c=$scopeinfo A:module="pe_cnt._70_" A:module_hdlname="sg13g2_a22oi_1" A:module_unique=1 A:module_area="10.8486" A:cell_src="../build/claude/netlist_pe_cnt.v:249.18-255.4" A:cell_module_not_derived=1
+pe_cnt _69_ c=$scopeinfo A:module="pe_cnt._69_" A:module_hdlname="sg13g2_xnor2_1" A:module_unique=1 A:module_area="14.5152" A:cell_src="../build/claude/netlist_pe_cnt.v:244.18-248.4" A:cell_module_not_derived=1
+pe_cnt _68_ c=$scopeinfo A:module="pe_cnt._68_" A:module_hdlname="sg13g2_o21ai_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:238.18-243.4" A:cell_module_not_derived=1
+pe_cnt _67_ c=$scopeinfo A:module="pe_cnt._67_" A:module_hdlname="sg13g2_a22oi_1" A:module_unique=1 A:module_area="10.8486" A:cell_src="../build/claude/netlist_pe_cnt.v:231.18-237.4" A:cell_module_not_derived=1
+pe_cnt _66_ c=$scopeinfo A:module="pe_cnt._66_" A:module_hdlname="sg13g2_nor2b_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:226.18-230.4" A:cell_module_not_derived=1
+pe_cnt _65_ c=$scopeinfo A:module="pe_cnt._65_" A:module_hdlname="sg13g2_o21ai_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:220.18-225.4" A:cell_module_not_derived=1
+pe_cnt _64_ c=$scopeinfo A:module="pe_cnt._64_" A:module_hdlname="sg13g2_nor2_1" A:module_unique=1 A:module_area="7.2576" A:cell_src="../build/claude/netlist_pe_cnt.v:215.17-219.4" A:cell_module_not_derived=1
+pe_cnt _63_ c=$scopeinfo A:module="pe_cnt._63_" A:module_hdlname="sg13g2_o21ai_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:209.18-214.4" A:cell_module_not_derived=1
+pe_cnt _62_ c=$scopeinfo A:module="pe_cnt._62_" A:module_hdlname="sg13g2_a22oi_1" A:module_unique=1 A:module_area="10.8486" A:cell_src="../build/claude/netlist_pe_cnt.v:202.18-208.4" A:cell_module_not_derived=1
+pe_cnt _61_ c=$scopeinfo A:module="pe_cnt._61_" A:module_hdlname="sg13g2_xnor2_1" A:module_unique=1 A:module_area="14.5152" A:cell_src="../build/claude/netlist_pe_cnt.v:197.18-201.4" A:cell_module_not_derived=1
+pe_cnt _60_ c=$scopeinfo A:module="pe_cnt._60_" A:module_hdlname="sg13g2_inv_1" A:module_unique=1 A:module_area="5.4432" A:cell_src="../build/claude/netlist_pe_cnt.v:193.16-196.4" A:cell_module_not_derived=1
+pe_cnt _59_ c=$scopeinfo A:module="pe_cnt._59_" A:module_hdlname="sg13g2_nor2b_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:188.18-192.4" A:cell_module_not_derived=1
+pe_cnt _58_ c=$scopeinfo A:module="pe_cnt._58_" A:module_hdlname="sg13g2_o21ai_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:182.18-187.4" A:cell_module_not_derived=1
+pe_cnt _57_ c=$scopeinfo A:module="pe_cnt._57_" A:module_hdlname="sg13g2_a22oi_1" A:module_unique=1 A:module_area="10.8486" A:cell_src="../build/claude/netlist_pe_cnt.v:175.18-181.4" A:cell_module_not_derived=1
+pe_cnt _56_ c=$scopeinfo A:module="pe_cnt._56_" A:module_hdlname="sg13g2_o21ai_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:169.18-174.4" A:cell_module_not_derived=1
+pe_cnt _55_ c=$scopeinfo A:module="pe_cnt._55_" A:module_hdlname="sg13g2_a22oi_1" A:module_unique=1 A:module_area="10.8486" A:cell_src="../build/claude/netlist_pe_cnt.v:162.18-168.4" A:cell_module_not_derived=1
+pe_cnt _54_ c=$scopeinfo A:module="pe_cnt._54_" A:module_hdlname="sg13g2_xor2_1" A:module_unique=1 A:module_area="14.5152" A:cell_src="../build/claude/netlist_pe_cnt.v:157.17-161.4" A:cell_module_not_derived=1
+pe_cnt _53_ c=$scopeinfo A:module="pe_cnt._53_" A:module_hdlname="sg13g2_o21ai_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:151.18-156.4" A:cell_module_not_derived=1
+pe_cnt _52_ c=$scopeinfo A:module="pe_cnt._52_" A:module_hdlname="sg13g2_nor2_1" A:module_unique=1 A:module_area="7.2576" A:cell_src="../build/claude/netlist_pe_cnt.v:146.17-150.4" A:cell_module_not_derived=1
+pe_cnt _51_ c=$scopeinfo A:module="pe_cnt._51_" A:module_hdlname="sg13g2_a22oi_1" A:module_unique=1 A:module_area="10.8486" A:cell_src="../build/claude/netlist_pe_cnt.v:139.18-145.4" A:cell_module_not_derived=1
+pe_cnt _50_ c=$scopeinfo A:module="pe_cnt._50_" A:module_hdlname="sg13g2_xor2_1" A:module_unique=1 A:module_area="14.5152" A:cell_src="../build/claude/netlist_pe_cnt.v:134.17-138.4" A:cell_module_not_derived=1
+pe_cnt _49_ c=$scopeinfo A:module="pe_cnt._49_" A:module_hdlname="sg13g2_or2_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:129.16-133.4" A:cell_module_not_derived=1
+pe_cnt _48_ c=$scopeinfo A:module="pe_cnt._48_" A:module_hdlname="sg13g2_nor2b_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:124.18-128.4" A:cell_module_not_derived=1
+pe_cnt _47_ c=$scopeinfo A:module="pe_cnt._47_" A:module_hdlname="sg13g2_nor3_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:118.17-123.4" A:cell_module_not_derived=1
+pe_cnt _46_ c=$scopeinfo A:module="pe_cnt._46_" A:module_hdlname="sg13g2_nand2_1" A:module_unique=1 A:module_area="7.2576" A:cell_src="../build/claude/netlist_pe_cnt.v:113.18-117.4" A:cell_module_not_derived=1
+pe_cnt _45_ c=$scopeinfo A:module="pe_cnt._45_" A:module_hdlname="sg13g2_a21oi_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:107.18-112.4" A:cell_module_not_derived=1
+pe_cnt _44_ c=$scopeinfo A:module="pe_cnt._44_" A:module_hdlname="sg13g2_nand2b_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:102.19-106.4" A:cell_module_not_derived=1
+pe_cnt _43_ c=$scopeinfo A:module="pe_cnt._43_" A:module_hdlname="sg13g2_o21ai_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:96.18-101.4" A:cell_module_not_derived=1
+pe_cnt _42_ c=$scopeinfo A:module="pe_cnt._42_" A:module_hdlname="sg13g2_nand2b_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:91.19-95.4" A:cell_module_not_derived=1
+pe_cnt _41_ c=$scopeinfo A:module="pe_cnt._41_" A:module_hdlname="sg13g2_inv_1" A:module_unique=1 A:module_area="5.4432" A:cell_src="../build/claude/netlist_pe_cnt.v:87.16-90.4" A:cell_module_not_derived=1
+pe_cnt _40_ c=$scopeinfo A:module="pe_cnt._40_" A:module_hdlname="sg13g2_nand2_1" A:module_unique=1 A:module_area="7.2576" A:cell_src="../build/claude/netlist_pe_cnt.v:82.18-86.4" A:cell_module_not_derived=1
+pe_cnt _39_ c=$scopeinfo A:module="pe_cnt._39_" A:module_hdlname="sg13g2_nand2_1" A:module_unique=1 A:module_area="7.2576" A:cell_src="../build/claude/netlist_pe_cnt.v:77.18-81.4" A:cell_module_not_derived=1
+pe_cnt _38_ c=$scopeinfo A:module="pe_cnt._38_" A:module_hdlname="sg13g2_nand3_1" A:module_unique=1 A:module_area="9.072" A:cell_src="../build/claude/netlist_pe_cnt.v:71.18-76.4" A:cell_module_not_derived=1
+pe_cnt _37_ c=$scopeinfo A:module="pe_cnt._37_" A:module_hdlname="sg13g2_inv_1" A:module_unique=1 A:module_area="5.4432" A:cell_src="../build/claude/netlist_pe_cnt.v:67.16-70.4" A:cell_module_not_derived=1
+pe_cnt _84_.RESET_B w=0:0 N=_84_ N=RESET_B A:capacitance="0.00508684"
+pe_cnt _84_.Q w=0:0 N=_84_ N=Q
+pe_cnt _84_.IQ w=0:0 N=_84_ N=IQ
+pe_cnt _84_.D w=0:0 N=_84_ N=D A:capacitance="0.00141954"
+pe_cnt _84_.CLK w=0:0 N=_84_ N=CLK A:capacitance="0.00276976"
+pe_cnt _83_.RESET_B w=0:0 N=_83_ N=RESET_B A:capacitance="0.00508684"
+pe_cnt _83_.Q w=0:0 N=_83_ N=Q
+pe_cnt _83_.IQ w=0:0 N=_83_ N=IQ
+pe_cnt _83_.D w=0:0 N=_83_ N=D A:capacitance="0.00141954"
+pe_cnt _83_.CLK w=0:0 N=_83_ N=CLK A:capacitance="0.00276976"
+pe_cnt _82_.RESET_B w=0:0 N=_82_ N=RESET_B A:capacitance="0.00508684"
+pe_cnt _82_.Q w=0:0 N=_82_ N=Q
+pe_cnt _82_.IQ w=0:0 N=_82_ N=IQ
+pe_cnt _82_.D w=0:0 N=_82_ N=D A:capacitance="0.00141954"
+pe_cnt _82_.CLK w=0:0 N=_82_ N=CLK A:capacitance="0.00276976"
+pe_cnt _81_.RESET_B w=0:0 N=_81_ N=RESET_B A:capacitance="0.00508684"
+pe_cnt _81_.Q w=0:0 N=_81_ N=Q
+pe_cnt _81_.IQ w=0:0 N=_81_ N=IQ
+pe_cnt _81_.D w=0:0 N=_81_ N=D A:capacitance="0.00141954"
+pe_cnt _81_.CLK w=0:0 N=_81_ N=CLK A:capacitance="0.00276976"
+pe_cnt _80_.RESET_B w=0:0 N=_80_ N=RESET_B A:capacitance="0.00508684"
+pe_cnt _80_.Q w=0:0 N=_80_ N=Q
+pe_cnt _80_.IQ w=0:0 N=_80_ N=IQ
+pe_cnt _80_.D w=0:0 N=_80_ N=D A:capacitance="0.00141954"
+pe_cnt _80_.CLK w=0:0 N=_80_ N=CLK A:capacitance="0.00276976"
+pe_cnt _79_.RESET_B w=0:0 N=_79_ N=RESET_B A:capacitance="0.00508684"
+pe_cnt _79_.Q w=0:0 N=_79_ N=Q
+pe_cnt _79_.IQ w=0:0 N=_79_ N=IQ
+pe_cnt _79_.D w=0:0 N=_79_ N=D A:capacitance="0.00141954"
+pe_cnt _79_.CLK w=0:0 N=_79_ N=CLK A:capacitance="0.00276976"
+pe_cnt _78_.RESET_B w=0:0 N=_78_ N=RESET_B A:capacitance="0.00508684"
+pe_cnt _78_.Q w=0:0 N=_78_ N=Q
+pe_cnt _78_.IQ w=0:0 N=_78_ N=IQ
+pe_cnt _78_.D w=0:0 N=_78_ N=D A:capacitance="0.00141954"
+pe_cnt _78_.CLK w=0:0 N=_78_ N=CLK A:capacitance="0.00276976"
+pe_cnt _77_.Y w=0:0 N=_77_ N=Y
+pe_cnt _77_.D w=0:0 N=_77_ N=D A:capacitance="0.00283259"
+pe_cnt _77_.C w=0:0 N=_77_ N=C A:capacitance="0.00297233"
+pe_cnt _77_.B w=0:0 N=_77_ N=B A:capacitance="0.003003"
+pe_cnt _77_.A w=0:0 N=_77_ N=A A:capacitance="0.00298675"
+pe_cnt _76_.Y w=0:0 N=_76_ N=Y
+pe_cnt _76_.B w=0:0 N=_76_ N=B A:capacitance="0.00291906"
+pe_cnt _76_.A w=0:0 N=_76_ N=A A:capacitance="0.00304068"
+pe_cnt _75_.Y w=0:0 N=_75_ N=Y
+pe_cnt _75_.C w=0:0 N=_75_ N=C A:capacitance="0.00289876"
+pe_cnt _75_.B w=0:0 N=_75_ N=B A:capacitance="0.00302226"
+pe_cnt _75_.A w=0:0 N=_75_ N=A A:capacitance="0.00301098"
+pe_cnt _74_.Y w=0:0 N=_74_ N=Y
+pe_cnt _74_.B w=0:0 N=_74_ N=B A:capacitance="0.00297812"
+pe_cnt _74_.A w=0:0 N=_74_ N=A A:capacitance="0.00288593"
+pe_cnt _73_.Y w=0:0 N=_73_ N=Y
+pe_cnt _73_.D w=0:0 N=_73_ N=D A:capacitance="0.00283259"
+pe_cnt _73_.C w=0:0 N=_73_ N=C A:capacitance="0.00297233"
+pe_cnt _73_.B w=0:0 N=_73_ N=B A:capacitance="0.003003"
+pe_cnt _73_.A w=0:0 N=_73_ N=A A:capacitance="0.00298675"
+pe_cnt _72_.Y w=0:0 N=_72_ N=Y
+pe_cnt _72_.B1 w=0:0 N=_72_ N=B1 A:capacitance="0.00320965"
+pe_cnt _72_.A2 w=0:0 N=_72_ N=A2 A:capacitance="0.00334058"
+pe_cnt _72_.A1 w=0:0 N=_72_ N=A1 A:capacitance="0.00337156"
+pe_cnt _71_.X w=0:0 N=_71_ N=X
+pe_cnt _71_.D w=0:0 N=_71_ N=D A:capacitance="0.00238229"
+pe_cnt _71_.C w=0:0 N=_71_ N=C A:capacitance="0.00246439"
+pe_cnt _71_.B w=0:0 N=_71_ N=B A:capacitance="0.00249715"
+pe_cnt _71_.A w=0:0 N=_71_ N=A A:capacitance="0.00258785"
+pe_cnt _70_.Y w=0:0 N=_70_ N=Y
+pe_cnt _70_.B2 w=0:0 N=_70_ N=B2 A:capacitance="0.00301537"
+pe_cnt _70_.B1 w=0:0 N=_70_ N=B1 A:capacitance="0.00303788"
+pe_cnt _70_.A2 w=0:0 N=_70_ N=A2 A:capacitance="0.00309576"
+pe_cnt _70_.A1 w=0:0 N=_70_ N=A1 A:capacitance="0.00310361"
+pe_cnt _69_.Y w=0:0 N=_69_ N=Y
+pe_cnt _69_.B w=0:0 N=_69_ N=B A:capacitance="0.00508831"
+pe_cnt _69_.A w=0:0 N=_69_ N=A A:capacitance="0.00562179"
+pe_cnt _68_.Y w=0:0 N=_68_ N=Y
+pe_cnt _68_.B1 w=0:0 N=_68_ N=B1 A:capacitance="0.00320965"
+pe_cnt _68_.A2 w=0:0 N=_68_ N=A2 A:capacitance="0.00334058"
+pe_cnt _68_.A1 w=0:0 N=_68_ N=A1 A:capacitance="0.00337156"
+pe_cnt _67_.Y w=0:0 N=_67_ N=Y
+pe_cnt _67_.B2 w=0:0 N=_67_ N=B2 A:capacitance="0.00301537"
+pe_cnt _67_.B1 w=0:0 N=_67_ N=B1 A:capacitance="0.00303788"
+pe_cnt _67_.A2 w=0:0 N=_67_ N=A2 A:capacitance="0.00309576"
+pe_cnt _67_.A1 w=0:0 N=_67_ N=A1 A:capacitance="0.00310361"
+pe_cnt _66_.Y w=0:0 N=_66_ N=Y
+pe_cnt _66_.B_N w=0:0 N=_66_ N=B_N A:capacitance="0.00226593"
+pe_cnt _66_.A w=0:0 N=_66_ N=A A:capacitance="0.00292348"
+pe_cnt _65_.Y w=0:0 N=_65_ N=Y
+pe_cnt _65_.B1 w=0:0 N=_65_ N=B1 A:capacitance="0.00320965"
+pe_cnt _65_.A2 w=0:0 N=_65_ N=A2 A:capacitance="0.00334058"
+pe_cnt _65_.A1 w=0:0 N=_65_ N=A1 A:capacitance="0.00337156"
+pe_cnt _64_.Y w=0:0 N=_64_ N=Y
+pe_cnt _64_.B w=0:0 N=_64_ N=B A:capacitance="0.00291906"
+pe_cnt _64_.A w=0:0 N=_64_ N=A A:capacitance="0.00304068"
+pe_cnt _63_.Y w=0:0 N=_63_ N=Y
+pe_cnt _63_.B1 w=0:0 N=_63_ N=B1 A:capacitance="0.00320965"
+pe_cnt _63_.A2 w=0:0 N=_63_ N=A2 A:capacitance="0.00334058"
+pe_cnt _63_.A1 w=0:0 N=_63_ N=A1 A:capacitance="0.00337156"
+pe_cnt _62_.Y w=0:0 N=_62_ N=Y
+pe_cnt _62_.B2 w=0:0 N=_62_ N=B2 A:capacitance="0.00301537"
+pe_cnt _62_.B1 w=0:0 N=_62_ N=B1 A:capacitance="0.00303788"
+pe_cnt _62_.A2 w=0:0 N=_62_ N=A2 A:capacitance="0.00309576"
+pe_cnt _62_.A1 w=0:0 N=_62_ N=A1 A:capacitance="0.00310361"
+pe_cnt _61_.Y w=0:0 N=_61_ N=Y
+pe_cnt _61_.B w=0:0 N=_61_ N=B A:capacitance="0.00508831"
+pe_cnt _61_.A w=0:0 N=_61_ N=A A:capacitance="0.00562179"
+pe_cnt _60_.Y w=0:0 N=_60_ N=Y
+pe_cnt _60_.A w=0:0 N=_60_ N=A A:capacitance="0.00286745"
+pe_cnt _59_.Y w=0:0 N=_59_ N=Y
+pe_cnt _59_.B_N w=0:0 N=_59_ N=B_N A:capacitance="0.00226593"
+pe_cnt _59_.A w=0:0 N=_59_ N=A A:capacitance="0.00292348"
+pe_cnt _58_.Y w=0:0 N=_58_ N=Y
+pe_cnt _58_.B1 w=0:0 N=_58_ N=B1 A:capacitance="0.00320965"
+pe_cnt _58_.A2 w=0:0 N=_58_ N=A2 A:capacitance="0.00334058"
+pe_cnt _58_.A1 w=0:0 N=_58_ N=A1 A:capacitance="0.00337156"
+pe_cnt _57_.Y w=0:0 N=_57_ N=Y
+pe_cnt _57_.B2 w=0:0 N=_57_ N=B2 A:capacitance="0.00301537"
+pe_cnt _57_.B1 w=0:0 N=_57_ N=B1 A:capacitance="0.00303788"
+pe_cnt _57_.A2 w=0:0 N=_57_ N=A2 A:capacitance="0.00309576"
+pe_cnt _57_.A1 w=0:0 N=_57_ N=A1 A:capacitance="0.00310361"
+pe_cnt _56_.Y w=0:0 N=_56_ N=Y
+pe_cnt _56_.B1 w=0:0 N=_56_ N=B1 A:capacitance="0.00320965"
+pe_cnt _56_.A2 w=0:0 N=_56_ N=A2 A:capacitance="0.00334058"
+pe_cnt _56_.A1 w=0:0 N=_56_ N=A1 A:capacitance="0.00337156"
+pe_cnt _55_.Y w=0:0 N=_55_ N=Y
+pe_cnt _55_.B2 w=0:0 N=_55_ N=B2 A:capacitance="0.00301537"
+pe_cnt _55_.B1 w=0:0 N=_55_ N=B1 A:capacitance="0.00303788"
+pe_cnt _55_.A2 w=0:0 N=_55_ N=A2 A:capacitance="0.00309576"
+pe_cnt _55_.A1 w=0:0 N=_55_ N=A1 A:capacitance="0.00310361"
+pe_cnt _54_.X w=0:0 N=_54_ N=X
+pe_cnt _54_.B w=0:0 N=_54_ N=B A:capacitance="0.00513561"
+pe_cnt _54_.A w=0:0 N=_54_ N=A A:capacitance="0.00574527"
+pe_cnt _53_.Y w=0:0 N=_53_ N=Y
+pe_cnt _53_.B1 w=0:0 N=_53_ N=B1 A:capacitance="0.00320965"
+pe_cnt _53_.A2 w=0:0 N=_53_ N=A2 A:capacitance="0.00334058"
+pe_cnt _53_.A1 w=0:0 N=_53_ N=A1 A:capacitance="0.00337156"
+pe_cnt _52_.Y w=0:0 N=_52_ N=Y
+pe_cnt _52_.B w=0:0 N=_52_ N=B A:capacitance="0.00291906"
+pe_cnt _52_.A w=0:0 N=_52_ N=A A:capacitance="0.00304068"
+pe_cnt _51_.Y w=0:0 N=_51_ N=Y
+pe_cnt _51_.B2 w=0:0 N=_51_ N=B2 A:capacitance="0.00301537"
+pe_cnt _51_.B1 w=0:0 N=_51_ N=B1 A:capacitance="0.00303788"
+pe_cnt _51_.A2 w=0:0 N=_51_ N=A2 A:capacitance="0.00309576"
+pe_cnt _51_.A1 w=0:0 N=_51_ N=A1 A:capacitance="0.00310361"
+pe_cnt _50_.X w=0:0 N=_50_ N=X
+pe_cnt _50_.B w=0:0 N=_50_ N=B A:capacitance="0.00513561"
+pe_cnt _50_.A w=0:0 N=_50_ N=A A:capacitance="0.00574527"
+pe_cnt _49_.X w=0:0 N=_49_ N=X
+pe_cnt _49_.B w=0:0 N=_49_ N=B A:capacitance="0.00229712"
+pe_cnt _49_.A w=0:0 N=_49_ N=A A:capacitance="0.00246875"
+pe_cnt _48_.Y w=0:0 N=_48_ N=Y
+pe_cnt _48_.B_N w=0:0 N=_48_ N=B_N A:capacitance="0.00226593"
+pe_cnt _48_.A w=0:0 N=_48_ N=A A:capacitance="0.00292348"
+pe_cnt _47_.Y w=0:0 N=_47_ N=Y
+pe_cnt _47_.C w=0:0 N=_47_ N=C A:capacitance="0.00289876"
+pe_cnt _47_.B w=0:0 N=_47_ N=B A:capacitance="0.00302226"
+pe_cnt _47_.A w=0:0 N=_47_ N=A A:capacitance="0.00301098"
+pe_cnt _46_.Y w=0:0 N=_46_ N=Y
+pe_cnt _46_.B w=0:0 N=_46_ N=B A:capacitance="0.00297812"
+pe_cnt _46_.A w=0:0 N=_46_ N=A A:capacitance="0.00288593"
+pe_cnt _45_.Y w=0:0 N=_45_ N=Y
+pe_cnt _45_.B1 w=0:0 N=_45_ N=B1 A:capacitance="0.00287829"
+pe_cnt _45_.A2 w=0:0 N=_45_ N=A2 A:capacitance="0.00304949"
+pe_cnt _45_.A1 w=0:0 N=_45_ N=A1 A:capacitance="0.00301392"
+pe_cnt _44_.Y w=0:0 N=_44_ N=Y
+pe_cnt _44_.B w=0:0 N=_44_ N=B A:capacitance="0.00302537"
+pe_cnt _44_.A_N w=0:0 N=_44_ N=A_N A:capacitance="0.00224218"
+pe_cnt _43_.Y w=0:0 N=_43_ N=Y
+pe_cnt _43_.B1 w=0:0 N=_43_ N=B1 A:capacitance="0.00320965"
+pe_cnt _43_.A2 w=0:0 N=_43_ N=A2 A:capacitance="0.00334058"
+pe_cnt _43_.A1 w=0:0 N=_43_ N=A1 A:capacitance="0.00337156"
+pe_cnt _42_.Y w=0:0 N=_42_ N=Y
+pe_cnt _42_.B w=0:0 N=_42_ N=B A:capacitance="0.00302537"
+pe_cnt _42_.A_N w=0:0 N=_42_ N=A_N A:capacitance="0.00224218"
+pe_cnt _41_.Y w=0:0 N=_41_ N=Y
+pe_cnt _41_.A w=0:0 N=_41_ N=A A:capacitance="0.00286745"
+pe_cnt _40_.Y w=0:0 N=_40_ N=Y
+pe_cnt _40_.B w=0:0 N=_40_ N=B A:capacitance="0.00297812"
+pe_cnt _40_.A w=0:0 N=_40_ N=A A:capacitance="0.00288593"
+pe_cnt _39_.Y w=0:0 N=_39_ N=Y
+pe_cnt _39_.B w=0:0 N=_39_ N=B A:capacitance="0.00297812"
+pe_cnt _39_.A w=0:0 N=_39_ N=A A:capacitance="0.00288593"
+pe_cnt _38_.Y w=0:0 N=_38_ N=Y
+pe_cnt _38_.C w=0:0 N=_38_ N=C A:capacitance="0.00297917"
+pe_cnt _38_.B w=0:0 N=_38_ N=B A:capacitance="0.00300949"
+pe_cnt _38_.A w=0:0 N=_38_ N=A A:capacitance="0.00287977"
+pe_cnt _37_.Y w=0:0 N=_37_ N=Y
+pe_cnt _37_.A w=0:0 N=_37_ N=A A:capacitance="0.00286745"
+pe_cnt stop_i w=0:0 A:src="../build/claude/netlist_pe_cnt.v:10.9-10.15" P=I
+pe_cnt start_reject_o w=0:0 A:src="../build/claude/netlist_pe_cnt.v:18.10-18.24" P=O
+pe_cnt start_i w=0:0 A:src="../build/claude/netlist_pe_cnt.v:8.9-8.16" P=I
+pe_cnt start_accept_o w=0:0 A:src="../build/claude/netlist_pe_cnt.v:16.10-16.24" P=O
+pe_cnt reset_n_i w=0:0 A:src="../build/claude/netlist_pe_cnt.v:6.9-6.18" P=I
+pe_cnt remaining_q w=5:0 A:src="../build/claude/netlist_pe_cnt.v:66.14-66.25"
+pe_cnt remaining_o w=5:0 A:src="../build/claude/netlist_pe_cnt.v:26.16-26.27" P=O
+pe_cnt event_i w=0:0 A:src="../build/claude/netlist_pe_cnt.v:14.9-14.16" P=I
+pe_cnt event_accept_o w=0:0 A:src="../build/claude/netlist_pe_cnt.v:20.10-20.24" P=O
+pe_cnt done_o w=0:0 A:src="../build/claude/netlist_pe_cnt.v:22.10-22.16" P=O
+pe_cnt count_i w=5:0 A:src="../build/claude/netlist_pe_cnt.v:12.15-12.22" P=I
+pe_cnt clk_i w=0:0 A:src="../build/claude/netlist_pe_cnt.v:4.9-4.14" P=I
+pe_cnt active_q w=0:0 A:src="../build/claude/netlist_pe_cnt.v:65.8-65.16"
+pe_cnt active_o w=0:0 A:src="../build/claude/netlist_pe_cnt.v:24.10-24.18" P=O
+pe_cnt _36_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:64.8-64.12"
+pe_cnt _35_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:63.8-63.12"
+pe_cnt _34_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:62.8-62.12"
+pe_cnt _33_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:61.8-61.12"
+pe_cnt _32_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:60.8-60.12"
+pe_cnt _31_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:59.8-59.12"
+pe_cnt _30_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:58.8-58.12"
+pe_cnt _29_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:57.8-57.12"
+pe_cnt _28_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:56.8-56.12"
+pe_cnt _27_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:55.8-55.12"
+pe_cnt _26_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:54.8-54.12"
+pe_cnt _25_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:53.8-53.12"
+pe_cnt _24_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:52.8-52.12"
+pe_cnt _23_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:51.8-51.12"
+pe_cnt _22_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:50.8-50.12"
+pe_cnt _21_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:49.8-49.12"
+pe_cnt _20_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:48.8-48.12"
+pe_cnt _19_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:47.8-47.12"
+pe_cnt _18_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:46.8-46.12"
+pe_cnt _17_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:45.8-45.12"
+pe_cnt _16_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:44.8-44.12"
+pe_cnt _15_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:43.8-43.12"
+pe_cnt _14_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:42.8-42.12"
+pe_cnt _13_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:41.8-41.12"
+pe_cnt _12_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:40.8-40.12"
+pe_cnt _11_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:39.8-39.12"
+pe_cnt _10_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:38.8-38.12"
+pe_cnt _09_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:37.8-37.12"
+pe_cnt _08_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:36.8-36.12"
+pe_cnt _07_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:35.8-35.12"
+pe_cnt _06_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:34.8-34.12"
+pe_cnt _05_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:33.8-33.12"
+pe_cnt _04_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:32.8-32.12"
+pe_cnt _03_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:31.8-31.12"
+pe_cnt _02_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:30.8-30.12"
+pe_cnt _01_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:29.8-29.12"
+pe_cnt _00_ w=0:0 A:src="../build/claude/netlist_pe_cnt.v:28.8-28.12"
