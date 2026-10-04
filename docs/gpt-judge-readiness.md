@@ -150,6 +150,64 @@ threading is supported by the inspected tool version, but its speed/memory impac
 has not yet been measured here. The preparation helper still refuses to overwrite
 existing run directories.
 
+### 4 October routing continuation
+
+The original single-thread router reached iteration 3. Completed iteration counts
+were 20,783, 11,301 and 10,573 violations: improvement, but not a clean route. The
+container's long wall time included inactive host time; process accounting showed
+about three CPU-hours, so it was not 36 hours of continuous computation. Global
+routing had zero overflow on Metal2, Metal3 and Metal4. That coarse result does
+not establish legal detailed routing or a need to enlarge the die.
+
+GPT preserved the original router output in
+`build/cmos5l-preflight/original-routing-interrupted.log`, stopped that owned
+container and started `route_20261003T234925Z` from the completed step-43 state.
+The UTC run tag corresponds to 4 October in London. The new container is
+`hwjane-cmos5l-reroute`. It uses `-threads 2`; observed CPU use exceeds two cores
+briefly during pin access, confirming that the invalid-thread fallback is gone.
+No speedup or physical pass is inferred from that observation.
+
+The [continuation helper](../resume-cmos5l-routing.ps1) checks the template result,
+the 22 staged/current RTL files, the waiver file and the reviewed storage digests.
+It refuses a second concurrent CMOS5L build in the approximately 2 GiB VM. It
+creates a new run and writes `reroute-result.json` with RUNNING/EXITED status,
+native exit code when available, source/runner/config/checkpoint hashes and exact
+overrides. The audit in `reroute-input-audit.json` hashes the ten files referenced
+by the checkpoint and confirms precisely three resolved-config differences:
+
+- `OPENROAD_THREADS`: null to 2.
+- `DRT_SAVE_SNAPSHOTS`: false to true.
+- `DRT_SAVE_DRC_REPORT_ITERS`: null to 1.
+
+Cell placement, routing layers, clock/PDK constraints, RTL and the iteration budget
+are unchanged. Earlier stages are reused from the checkpoint, not rerun; the
+continuation's skipped-step list therefore includes them. The original build
+directory remains part of this run's evidence and must be retained. Final extracted
+timing, DRC and LVS are still pending.
+
+### Reproducible saved-report inspection
+
+```powershell
+python inspect-cmos5l.py build/cmos5l-preflight/full-chip/src/runs/route_20261003T234925Z --out build/cmos5l-preflight/reroute-saved-checks.json
+```
+
+[The inspector](../inspect-cmos5l.py) requires the completion marker, final physical
+metrics, a completed post-routing STA stage, and separate setup/hold reports for
+every configured corner. It cross-checks those reports against both post-STA and
+final metrics, lists missing/failed checks and names skipped steps. An incomplete
+or failed report exits 2; a passing saved report exits 0. It does not certify the
+native tool exit, asynchronous interfaces, electrical behavior or submission
+prechecks; review those separately.
+
+The completed template yields `SAVED_CHECKS_PASS_WITH_SKIPS`; the continuation
+correctly yields `INCOMPLETE`. Three
+[negative controls](../src/bench/check_cmos5l_report.py) also pass: inherited
+metrics without fresh reports cannot pass, a negative corner hold slack fails,
+and stale aggregate values disagreeing with fresh reports cannot pass. Artifacts
+are under `build/cmos5l-preflight/report-fixtures`. The template's skipped steps
+include KLayout DRC/XOR and whole-netlist EQY as well as optional repair steps;
+this saved-report result is not an all-checks signoff claim.
+
 ## Exactly what the checked formal evidence proves
 
 GPT checked these saved PASS statuses and compared the proof-run RTL and harness

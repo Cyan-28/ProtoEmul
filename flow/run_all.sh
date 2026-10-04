@@ -593,6 +593,34 @@ else
   skip_formal "latch storage unbounded (sby)"
 fi
 
+echo "================ GROUP 30: DIV event timer, unbounded ================"
+# Closes section 11 item 7, which recorded DIV as bounded plus cover only. Every DIV
+# property is now proven UNBOUNDED by property-directed reachability with nothing
+# disabled, including the two that read the port-derived mirror of the capture
+# registers.
+#
+# k-induction cannot do this and the script says so with evidence rather than hiding it:
+# an arbitrary induction start state may hold periodic mode with a zero captured period,
+# which the launch guard makes unreachable from reset but which induction cannot exclude,
+# and the harness cannot read those registers to constrain them.
+#
+# Only the single PASS marker is checked here; the script carries its own cover and
+# mutation controls and reports SKIP rather than a verdict when sby is blocked.
+if [ "$FORMAL_OK" -eq 1 ]; then
+  bash flow/div_formal.sh > build/claude/g30.log 2>&1
+  DIV_RC=$?
+  grep -E "PROVEN UNBOUNDED|covers reached|DETECTED|MISSED|INCONCLUSIVE|^PASS div-formal|^FAIL div-formal|^SKIP div-formal|TOOL-ERROR" build/claude/g30.log
+  DIV_MARK=$(grep -c "^PASS div-formal" build/claude/g30.log)
+  DIV_SKIP=$(grep -c "^SKIP div-formal" build/claude/g30.log)
+  if [ "$DIV_SKIP" -eq 1 ]; then
+    skip_formal "DIV unbounded (sby blocked)"
+  elif [ "$DIV_RC" -ne 0 ] || [ "$DIV_MARK" -ne 1 ]; then
+    fail "DIV unbounded (rc=$DIV_RC, PASS markers=$DIV_MARK)"
+  fi
+else
+  skip_formal "DIV unbounded (sby)"
+fi
+
 if [ "$STATUS" -ne 0 ]; then
   echo "ONE OR MORE GROUPS FAILED"
 elif [ "$SKIPPED" -ne 0 ]; then

@@ -284,6 +284,30 @@ So the count now stands at **three** suite failures caused by the environment, a
 of which first presented as verification failures. The common factor is unchanged: a
 toolchain and solver working directories inside a synchronised, policy-managed directory.
 
+### How the suite was run, and what was not run end to end
+
+`flow/run_all.sh` now has **31 groups** (1, 1b, 2 to 30) and takes roughly fifty minutes,
+dominated by group 28, whose whole-module equivalence sweep alone is about twenty-five.
+
+**No single uninterrupted run of all 31 groups completed on this host.** The agent
+harness driving these runs caps any background job at thirty minutes and kills it,
+including processes detached with `setsid`, so the suite is longer than the longest job
+that can be run here. Rather than shorten a check to fit that cap, the groups were
+validated in pieces:
+
+- groups 1 through 27 in one clean run, which reached group 28 before the cap;
+- group 28 run standalone, with the gate thresholds the suite applies verified
+  separately against its output;
+- groups 29 and 30 run standalone;
+- group 11 re-run after `div_fv.sv` gained its parameter, confirming 16 of 16 unchanged.
+
+Every group therefore has a current PASS, and group 1b is red by design while
+`formal/channel_fv.sv` is missing (4g). What is absent is the single end-to-end
+transcript, and a reader who wants one should run `bash flow/run_all.sh` uninterrupted.
+The pieces are not a substitute for it: an end-to-end run is also what would catch a
+group that passes alone but interferes with another, which is exactly how the group 9
+file-lock failure was first produced.
+
 ### Standing caveat
 
 Formal results in this report were produced on 25 and 26 September, with the
@@ -512,7 +536,7 @@ queues handoffs.
 | `div_cover` | `pe_div`, WIDTH=3, 8 cover statements | PASS, all reached |
 | `pb_prove` | `pe_pin_bank`, PINS=3 | **PASS, unbounded** by k-induction |
 | `pb_cover` | 6 cover statements | PASS, all reached |
-| `div_prove` | `pe_div` | **DISABLED, not a claimed result** (see below) |
+| `div_prove` | `pe_div` | k-induction inconclusive by construction; **all DIV properties are proven unbounded by PDR instead** -- see below |
 
 ### CNT (primitives handoff request)
 
@@ -558,46 +582,74 @@ Depth one and depth three were run specifically because the handoff asked for
 collision-edge coverage at depth one and at a non-power-of-two depth. Proving them
 is stronger than the equivalent directed simulation and was cheaper to obtain.
 
-### DIV: cover passes, proof disabled and NOT claimed
+### DIV: now proven unbounded, and two earlier explanations withdrawn
 
-`formal/div_fv.sv` covers the scenarios the primitives handoff asked about, and the
-cover task reaches all eight: an event firing, **period one with back-to-back
-accepted events**, stall-then-accept under backpressure, a timer paused mid-count
-via `enable`, last-event completion, **cancellation of a would-be-due event**, a
-busy launch rejected, and a zero-delay launch rejected.
+`formal/div_fv.sv`, `formal/divprove.sby`, `flow/div_formal.sh`, group 30. This section
+previously said the prove task was disabled and no unbounded DIV result existed. **Every
+DIV property is now proven unbounded, with nothing disabled**, including the two that
+read the port-derived mirror of the capture registers.
 
-The prove task is **disabled** and is not a result. The cause is a defect in my own
-harness, not in `pe_div`, and it is worth recording because it would silently
-corrupt any similar harness:
+| Task | Engine | Result |
+|---|---|---|
+| `div_pdr` | `abc pdr` | **all properties proven UNBOUNDED**, nothing disabled |
+| `div_cover` | `smtbmc bitwuzla` | all 8 cover statements reached |
+| `div_prove` | `smtbmc bitwuzla` | k-induction inconclusive, **by construction** -- see below |
+| mutation | `abc pdr` | 3 of 3 injected defects detected |
 
-- The formal model applies `anyinit`, so registers start at arbitrary values,
-  including my `f_past_valid`.
-- My reset assumption is written `if (!f_past_valid) assume (!reset_n)`. When
-  `f_past_valid` starts at 1 that assumption never fires, so the proof begins from
-  a state where the DUT's `active_q`, `remaining_q` and `period_q` are mutually
-  inconsistent, and several properties fail at basecase for that reason alone.
-- `async2sync` was tried and made no difference, confirming it is not an
-  async-reset modelling issue.
+Mutation control, each defect injected into a copy of `pe_div.v` with the production
+source untouched:
 
-Nothing in this should be read as a finding against `pe_div`. The fix direction is
-to establish the reset window without depending on an uninitialised register, then
-re-enable `div_prove`.
+| Injected defect | Breaks |
+|---|---|
+| drop `(first_delay_i != 0)` from the launch guard | D1 and D5: a zero first delay accepted, leaving an active timer at zero |
+| drop `!last_event_i` from the reload condition | D11: a last-flagged event reloads instead of completing |
+| `remaining_q > 1` becomes `remaining_q > 0` | D1 and D8: the counter wraps past zero while still active |
 
-Two further harness defects were found and fixed along the way, both of which had
-produced misleading output:
+#### Two explanations this report gave before, both wrong
 
-1. A shadow-register approach to configuration freezing made k-induction fail for
-   its own reasons, because an arbitrary induction start state has the shadow and
-   the DUT disagreeing. Replaced by reading the DUT capture registers directly.
-2. A cover written as `$past(event_valid) && $past(stop)` was **unreachable by
-   construction**, because `event_valid` already requires `!stop`. Cancellation is
-   now expressed as a timer that would have been due being stopped. The cover run
-   caught this, which is exactly what cover runs are for.
+1. **"Several properties fail at basecase because `f_past_valid` starts arbitrary under
+   `anyinit`."** Re-running it shows **basecase passes**. Only the induction step ever
+   failed. The `f_past_valid` account was wrong and is withdrawn.
+2. **"A shadow-register approach was replaced by reading the DUT capture registers
+   directly."** It was not, and could not be: the open-source Yosys frontend does not
+   resolve `dut.period_q`, it silently creates an undriven wire, which is why 1a
+   withdrew the hierarchical-alias properties. The harness mirrors the configuration
+   **from the ports** and has done so since that withdrawal. Its own comment says this
+   correctly; it was this section that was stale.
 
-A tool limitation worth recording: open-source Yosys resolves a hierarchical read
-such as `dut.period_q` in a plain continuous assignment, but **not** inside
-`$past()`, which fails with "Failed to resolve identifier ... for width detection".
-Aliasing to a local wire first is the workaround.
+#### What was actually blocking it
+
+k-induction starts from an arbitrary state, and two kinds of arbitrary state defeat it
+here. Neither is a finding about `pe_div`:
+
+- the mirror disagreeing with the DUT's capture registers, which breaks D10 and D11;
+- the DUT holding periodic mode with a **zero** captured period, which breaks D1, the
+  no-wrap property. `start_accept_o` requires `(!periodic_i || period_i != 0)`, so that
+  state is unreachable from reset, but induction cannot know it and the harness cannot
+  read those registers to rule it out.
+
+Dropping the two mirror-dependent properties is therefore **not** sufficient: D1 needs
+the same exclusion. That is why a `INDUCTION_SAFE_ONLY` split alone did not rescue the
+induction run, and the parameter is retained only to show the distinction.
+
+Property-directed reachability is the right instrument, because it derives its own
+inductive invariant over the whole model, DUT internals included -- exactly the facts
+k-induction had to be told and could not be. It discharges everything in about three
+seconds.
+
+#### One engine, stated plainly
+
+**No second unbounded engine corroborates this result.** k-induction cannot, for the
+reason above, and it is still run precisely so that its failure stands as the evidence
+for that reason rather than as an unexplained gap. `avy`, the other unbounded engine in
+the OSS CAD Suite, is present but does not execute on this host: it produces an empty
+log and an empty trace and sby reports `Could not determine engine status` -- the same
+class of toolchain breakage as 1b. So the weight here is carried by a single engine plus
+the cover run and the mutation sweep, and a second implementation agreeing would make it
+stronger.
+
+The bounded `div_bmc` and `div_cover` tasks in `blocks.sby` are unchanged and still pass
+as part of group 11, which continues to report 16 of 16.
 
 ## 4c. Structural gate: combinational loops and latches, all modules
 
@@ -715,9 +767,14 @@ it is not reintroduced.
 Following the review (section 1a), DIV was repaired to observe the captured
 configuration through ports rather than through undriven hierarchical aliases. It
 now runs as `div_bmc` (**bounded, depth 20**) plus `div_cover` (8 scenarios
-reached), with **zero undriven-wire warnings** in the prepared model. No unbounded
-DIV proof is claimed: the port mirror is exact only from reset, so k-induction is
-not sound against it.
+reached), with **zero undriven-wire warnings** in the prepared model.
+
+The last sentence here used to read "No unbounded DIV proof is claimed: the port mirror
+is exact only from reset, so k-induction is not sound against it." The premise is right
+and the conclusion was too narrow. k-induction is indeed unsound against the mirror, but
+that only rules out *that engine*; a reachability engine derives the mirror-versus-DUT
+relation itself. **All DIV properties are now proven unbounded by `abc pdr`** -- see 4b
+and group 30.
 
 D15 is retained but restated observably at the launch handshake: an accepted
 periodic launch always carries a nonzero period.
@@ -3620,8 +3677,12 @@ running the tool rather than by carrying the claim forward.
    enable and data setup/hold, and skew between the registered command path and the
    latch enable -- which needs STA against a real library and is blocked behind items 1
    and 2.
-7. **DIV is bounded plus cover only.** The earlier hierarchical-alias properties are
-   withdrawn; see 1a.
+7. **RESOLVED.** Every DIV property is now proven UNBOUNDED by property-directed
+   reachability with nothing disabled, with all 8 covers reached and 3 of 3 injected
+   defects detected (group 30, 4b). Two earlier explanations in this report for why it
+   could not be done were wrong and are withdrawn there. What remains is that a single
+   engine carries it: k-induction cannot corroborate it by construction, and `avy` does
+   not execute on this host.
 8. **The sequencer proof leaves the instruction input free.** It is an interface
    proof over all 65,536 words, not a proof of any stored program, and its
    loop-counter property is bounded because it relies on a port-built mirror.
@@ -3670,7 +3731,9 @@ flow/gen_equiv_wrapper.py   emits the two-instance wrapper for the encoding-agno
 formal/gclk_store_fv.sv     latch storage harness with no $past; SP1-SP6 plus SP2C
 formal/gclk_store.sby       latch and dff prove/cover at DEPTH 16 and 32, multiclock
 flow/store_gclk_formal.sh   drives it; dff control arm, latch-inference and 3 mutants
-formal/div_fv.sv            DIV harness, cover only, prove disabled
+formal/div_fv.sv            DIV harness; all properties proven unbounded by PDR
+formal/divprove.sby         DIV prove/cover/pdr tasks, kept out of blocks.sby
+flow/div_formal.sh          drives it; cover + 3 mutants, one-engine caveat stated
 formal/pinbank_fv.sv        pin bank harness, open-drain and hold proofs
 formal/activation_fv.sv     activation controller harness, bounded
 formal/store_local_fv.sv    local-reset store isolation harness

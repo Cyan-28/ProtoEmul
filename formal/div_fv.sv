@@ -23,7 +23,14 @@
 // register, for example by asserting a reset-derived valid signal or constraining
 // the initial state explicitly, then re-enable div_prove.
 module div_fv #(
-    parameter integer WIDTH = 3
+    parameter integer WIDTH = 3,
+    // Set to 1 to drop the two properties that read the port-derived mirror of the
+    // DUT capture registers (D10 and D11). The mirror is exact from reset, so those
+    // two are sound for a BOUNDED check, but k-induction may start in a state where
+    // the mirror and the DUT disagree, which says nothing about pe_div. Everything
+    // else here is written against ports only and is induction-safe. Same split as
+    // the sequencer harness uses for its own mirror-dependent property.
+    parameter integer INDUCTION_SAFE_ONLY = 0
 ) (
     input wire clk,
     input wire reset_n
@@ -154,12 +161,16 @@ module div_fv #(
 
             // D10: CONFIGURATION FREEZING. A periodic reload uses the period
             // captured at launch, not whatever is on the input now.
+            // MIRROR-DEPENDENT: bounded only, see INDUCTION_SAFE_ONLY above.
+            if (!INDUCTION_SAFE_ONLY)
             if ($past(event_accept) && $past(dut_periodic) && !$past(last_event)
                 && !$past(stop) && !$past(start_accept))
                 assert (remaining == $past(dut_period) && active);
 
             // D11: LAST-EVENT COMPLETION versus cancellation. An accepted event
             // that is one-shot, or flagged last, leaves the timer idle.
+            // MIRROR-DEPENDENT: bounded only, see INDUCTION_SAFE_ONLY above.
+            if (!INDUCTION_SAFE_ONLY)
             if ($past(event_accept) && (!$past(dut_periodic) || $past(last_event))
                 && !$past(start_accept))
                 assert (!active && remaining == 0);

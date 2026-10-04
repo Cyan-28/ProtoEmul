@@ -1,194 +1,183 @@
-# Protocol emulator ASIC
+# Protocol Emulator ASIC
 
-A programmable protocol engine whose intended contribution is safe, observable
-live replacement of one channel while the other keeps running.
+A programmable protocol engine (UART, SPI, I2C) for the IHP 130 nm CMOS5L
+process via Tiny Tapeout, built for the
+[Jane Street protocol emulator competition](https://blog.janestreet.com/protocol-emulator-asic-competition/).
+The target is a 6×4-tile design with two independent channels. The open-source
+submission is due 18 January 2027.
 
-## Current direction — 2 October 2026
+## The idea: swap one channel while the other keeps running
 
-- **Two independent channels, 6×4 tiles.**
-- **Four private 32-word image banks:** active/staging pair per channel.
-- Latch-based program storage to measure first; autonomous bit movement.
-- Persistent SAFE flag, including idle FIFO and input waits.
-- Preserved FIFOs with explicit flush; independent system-clock watchdogs.
-- Compositional isolation proofs and strong checks on the swapping channel.
+Programmable I/O blocks such as the RP2040's PIO can already reload one state
+machine while others run. That alone isn't new. The hard part is knowing *when*
+it is safe to swap. A stalled FIFO doesn't mean a transaction is finished: an
+I2C program can sit between START and STOP waiting for its next byte, and
+replacing it there would corrupt the bus.
 
-The programmable prototype executes UART TX/RX, mode-0 SPI and host-paced
-multi-byte I2C writes/reads and combined write-prefix / one-byte reads with
-repeated START, plus bounded I2C bus clear, in developer simulation. UART and SPI programs fit both candidate
-depths; the supplied I2C programs require 32 words. A
-[first pin-level SPI host](docs/gpt-spi-host-handoff.md) now connects loading,
-activation, reset/enable, status and queues in developer simulation. The
-[lifecycle extension](docs/gpt-spi-host-lifecycle-handoff.md) adds RX/tag/status
-reporting, atomic commit-and-enable, a transport-independent host client and
-SPI-driven I2C bus recovery. Remaining adapter/protocol integration,
-combined multi-byte I2C reads, target reset/power control, final
-ISA, target-process area/timing, complete independent proofs and physical-board
-demonstration remain open.
+This design makes the boundary explicit:
 
-The [judge-readiness checkpoint](docs/gpt-judge-readiness.md) prioritizes CMOS5L
-physical closure, a real host-client demonstration and one programmable device-side
-personality. It names the checked formal properties and their limits. A Tiny Tapeout
-6x4 wrapper now passes integration simulation and maps to 202,874 square micrometres
-in the actual CMOS5L nominal library; that number alone is not routed fit or timing.
+- **`SAFE`.** A program marks transaction boundaries with a `SAFE` instruction.
+  The flag persists while the channel waits, so an idle transmitter or receiver
+  can be swapped without dummy traffic.
+- **Guarded activation.** A new image is written into a private staging bank
+  while the old one keeps running. Hardware only promotes it while `SAFE` holds,
+  and before the next externally visible operation is accepted.
+- **Held pins.** During activation the channel holds its last pin values *and*
+  output enables. Forcing a UART TX line low would look like a start bit.
+- **Bounded failure.** An independent watchdog reports an error if the channel
+  can't reach a safe boundary in time. A sticky `ERROR` flag records it.
+- **Isolation.** Loading or swapping channel *i* must not change channel *j*'s
+  outputs, output enables or timing.
 
-The [Python client-to-RTL demonstration](docs/gpt-spi-client-rtl-handoff.md) now
-passes through real simulated SPI pins: seven image uploads, 26 decoded UART
-frames, a live baud-rate replacement, and an unchanged peer stream through swap,
-timeout and local-reset recovery. Source hashes are checked across the run.
-A physical SPI adapter and board demonstration remain open.
+`SAFE` is still a software assertion. Hardware can't tell whether a program
+placed it after a real STOP. What the hardware does enforce is that no swap
+happens unless the program has declared the boundary.
 
-See the [GPT benchmark handoff](docs/gpt-benchmark-handoff.md) for source hashes,
-interfaces, build commands, validation and Claude's next tasks.
+These are verification targets, not yet proven results. The full argument,
+comparison with PIO and verification plan are in the
+[proposal](protocol-emulator-proposal.md).
 
-The [SAFE/drain guard](docs/gpt-guard-handoff.md), added 17 September, also passes
-developer simulation: persistent SAFE, effect arbitration, a system-cycle watchdog,
-held activation and sticky ERROR. Later channel/prototype milestones integrate it;
-it remains separate from the fixed area benchmark.
+## Architecture
 
-The [channel queue handoff](docs/gpt-queues-handoff.md), added 24 September, supplies
-TX/RX FIFOs, frozen activation-time flush policy, explicit host retry outcomes and
-passing guard/queue integration tests. It also records the storage reset correction
-from Claude's review. The newer SPI host profile supplies provisional response
-framing and command-correlated flush retry responses.
+```
+          SPI host (CS_N, SCK, MOSI → MISO)
+                       │
+              command / status / queues
+                 │                 │
+        ┌────────┴───────┐ ┌───────┴────────┐
+        │   Channel 0    │ │   Channel 1    │
+        │ active │staging│ │ active │staging│   32-word image banks
+        │ sequencer      │ │ sequencer      │
+        │ DIV CNT EDGE   │ │ DIV CNT EDGE   │   timing / counting / input
+        │ SHIFT  FIFOs   │ │ SHIFT  FIFOs   │   autonomous bit movement
+        │ SAFE guard     │ │ SAFE guard     │   per-channel watchdog
+        └───────┬────────┘ └────────┬───────┘
+          4 pins (UIO 0–3)    4 pins (UIO 4–7)
+```
 
-The [DIV/CNT/EDGE handoff](docs/gpt-primitives-handoff.md) adds shared timing,
-event-counting and synchronized-input observation primitives. Developer tests
-exercise autonomous SHIFT transfers with pauses, backpressure and final-bit
-completion. The [UART TX demonstration](docs/gpt-uart-tx-handoff.md) now transmits
-FIFO-fed 8N1 frames through a registered pin and passes 1,071 decoded frames in
-developer simulation. That demo uses fixed framing control; the newer programmable
-UART TX prototype and the fixed UART RX demonstration are linked below.
+- **Two channels**, each with an active and a staging bank of 32 words, so
+  four private banks in total. Program storage is latch-based, and being
+  measured against flip-flops.
+- **Sequencer** executing uploaded programs, with generic primitives for clock
+  division, event counting, synchronized input observation and shifting.
+- **Loader** with streaming CRC and per-bank tag and validity, so a bad or
+  partial image is never activated.
+- **TX/RX FIFOs** that survive a swap, with an explicit flush and explicit
+  `RETRY_FLUSH` responses.
+- **Local reset** for either channel in any activation phase, while its peer
+  continues.
+- **SPI host interface** for loading images, activation, status and data.
+  A [Python client](tools/host/README.md) drives it.
 
-The [activation controller](docs/gpt-activation-handoff.md) now connects SAFE capture
-to real bank promotion, initialization and resident-tag checks. Developer tests
-pass with two controllers, real queues/pins and all three storage variants.
-Subsequent milestones below add loading, banked configuration and prototype execution.
-The [local-reset extension](docs/gpt-local-reset-handoff.md) now tests resetting
-either channel through every activation phase while its peer keeps serving queues
-and changing images. The fixed area benchmark is unchanged; the integrated store's
-extra reset control must be included in the complete-design area projection.
-The [runtime initialization handoff](docs/gpt-runtime-handoff.md) adds atomic
-DIV/CNT/SHIFT launch, captured transfer settings and synchronous activation-time
-clearing/rearming. Two-channel tests preserve queues and pins while the peer keeps
-transferring. The newer prototype also initializes its PC and accumulator.
-The [loader handoff](docs/gpt-loader-handoff.md) now implements transfer progress,
-streaming CRC and per-bank tag/validity, including actual local-reset invalidation.
-Its program-only development images load into real storage and activate through
-the controller. Later milestones add banked configuration and provisional SPI
-host framing; final profile acceptance remains open.
-The [assembled channel](docs/gpt-channel-handoff.md) now joins that loader to the
-real runtime, queues and pins. Two-channel tests check exact peer bit timing during
-loading, activation and reset, plus atomic FIFO-backed launches. Its event interface
-now also supports the instruction sequencer in the prototype below.
-The [banked configuration extension](docs/gpt-config-image-handoff.md) now loads
-timing/format and startup data alongside program words under the same CRC and bank
-selector. Its development profile changes actual transfer behavior at activation;
-final routing/configuration fields remain to implement.
-The [synchronized input path](docs/gpt-input-handoff.md) now feeds RX and EDGE
-from external pins, with reset/activation settling and passing two-channel tests.
-The [UART RX demonstration](docs/gpt-uart-rx-handoff.md) now validates 8N1 frames,
-delivers bytes through the RX FIFO and reacquires after an explicit idle gap.
-Tests include back-to-back traffic, errors, FIFO overflow and concurrent peer
-reception during commits/reset. Those two demos use fixed framing control;
-the newer prototype executes uploaded TX and RX programs.
-The [FPGA echo bring-up top](docs/gpt-fpga-echo-handoff.md) connects two independent
-UART RX/TX pairs. Open-source wire tests and an Arria 10 Quartus synthesis check
-pass. Candidate FPGA fits also pass under stated assumptions. Board-specific
-constraints, implementation sign-off and programming await exact board details.
-The [paced UART host checker](tools/host/README.md) is ready for the hardware
-experiment; its developer fault tests pass. JTAG connectivity is confirmed, but
-the exact ReFLEX board variant and UART wiring remain unconfirmed.
-The [development image packer](docs/gpt-host-image-handoff.md) now generates
-loader transaction plans and configuration tails, with checksums verified against
-the RTL. [Claude's new candidate FPGA fits](docs/gpt-review-fpga-fit-2026-09-25.md)
-provide internal timing evidence; physical-board constraints remain outstanding.
-The [host-to-activation integration](docs/gpt-host-activation-handoff.md) also
-passes across all three storage variants, checking loaded configuration and
-program readback while the peer continues transferring.
-The [instruction-driven UART prototype](docs/gpt-programmable-proto-handoff.md)
-now executes uploaded 12-word TX programs on both channels. Wire tests pass for
-live baud/stop-bit replacement with continued peer traffic. The instruction
-format remains provisional; full-duplex UART and additional protocol modes remain open.
-The [executable sequencer model](docs/gpt-sequencer-model-handoff.md) now matches
-the RTL over 49,152 cycles at both program depths, including stalled instructions,
-traps and initialization. Independent acceptance remains Claude's workstream.
-The [programmable RX extension](docs/gpt-programmable-rx-handoff.md) now executes
-a 12-word 8N1 receive program. All three storage variants pass byte, framing,
-FIFO-stall and live-replacement tests with continued peer TX traffic. This receive
-program requires an idle gap between frames. The newer
-[streaming RX program](docs/gpt-streaming-rx-handoff.md) accepts back-to-back 8N1
-frames, with explicit FIFO-overflow reporting and idle-gap recovery after errors.
-An [11-word SPI master program](docs/gpt-programmable-spi-handoff.md) now passes
-mode-0 full-duplex byte tests in all three storage variants, including live clock
-rate replacement while the peer UART runs. [Two- and four-byte CS bursts](docs/gpt-spi-burst-handoff.md)
-also pass host-stall, live-replacement and timeout tests using the same RTL.
-The original programs use 16 and 26 words respectively. A subsequent
-[bounded loop extension](docs/gpt-sequencer-loop-handoff.md) fits fixed bursts of
-1..255 bytes in 13 words, reopening the 16-word program-fit option. Other SPI
-modes and host-selected transaction lengths remain open. A subsequent
-[31-word I2C write-address probe](docs/gpt-i2c-probe-handoff.md) passes ACK/NACK,
-clock-stretching, STOP and update tests at depth 32. A
-[32-word host-paced I2C write program](docs/gpt-i2c-write-handoff.md) now adds
-payload bytes, host-selected STOP and automatic STOP on address/data NACK. Both
-32-word storage implementations pass. A subsequent
-[30-word direct-read program](docs/gpt-i2c-read-handoff.md) receives one byte using
-the generic SAMPLESHIFT extension and sends final NACK/STOP. The subsequent
-[32-word host-paced read program](docs/gpt-i2c-multiread-handoff.md) receives
-multiple bytes within one transaction, using existing instructions. Both 32-word
-storage variants pass lengths through 256 bytes, host/RX stalls and update/timeout
-tests while peer UART continues. A separate
-[32-word combined-transfer program](docs/gpt-i2c-combined1-handoff.md) adds a
-write prefix, repeated START and a one-byte read without changing the ISA or RTL.
-Its host must explicitly send STOP after success or target NACK. A separate
-[27-word bus-clear program](docs/gpt-i2c-bus-clear-handoff.md) now attempts nine
-clocks and STOP with the target fault preserved through controller reset.
-The host arms the existing successor-update watchdog before enabling recovery.
-Both storage variants pass successful recovery followed by real reads, and
-bounded failure while UART continues. Combined multi-byte reads and physical
-target reset/power control remain open. These results are simulation evidence.
-Claude's independent UART decoder also passes; see the
-[GPT review of Claude's evidence](docs/gpt-review-claude-2026-09-24.md) for scope and
-remaining verification-harness issues.
+The pin map and top level are in
+[src/tt_um_hsyad_protocol_emulator.v](src/tt_um_hsyad_protocol_emulator.v)
+and [info.yaml](info.yaml). Design decisions and proof obligations are in
+[docs/architecture.md](docs/architecture.md).
+
+## Status
+
+Everything below is **simulation or synthesis evidence**. Nothing has been
+routed, timed against the target process or run on a physical board yet.
+
+| Area | State |
+|---|---|
+| UART TX/RX programs | Pass, including back-to-back RX and live baud-rate swap with an unchanged peer stream |
+| SPI controller programs | Mode 0, full-duplex, fixed bursts of 1–255 bytes in 13 words |
+| I2C programs (32 words) | Write, multi-byte read, combined write + repeated-START read, bounded bus clear |
+| Live swap | Peer pin timing checked through load, activation, timeout and reset |
+| Host path | Python client → pin-level SPI → RTL: seven image uploads, 26 decoded UART frames, swap, timeout and recovery |
+| Formal | Isolation, guard, sequencer and storage properties; limits listed in [judge readiness](docs/gpt-judge-readiness.md) |
+| Area | The Tiny Tapeout 6×4 wrapper maps to 202,874 µm² in the CMOS5L library. This is cell area only, not routed fit or timing |
+
+Open work:
+
+- Place and route the full 6×4 design on CMOS5L and close timing.
+- A physical SPI adapter and board demonstration.
+- A device-side personality, such as an SPI register peripheral. Current
+  SPI and I2C programs are all controller-side.
+- Multi-byte combined I2C reads, and target reset/power control.
+- A frozen instruction set. The current encoding is provisional.
+- Complete, independent proofs.
+
+## Running the checks
+
+Requires the OSS CAD Suite (Icarus Verilog, Yosys, SymbiYosys) on Windows with
+MSYS2.
+
+```sh
+. flow/env.sh && sh flow/run_all.sh     # every check group
+```
+
+Individual simulations have their own `run-*.ps1` script in the repository
+root, for example `run-programmable-proto.ps1` or `run-spi-host.ps1`. Groups
+whose tools can't run on the host are reported as skipped, never as passed.
+
+## Repository layout
+
+| Path | Contents |
+|---|---|
+| `src/` | RTL. `src/bench/` has testbenches and fixtures; `src/demo/` and `src/fpga/` have the demo tops |
+| `programs/` | Assembly for the UART, SPI and I2C programs |
+| `model/` | Executable Python model of the sequencer, checked against the RTL |
+| `formal/` | SymbiYosys and EQY properties |
+| `flow/` | Check, synthesis, area and mutation-test scripts |
+| `tools/host/` | Host client, image packer and UART checker |
+| `docs/` | Design notes and per-milestone handoffs |
+| `reports/` | Verification status and deliverable manifests |
 
 ## Documents
 
-- [Revised proposal and conditional schedule](protocol-emulator-proposal.md)
-- [Architecture direction and proof obligations](docs/architecture.md)
+Start here:
+
+- [Proposal and schedule](protocol-emulator-proposal.md)
+- [Architecture and proof obligations](docs/architecture.md)
 - [Verification plan](docs/verification-plan.md)
-- [Source audit and review resolution](docs/source-audit.md)
-- [GPT/Claude work split and handoff](docs/work-split.md)
+- [Judge-readiness checkpoint](docs/gpt-judge-readiness.md): priorities, formal limits, CMOS5L inputs
+- [Source audit](docs/source-audit.md)
+- [Work split](docs/work-split.md)
 
-The user has authorized local implementation. Claude's flow
-work first hardens the unmodified CMOS5L template. After that passes, measure the
-four private program banks plus one SHIFT against the proposal's **six nominal
-tile-equivalent** ceiling.
+Milestone handoffs, each with hashes, interfaces and test results:
 
-Exceeding that ceiling with viable latches triggers a 16-word latch trial;
-unsupported or untimeable latches trigger **16-word DFFs** even if area passed.
-Both require measured full-block area/timing and actual program fit.
+- **Core.** [SAFE guard](docs/gpt-guard-handoff.md),
+  [queues](docs/gpt-queues-handoff.md),
+  [primitives](docs/gpt-primitives-handoff.md),
+  [activation](docs/gpt-activation-handoff.md),
+  [local reset](docs/gpt-local-reset-handoff.md),
+  [runtime init](docs/gpt-runtime-handoff.md),
+  [loader](docs/gpt-loader-handoff.md),
+  [channel](docs/gpt-channel-handoff.md),
+  [config images](docs/gpt-config-image-handoff.md),
+  [input path](docs/gpt-input-handoff.md)
+- **Programmable sequencer.** [UART TX](docs/gpt-programmable-proto-handoff.md),
+  [UART RX](docs/gpt-programmable-rx-handoff.md),
+  [streaming RX](docs/gpt-streaming-rx-handoff.md),
+  [SPI](docs/gpt-programmable-spi-handoff.md),
+  [SPI bursts](docs/gpt-spi-burst-handoff.md),
+  [bounded loops](docs/gpt-sequencer-loop-handoff.md),
+  [executable model](docs/gpt-sequencer-model-handoff.md)
+- **I2C.** [probe](docs/gpt-i2c-probe-handoff.md),
+  [write](docs/gpt-i2c-write-handoff.md),
+  [read](docs/gpt-i2c-read-handoff.md),
+  [multi-byte read](docs/gpt-i2c-multiread-handoff.md),
+  [combined transfer](docs/gpt-i2c-combined1-handoff.md),
+  [bus clear](docs/gpt-i2c-bus-clear-handoff.md)
+- **Host and integration.** [SPI host](docs/gpt-spi-host-handoff.md),
+  [host lifecycle](docs/gpt-spi-host-lifecycle-handoff.md),
+  [client-to-RTL demo](docs/gpt-spi-client-rtl-handoff.md),
+  [image packer](docs/gpt-host-image-handoff.md),
+  [host-to-activation](docs/gpt-host-activation-handoff.md)
+- **Demos and FPGA.** [UART TX demo](docs/gpt-uart-tx-handoff.md),
+  [UART RX demo](docs/gpt-uart-rx-handoff.md),
+  [FPGA echo top](docs/gpt-fpga-echo-handoff.md),
+  [FPGA fit review](docs/gpt-review-fpga-fit-2026-09-25.md),
+  [UART host checker](tools/host/README.md)
+- **Benchmark and reviews.** [storage benchmark](docs/gpt-benchmark-handoff.md),
+  [review of independent evidence](docs/gpt-review-claude-2026-09-24.md)
 
-Week 5 hardens one functional channel and projects the complete design: **C ≤ 8,
-H ≤ 4, 2C + H ≤ 20 tile equivalents**, with four reserved for integration/routing.
-Count unfinished blocks explicitly. A failed projection starts the fixed UART TX
-beacon fallback evaluation then, rather than waiting for week-11 integration.
-Repeat the check at each milestone. No baseline or fallback fit is assumed.
+## Background
 
-SPI flush conflicts return explicit `RETRY_FLUSH` responses with no queue effect.
-Week 16 produces a short, demonstration-led submission summary linking the full
-working plan and evidence. Markdown sources use UTF-8 without BOMs.
-
-The official brief requires an open-source submission by 18 January 2027 and
-currently permits 6×4 tiles. An 8×4 allocation is tentative.
-[Competition brief](https://blog.janestreet.com/protocol-emulator-asic-competition/)
-
-## Prior thesis material
-
-Resolved local paths:
-
-```text
-C:\Users\hsyad\OneDrive\Year 4 - ADIC\MSC_PROJECT\local_git\prj_gp3
-C:\Users\hsyad\OneDrive\Year 4 - ADIC\MSC_PROJECT\actualWriteup\experiemental\thesis_final.pdf
-```
-
-The source audit used Chapters 4, 6, 8 and 9 in TeX and the original controller/socket
-RTL. The final PDF was located but not rendered or checked against those sources.
+The swap lifecycle (drain accepted work, isolate the boundary, change the
+implementation, check identity, resume) comes from the author's MSc thesis on
+a reconfigurable accelerator slot. Wire protocols need these mechanisms
+re-derived, which the proposal does for drain completion, boundary isolation,
+identity and timeout.

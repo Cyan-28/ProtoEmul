@@ -476,3 +476,17 @@ The CMOS5L router is still executing its first optimization pass. GPT traced its
 `-threads None` argument to the pinned LibreLane fallback expression and set an
 explicit two-thread limit for future full-chip staging. The active run, template
 smoke config and current physical evidence were preserved unchanged.
+
+4 October physical continuation: the original one-thread router reduced violations
+to 10,573 after iteration 2, without reaching physical closure. GPT preserved its
+logs and resumed from the completed pre-routing checkpoint in a new run with two
+threads and per-iteration snapshots/reports. A config comparison establishes that
+only those three execution/diagnostic settings changed; ten checkpoint input files
+are hashed. RTL, placement and routing constraints remain unchanged. The original
+run directory is a required dependency of the continuation, not a discarded run.
+
+GPT also added a saved-report inspector with three passing negative controls for
+missing fresh timing, negative hold slack and stale aggregates. The template
+passes with named skips; the active full-chip continuation is correctly incomplete.
+See the [routing handoff](gpt-judge-readiness.md#4-october-routing-continuation).
+Claude still owns independent physical acceptance and its existing flow/reports.

@@ -1,0 +1,50 @@
+# Unbounded attempt at the DIV properties, which section 11 item 7 records as bounded
+# plus cover only. Kept in its own file so blocks.sby, whose group asserts an exact
+# DONE(PASS) count, is untouched while this is being worked out.
+[tasks]
+div_prove
+div_pdr
+div_cover
+div_avy
+
+[options]
+div_prove: mode prove
+div_prove: depth 20
+# k-induction cannot prove D1: an arbitrary induction start state may have the DUT in
+# periodic mode with a zero captured period, which the launch guard makes unreachable
+# from reset but which induction has no way to exclude, and the harness cannot read
+# those registers to constrain them. A property-directed-reachability engine derives
+# its own inductive invariant over the whole model, internals included, so it can
+# discharge what k-induction cannot. All properties are enabled for this task.
+div_pdr: mode prove
+div_pdr: depth 20
+# The covers are not optional: without them the assertions above could all be holding
+# over scenarios this harness never actually reaches.
+div_cover: mode cover
+div_cover: depth 20
+# A SECOND, INDEPENDENT unbounded engine on the same properties. abc pdr and avy are
+# different implementations of reachability, so agreement between them is a real
+# cross-check; k-induction cannot serve as one here, for the reason in flow/div_formal.sh.
+div_avy: mode prove
+div_avy: depth 20
+
+[engines]
+div_prove: smtbmc bitwuzla
+div_pdr:   abc pdr
+div_cover: smtbmc bitwuzla
+div_avy:   aiger avy
+
+[script]
+read -formal pe_div.v
+read -formal div_fv.sv
+div_prove: chparam -set INDUCTION_SAFE_ONLY 1 div_fv
+div_pdr:   chparam -set INDUCTION_SAFE_ONLY 0 div_fv
+div_cover: chparam -set INDUCTION_SAFE_ONLY 0 div_fv
+div_avy:   chparam -set INDUCTION_SAFE_ONLY 0 div_fv
+prep -top div_fv
+check -assert
+async2sync
+
+[files]
+../src/pe_div.v
+div_fv.sv
