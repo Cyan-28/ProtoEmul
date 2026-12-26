@@ -1,0 +1,57 @@
+# Layout experiments only. This branch is not a submission.
+name: explore
+on: [push]
+jobs:
+  layout:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 350
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - {name: plain-clock-spacing, set: '{"CTS_APPLY_NDR": "none"}'}
+          - {name: plain-spacing-no-late-repair, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false}'}
+          - {name: plain-spacing-denser, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 50}'}
+          - {name: plain-spacing-60ns, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "CLOCK_PERIOD": 60}'}
+    name: ${{ matrix.name }}
+    steps:
+      - uses: actions/checkout@v7
+      - name: Apply settings
+        env:
+          CHANGES: ${{ matrix.set }}
+        run: |
+          python3 - <<'EOF'
+          import json, os
+          path = "src/config.json"
+          data = json.load(open(path))
+          data.update(json.loads(os.environ["CHANGES"]))
+          json.dump(data, open(path, "w"), indent=2)
+          EOF
+      - name: Build GDS
+        uses: TinyTapeout/tt-gds-action@ttihp27a
+        with:
+          pdk: ihp-sg13cmos5l
+      - name: Report
+        if: always()
+        shell: bash
+        run: |
+          set +e +o pipefail
+          note() { text=$(tail -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'); [ -z "$text" ] || echo "::notice title=$1::$text"; }
+          cd runs/wokwi || exit 0
+          ls -d [0-9]*/ | tail -n 2 | note "Last steps"
+          cat error.log | note "Errors"
+          for log in $(ls *globalrouting/*.log *repairdesignpostgrt/*.log 2>/dev/null); do
+            sed -n '/Final congestion report/,/^Total/p' "$log" | note "$(dirname "$log")"
+          done
+          grep -hE "Completed .* violations|Number of viol|Start .*optimization" *detailedrouting/*.log 2>/dev/null | tail -n 30 | note "Detailed routing"
+          cat > /tmp/metrics.py <<'EOF'
+          import glob, json
+          states = sorted(glob.glob("[0-9]*/state_out.json"), key=lambda p: int(p.split("-")[0]))
+          data = json.load(open(states[-1]))["metrics"] if states else {}
+          keep = ("timing__setup__ws", "timing__setup_r2r__ws", "timing__hold__ws", "timing__setup_vio__count",
+                  "timing__hold_vio__count", "design__max_slew_violation__count", "design__max_cap_violation__count",
+                  "design__instance__utilization", "design__instance__area", "route__drc_errors", "global_route", "route__wirelength")
+          for k in sorted(data):
+              if k.startswith(keep) and "class" not in k: print(k, data[k])
+          EOF
+          python3 /tmp/metrics.py | note "Metrics"
