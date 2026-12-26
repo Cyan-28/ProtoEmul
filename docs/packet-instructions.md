@@ -78,7 +78,7 @@ words and the control word.
 | Program | Size | Tested in simulation |
 |---|---|---|
 | `usb_low_speed_device.asm` | 48 of 64 | Enumeration by an independent host model at -1.5%, 0 and +1.5% bit rate, with a damaged packet, a lost acknowledgement, a bus reset, an abandoned request, a live program swap and a UART on the other channel |
-| `ethernet_10base_t_tx.asm` | 35 of 64 | Frames with valid CRC-32, link pulses, and a live program swap requested during a frame |
+| `ethernet_10base_t_tx.asm` | 33 of 64 | Frames with valid CRC-32, link pulses, and a live program swap requested during a frame |
 
 SPI modes 1, 2 and 3 (`spi_master_mode1_proto.asm` and so on, 19 or 20 words each) were
 added without changing the hardware, using only the original instructions. A test loads
@@ -96,7 +96,8 @@ another `QUALIFY` could finish without waiting.
 
 - One line engine is shared, so only one channel can run a packet protocol at a time.
 - Receiving supports NRZ and NRZI. There is no Manchester receive, so no Ethernet receive.
-- A symbol needs at least two system clocks: 40 MHz for Ethernet. The USB tests use 24 MHz.
+- A sent symbol takes exactly one system clock, or two or more. A received one needs at
+  least two. All the USB and Ethernet tests use a 20 MHz clock.
 - Bytes are sent and received least significant bit first.
 - The USB example has endpoint 0 only.
 - Queues hold 16 bytes. Longer packets need the program to generate the rest, as the Ethernet example does.

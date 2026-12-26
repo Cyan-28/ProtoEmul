@@ -1,8 +1,8 @@
 {
   "//": "Tiny Tapeout ttihp27a defaults, plus the project-specific settings in this first block.",
 
-  "//": "25 MHz, just above clock_hz in info.yaml.",
-  "CLOCK_PERIOD": 40,
+  "//": "Slightly faster than clock_hz in info.yaml.",
+  "CLOCK_PERIOD": 48,
 
   "//": "The design fills about a third of 8x4. Spreading cells out eases detailed routing.",
   "PL_TARGET_DENSITY_PCT": 40,

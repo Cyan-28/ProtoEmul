@@ -18,8 +18,8 @@ import test_usb as chip  # noqa: E402
 import line_config  # noqa: E402
 from proto_asm import make_image  # noqa: E402
 
-CLOCK_PS = 25_000
-PERIOD = 100  # shortened from 10159 so that the test sees many link pulses
+CLOCK_PS = 50_000
+PERIOD = 100  # shortened from 5080 so that the test sees many link pulses
 PROGRAM = (ROOT / "programs/ethernet_10base_t_tx.asm").read_text(encoding="utf-8")
 OTHER = PROGRAM.replace("LPUT 0x01", "LPUT 0x77")
 assert OTHER != PROGRAM
@@ -83,19 +83,25 @@ async def sends_frames(dut):
     @bridge
     def software():
         client.control(0)
-        client.line_setup(line_config.ethernet_10base_t(40_000_000), owner=0)
+        client.line_setup(line_config.ethernet_10base_t(20_000_000), owner=0)
         chip.load(client, 0, PROGRAM, 1, PERIOD)
         for number, (program, source) in enumerate([(None, 1), (None, 1), (OTHER, 1), (None, 0x77)]):
             if program:
-                # Stage it, start a frame, and ask for the swap mid-frame.
                 client.upload(make_image(program, 64, 0, 0, 2, PERIOD)[0])
             message = bytes([15 - number]) + bytes((17 * number + 29 * i) & 255 for i in range(15 - number))
-            for byte in message:
+            for byte in message[:-1]:
                 client.put_byte(0, byte)
             if program:
-                while not client.queues(0)["line_busy"]:
-                    pass
+                # Just after a link pulse there is time to finish the message and ask for
+                # the swap before the frame starts. The next SAFE is then met while the
+                # frame's CRC is still going out.
+                seen = len(bursts)
+                while len(bursts) == seen:
+                    client.queues(0)
+            client.put_byte(0, message[-1])
+            if program:
                 client.commit(0, 60000)
+                assert not client.queues(0)["line_busy"], "asked for the swap too late"
                 client.wait_active(0, 0, 2)
             while client.queues(0)["tx_used"]:
                 pass

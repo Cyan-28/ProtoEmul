@@ -19,8 +19,8 @@ import line_config  # noqa: E402
 from usb_firmware import UsbFirmware  # noqa: E402
 from usb_host import UsbHost, IN, crc5, crc16  # noqa: E402
 
-CLOCK_HZ = 24_000_000
-CLOCK_PS = 41_666
+CLOCK_HZ = 20_000_000
+CLOCK_PS = 50_000
 PROGRAM = (ROOT / "programs/usb_low_speed_device.asm").read_text(encoding="utf-8")
 UART = (ROOT / "programs/uart_tx_8n1_proto.asm").read_text(encoding="utf-8")
 DEVICE = bytes.fromhex("120110010000000809120100000101020001")

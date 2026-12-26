@@ -82,7 +82,7 @@ and [info.yaml](info.yaml). Design decisions and proof obligations are in
 Evidence includes simulation, formal component checks and CMOS5L synthesis. The
 baseline without the packet hardware (commit `9560224`, 10 MHz) passes the Tiny Tapeout
 `ttihp27a` 8×4 layout build, precheck and gate-level test. The current version, with
-packet hardware and a 25 MHz target, is still being built. A board demonstration
+packet hardware and a 20 MHz clock, is still being built. A board demonstration
 remains pending.
 
 | Area | State |
@@ -92,7 +92,7 @@ remains pending.
 | SPI device programs | Fixed-byte push-pull reply and [two-register open-drain ID/status device](docs/gpt-spi-register-pair-handoff.md), each 31 words; wire tests and Python-host swaps pass; electrical constraints apply |
 | I2C programs (32 words) | Write, multi-byte read, combined write + repeated-START read, bounded bus clear |
 | Low-speed USB device | Enumerates against an independent host model in simulation, 48 of 64 words, endpoint 0 only. Not yet tried on real hardware |
-| 10BASE-T transmit | Valid frames and link pulses in simulation at 40 MHz, 35 of 64 words. Transmit only. Not yet tried on real hardware |
+| 10BASE-T transmit | Valid frames and link pulses in simulation at 20 MHz, 33 of 64 words. Transmit only. Not yet tried on real hardware |
 | Live swap | Peer pin timing checked through load, activation, timeout and reset |
 | Host path | Python client → pin-level SPI → RTL: UART regression (seven uploads, 26 frames) and [SPI-device scenario](docs/gpt-spi-device-client-handoff.md) (five uploads, seven peer frames), swap, timeout and recovery |
 | Formal | Isolation, guard, sequencer and storage properties; limits listed in [judge readiness](docs/gpt-judge-readiness.md) |

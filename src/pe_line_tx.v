@@ -11,7 +11,7 @@ module pe_line_tx #(
     input wire clk_i, input wire reset_n_i,
     input wire enable_i,              // low drops the packet and releases the wires
     // Cells per clock, as a fraction of 2^NCO_WIDTH. For Manchester a cell is
-    // half a bit. Keep the rate at or below one cell every two clocks.
+    // half a bit. All ones means one cell every clock, for up to 65536 cells a packet.
     input wire [NCO_WIDTH-1:0] step_i,
     input wire [1:0] code_i,          // 0 NRZ, 1 NRZI (0 toggles), 2 Manchester
     input wire [2:0] stuff_i,         // insert a 0 after this many 1s; 0 disables
@@ -34,6 +34,8 @@ module pe_line_tx #(
 );
     localparam [1:0] S_IDLE=0, S_DATA=1, S_CRC=2, S_EOP=3;
     localparam [1:0] MANCHESTER=2;
+    // A small head start, 1/256 of a cell, covers what the all-ones rate loses each clock.
+    localparam [NCO_WIDTH-1:0] HEAD_START = 1 << (NCO_WIDTH-8);
     reg [1:0] state_q;
     reg [NCO_WIDTH-1:0] phase_q;
     reg tick_q, second_half_q, level_q;
@@ -75,7 +77,7 @@ module pe_line_tx #(
             state_q <= S_IDLE; busy_o <= 0; underrun_o <= 0; pos_o <= 0; neg_o <= 0; oe_o <= 0;
         end else if (state_q == S_IDLE) begin
             underrun_o <= 0;
-            busy_o <= 0; oe_o <= 0; tick_q <= 0; phase_q <= 0; second_half_q <= 0;
+            busy_o <= 0; oe_o <= 0; tick_q <= 0; phase_q <= HEAD_START; second_half_q <= 0;
             if (starting) begin
                 state_q <= S_DATA; busy_o <= 1; tick_q <= 1;
                 level_q <= idle_level_i; ones_q <= 0;

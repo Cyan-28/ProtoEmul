@@ -7,8 +7,10 @@ def words(clock_hz, cell_hz, code, *, stuff=0, idle_level=0, eop_level=0, eop_ze
           tx_skip=0, rx_skip=0, poly=0, residue=0, crc_bits=0, crc_ones=True, crc_invert=True, sync=0):
     """cell_hz is the symbol rate: the bit rate, or twice that for Manchester."""
     step = round((1 << 24) * cell_hz / clock_hz)
-    if not 0 < step <= 1 << 23:
-        raise ValueError("a cell needs at least two clocks")
+    if step == 1 << 24:
+        step -= 1  # the encoder treats all ones as one cell per clock; sending only
+    elif not 0 < step <= 1 << 23:
+        raise ValueError("a cell needs exactly one clock, or at least two")
     limits = dict(code=(code, 2), stuff=(stuff, 7), idle_level=(idle_level, 1), eop_level=(eop_level, 1),
                   eop_zero=(eop_zero, 15), eop_drive=(eop_drive, 15), tx_skip=(tx_skip, 15), rx_skip=(rx_skip, 15),
                   crc_bits=(crc_bits, 32), sync=(sync, 255), poly=(poly, 2**32 - 1), residue=(residue, 2**32 - 1))

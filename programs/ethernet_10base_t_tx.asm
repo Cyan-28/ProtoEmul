@@ -1,7 +1,7 @@
 ; 10BASE-T transmitter: link pulses, and one minimum-size broadcast frame per
-; host message. Needs the extended core at 40 MHz or more with the line engine set
+; host message. Needs the extended core at exactly 20 MHz with the line engine set
 ; by line_config.ethernet_10base_t. Pins 0 and 1 are the transmit pair.
-; The period must make 63 periods last 8 to 24 ms (10159 clocks at 40 MHz).
+; The period must make 63 periods last 8 to 24 ms (5080 clocks at 20 MHz).
 ;
 ; Host message: a length byte, then up to 15 bytes, with the queue empty first.
 ; The length byte leads the 46-byte payload and zeros fill the rest.
@@ -9,8 +9,6 @@ main:   SAFE
         RXFER 63                ; used only as a timer
         WAIT
         PIN 3 1 3               ; link pulse, 100 ns
-        NOP
-        NOP
         NOP
         PIN 3 0 0
         JNOT PACKET main
