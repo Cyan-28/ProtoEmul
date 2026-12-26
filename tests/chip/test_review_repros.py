@@ -32,6 +32,7 @@ async def swap_waits_for_packet(dut):
         WAITPIN 3 1
         LPUT 165
         LEND
+        SAFE
 done:   JMP done
     """), 0)
     await bus.load(image_from("PIN 4 4 4\ndone: JMP done", 2), 0, 0, activate=False)
@@ -70,12 +71,12 @@ done:   JMP done
         f"old packet appeared on the new owner's undriven pins, OE={int(dut.uio_oe.value):02x}")
 
 
-async def capture(dut, peer, trace, start):
+async def capture(dut, peer, trace, start, stop):
     def pins():
         return tuple((int(port.value) >> (peer * 4)) & 15 for port in (dut.uio_out, dut.uio_oe))
 
     last = pins()
-    while True:
+    while not stop:
         await First(dut.uio_out.value_change, dut.uio_oe.value_change)
         await ReadOnly()
         state = pins()
@@ -116,7 +117,8 @@ again:  PIN 4 4 4
     """, period=19), peer, activate=False)
     start = get_sim_time("ps")
     trace = []
-    monitor = cocotb.start_soon(capture(dut, peer, trace, start))
+    stop = []
+    cocotb.start_soon(capture(dut, peer, trace, start, stop))
     await bus.send(Op.COMMIT_ENABLE, peer, 200)
     if active:
         await FallingEdge(dut.clk)
@@ -137,8 +139,8 @@ again:  PIN 4 4 4
     else:
         await Timer(time_limit - (get_sim_time("ps") - start), unit="ps")
     duration = get_sim_time("ps") - start
-    monitor.cancel()
-    return trace, duration
+    stop.append(True)
+    return list(trace), duration
 
 
 @cocotb.test(timeout_time=60, timeout_unit="ms")
@@ -207,5 +209,5 @@ async def usb_reset_discards_old_setup(dut):
     await usb.reset()
     assert (await bridge(client.queues)(0))["line_long_low"]
     await bridge(firmware.poll)()
-    assert firmware.new_address is None and firmware.reply is None, (
+    assert firmware.new_address is None and not firmware.reply, (
         f"before-reset SET_ADDRESS replayed after reset: pending={firmware.new_address} reply={firmware.reply}")

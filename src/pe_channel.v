@@ -62,6 +62,7 @@ module pe_channel #(
     output wire update_pending_o,
     input wire host_tx_clear_i, tx_tentative_i, tx_keep_i, tx_rewind_i,
     input wire rx_tentative_i, rx_keep_i, rx_drop_i,
+    input wire line_busy_i,           // this channel's packet is still being sent
     output wire tx_any_o, tx_packet_o, rx_empty_o, rx_lost_o
 );
     wire [4:0] requests={pin_write_i,rx_push_i,tx_pop_i,launch_i,safe_i};
@@ -119,7 +120,7 @@ module pe_channel #(
         .bank_valid_o(bank_valid_o),.loading_o(),.failed_o(),.words_accepted_o(),.crc_o()
     );
     pe_activation #(.WATCHDOG_WIDTH(WATCHDOG_WIDTH)) control (
-        .clk_i(clk_i),.reset_n_i(reset_n_i),.execution_enable_i(execution_enable_i),.quiescent_i(quiescent),
+        .clk_i(clk_i),.reset_n_i(reset_n_i),.execution_enable_i(execution_enable_i),.quiescent_i(quiescent && !line_busy_i),
         .safe_request_i(safe_i && single_action),
         .instruction_effect_i(launch_effect || (tx_pop_i && single_action && tx_ready) ||
                              (rx_push_i && single_action && rx_ready) || pin_request),

@@ -52,7 +52,9 @@ module pe_line_unit (
         init[bit_index] = cfg[7][6] && (bit_index < crc_bits);
 
     // Losing the owner or the enable stops everything and releases the wires.
-    wire live = enabled_q && owner_live_i;
+    // So does handing it to the other channel, which must not inherit a packet.
+    wire handover = config_accept_o && control && config_data_i[1] != owner_q;
+    wire live = enabled_q && owner_live_i && !handover;
     reg run_q;
     always @(posedge clk_i or negedge reset_n_i)
         if (!reset_n_i) run_q <= 0; else run_q <= live;
@@ -60,7 +62,8 @@ module pe_line_unit (
     // Transmit: one waiting byte and one waiting end marker.
     reg held_q, ending_q, ending_crc_q, spoiled_q;
     reg [7:0] held_data_q;
-    wire tx_ready, tx_busy, tx_underrun;
+    wire tx_ready, tx_busy, tx_underrun, tx_oe;
+    assign oe_o = tx_oe && run_q;
     wire tx_take = tx_ready && held_q;
     assign busy_o = held_q || ending_q || tx_busy;
     assign put_ready_o = run_q && !ending_q && (!held_q || tx_take);
@@ -92,7 +95,7 @@ module pe_line_unit (
         .crc_bits_i(ending_crc_q ? crc_bits : 6'd0), .crc_skip_i(cfg[2][11:8]),
         .valid_i(held_q), .data_i(held_data_q), .end_i(ending_q),
         .ready_o(tx_ready), .busy_o(tx_busy), .underrun_o(tx_underrun),
-        .pos_o(pos_o), .neg_o(neg_o), .oe_o(oe_o)
+        .pos_o(pos_o), .neg_o(neg_o), .oe_o(tx_oe)
     );
 
     // Receive: deaf while sending, so our own packet is never taken as input.

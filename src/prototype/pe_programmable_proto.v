@@ -121,7 +121,7 @@ module pe_programmable_proto #(
             .line_end_crc_o(line_end_crc[g]),.line_put_data_o(put_data[g]),
             .line_put_ready_i(put_ready),.line_end_ready_i(end_ready),.line_next_ready_i(next_ready),.line_get_ready_i(get_ready),
             .line_get_byte_i(get_byte),.line_get_data_i(get_data),
-            .line_get_end_i(get_end),.line_good_i(line_good),.line_underrun_i(line_underrun),.match_i(match)
+            .line_get_end_i(mine && get_end),.line_good_i(mine && line_good),.line_underrun_i(mine && line_underrun),.match_i(match)
         );
         pe_channel #(.CHANNEL_ID(g),.IMAGE_WORDS(DEPTH+4),.DIV_WIDTH(16),.WATCHDOG_WIDTH(16),.INPUT_SYNC(1),.ALLOW_RX_ONLY(1),.ALLOW_PAIRED(1),.FIFO_DEPTH(FIFO_DEPTH),.TENTATIVE(EXTENDED)) channel (
             .clk_i(clk_i),.reset_n_i(live[g]),.load_command_i(command_i && command_channel_i==g),
@@ -151,7 +151,7 @@ module pe_programmable_proto #(
             .resident_tag_o(resident_tag_o[g*16 +: 16]),.update_pending_o(update_pending_o[g]),
             .receive_only_i(receive_only),.input_levels_o(input_levels),.paired_i(paired),
             .host_tx_clear_i(host_tx_clear_i[g]),.tx_tentative_i(pop_tentative),.tx_keep_i(tx_keep),.tx_rewind_i(tx_rewind),
-            .rx_tentative_i(push_tentative),.rx_keep_i(rx_keep),.rx_drop_i(rx_drop),
+            .rx_tentative_i(push_tentative),.rx_keep_i(rx_keep),.rx_drop_i(rx_drop),.line_busy_i(mine && line_busy),
             .tx_any_o(tx_any),.tx_packet_o(tx_packet),.rx_empty_o(rx_empty),.rx_lost_o(rx_lost)
         );
     end endgenerate
