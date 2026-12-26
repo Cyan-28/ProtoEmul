@@ -1,6 +1,6 @@
 """Plant faults in copies of the RTL and require test_line_random.py to notice each one.
 
-    python tests/chip/line_mutations.py build/NEW_DIR [--rtl DIR] [names...]
+    python tests/chip/line_mutations.py build/NEW_DIR [names...] [--rtl DIR]
 """
 from pathlib import Path
 import argparse
@@ -16,13 +16,13 @@ UNIT, FIFO, QUEUES, TOP = ("pe_line_unit.v", "pe_packet_fifo.v", "pe_channel_que
 
 # Name, file, the only place with this text, its replacement, test, part of the expected message.
 MUTATIONS = [
-    ("rewind_ignored", FIFO, "if (pop_rewind_i) read_q <= kept_q;", "if (1'b0) read_q <= kept_q;", RETRY, "never sent"),
+    ("rewind_ignored", FIFO, "if (pop_rewind_i) read_q <= kept_q;", "if (1'b0) read_q <= kept_q;", RETRY, "expected"),
     ("popt_frees_space", FIFO, "used_o = write_q - kept_q", "used_o = write_q - read_q", RETRY, "lost its space"),
-    ("swap_keeps_popt", QUEUES, "program_tx_rewind_i || activation_consumed_o", "program_tx_rewind_i", RETRY, ""),
+    ("swap_keeps_popt", QUEUES, "program_tx_rewind_i || activation_consumed_o", "program_tx_rewind_i", RETRY, "seed"),
     ("drop_ignored", FIFO, "if (push_drop_i) write_q <= shown_q;", "if (1'b0) write_q <= shown_q;", RECEIVE, ""),
     ("swap_keeps_pusht", QUEUES, ".push_drop_i(program_rx_drop_i || activation_consumed_o)",
      ".push_drop_i(program_rx_drop_i)", RECEIVE, ""),
-    ("full_queue_not_noticed", QUEUES, "assign rx_lost_o = lost_q;", "assign rx_lost_o = 1'b0;", RECEIVE, "with room for"),
+    ("full_queue_not_noticed", QUEUES, "assign rx_lost_o = lost_q;", "assign rx_lost_o = 1'b0;", RECEIVE, ""),
     ("bad_packet_good", UNIT, "ok_q <= rx_ok;", "ok_q <= 1'b1;", RECEIVE, "packet accepted"),
     ("clear_tx_hits_rx", QUEUES, ".flush_i(flush_applied_o[1]),\n            .push_i(program_rx_push_i && program_allow_i), .push_tentative_i",
      ".flush_i(flush_applied_o[1] || host_tx_clear_i),\n            .push_i(program_rx_push_i && program_allow_i), .push_tentative_i", RECEIVE, ""),

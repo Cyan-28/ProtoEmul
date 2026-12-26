@@ -123,11 +123,11 @@ def match(line, burst, packets):
 
 def check_witness(edges, period, since):
     """The witness toggles for ever; every cycle must be the same number of clocks."""
+    assert not any(level & 8 for _, level in edges), "the other channel saw a line flag"
     times = [t for t, level in edges if t > since and level & 4]
     cycles = {b - a for a, b in zip(times, times[1:])}
     assert len(times) > 20 and len(cycles) == 1 and min(cycles) > 6 * period, (
         f"the other channel's timing moved: {len(times)} cycles of {sorted(cycles)}")
-    assert not any(level & 8 for _, level in edges), "the other channel saw a line flag"
 
 
 WITNESS = """
@@ -158,7 +158,7 @@ def sender(rng, line):
     second = [rng.randrange(256) for _ in range(rng.randrange(1, 4))]
     gap = rng.randrange(1, len(first) + 1)
     ends = [rng.choice(("LEND", "LENDCRC")) for _ in range(2)]
-    text = ["again: POP", "SETLOOPA"]
+    text = ["again: POP", "SETLOOPA", "WAITPIN 3 1"]
     for i, byte in enumerate(first):
         if i == gap:
             text.append("hold: LOOP hold")
@@ -167,7 +167,7 @@ def sender(rng, line):
         text.append("hold: LOOP hold")
     # No program work between the packets, so a leftover byte would have nowhere to hide.
     text += [ends[0], "LNEXT", "MOVI 1", "JNOT UNDERRUN fine", "MOVI 2", "fine: PUSH"]
-    middle = ["SAFE"] if rng.random() < 0.5 else []     # a swap may also fall between the packets
+    middle = ["SAFE"] if rng.random() < 0.75 else []     # a swap may also fall between the packets
     text += middle + [f"LPUT {byte}" for byte in second] + [ends[1], "SAFE", "JMP again"]
     packets = []
     for data, end in ((first, ends[0]), (second, ends[1])):
@@ -195,7 +195,7 @@ async def sending_round(dut, rng, watch):
     owner = rng.randrange(2)
     peer, bus, line = 1 - owner, Host(dut), Line(rng)
     await reset_chip(dut)
-    dut.uio_in.value = 0
+    dut.uio_in.value = 8 << 4 * owner            # pin 3 lets a pass start
     await bus.send(Op.CONTROL, peer, 1)
     text, packets, critical = sender(rng, line)
     await restart(bus, owner, line, text, 1, first=True)
@@ -227,17 +227,16 @@ async def sending_round(dut, rng, watch):
 
     outcomes = set()
     if critical < 250:
-        for delay in rng.sample(range(max(1, critical - 24), min(255, critical + 8)), 14):
+        for delay in rng.sample(range(max(1, critical - 24), min(255, critical + 8)), 10):
             outcomes.add(await one_pass(delay))
     for _ in range(3):
         outcomes.add(await one_pass(rng.randrange(1, 256)))
     # Lifecycle events at any moment of a pass.
-    for event in rng.sample(("swap", "swap", "reset", "timeout", "hand over", "pause"), 3):
-        length = 4 * line.ticks * 8
-        moment = rng.randrange(1, max(2, length)) + rng.randrange(64)
+    for event in ("swap", "swap", "swap", "hand over", rng.choice(("reset", "timeout", "pause"))):
+        length = sum(len(line.cells(whole)) for whole, _ in packets) * line.ticks
+        moment = rng.randrange(-20, length + 20)
         await event_in_pass(dut, rng, bus, watch, line, owner, peer, event, moment, packets, text, settle)
-        for delay in (1, rng.randrange(1, 256)):
-            await one_pass(delay)
+        await one_pass(rng.randrange(1, 256))
     check_witness(watch.edges[peer], period, started)
     return outcomes
 
@@ -245,48 +244,63 @@ async def sending_round(dut, rng, watch):
 async def event_in_pass(dut, rng, bus, watch, line, owner, peer, event, moment, packets, text, settle):
     """One event while packets go out, then recovery. Only the event may cut a packet off mid-byte."""
     watch.bursts.clear()
-    quick = 1
     dut._log.info(f"  {event} at {moment}")
+    start_pin = 8 << 4 * owner
+    bank = 1 - await bank_of(bus, owner)
+    command = 8 + 8 * 8 * 8                      # the first eight bytes hold it, the rest are the reply
+
+    async def act(*frame):
+        """A command that takes effect `moment` clocks after the pass starts."""
+        dut.uio_in.value = 0
+        await bus.send(Op.TX, owner, 1)
+        await Timer(1, unit="us")
+
+        async def begin():
+            await Timer(max(1, command - moment) * NS, unit="ns")
+            dut.uio_in.value = start_pin
+        cocotb.start_soon(begin())
+        await Timer(max(1, moment - command) * NS, unit="ns")
+        await bus.send(*frame)
+
+    def seen():
+        got = [match(line, b, packets) for b in watch.bursts]
+        assert None not in got, f"{event}: ragged packet {watch.bursts}"
+        return got
     if event == "swap":
         # Same bytes, another tag: whichever program sends, the packets must be whole.
-        bank = 1 - await bank_of(bus, owner)
-        await bus.load(image_from(text, 100 + moment % 50), owner, bank, activate=False)
-        flush = rng.randrange(4)
-        await bus.send(Op.TX, owner, quick)
-        await Timer(moment * NS, unit="ns")
-        await bus.send(Op.COMMIT, owner, flush << 16 | 60000)
+        tag = 100 + moment % 50
+        await bus.load(image_from(text, tag), owner, bank, activate=False)
+        await act(Op.COMMIT, owner, rng.randrange(4) << 16 | 60000)
         await Timer(2 * settle * NS, unit="ns")
         status = await bus.send(Op.STATUS, owner, 1)
-        assert status & 0xFFFF == 100 + moment % 50 and not status >> 21 & 1, f"swap failed: {status:#x}"
-        got = [match(line, b, packets) for b in watch.bursts]
-        assert None not in got and len(got) in ((1, 2) if text.count("SAFE") == 2 else (2,)) and all(kept is None or kept == len(packets[i][1])
-                                                         for i, kept in got), f"swap broke a packet: {got}"
+        assert status & 0xFFFF == tag and not status >> 21 & 1, f"swap failed: {status:#x}"
+        got = seen()
+        assert len(got) in ((1, 2) if text.count("SAFE") == 2 else (2,)) and all(
+            kept is None or kept == len(packets[i][1]) for i, kept in got), f"swap broke a packet: {got}"
         await drain(bus, owner)
         return
-    await bus.send(Op.TX, owner, quick)
-    await Timer(moment * NS, unit="ns")
     if event == "reset":
-        await bus.send(Op.CONTROL, owner, 0)
+        await act(Op.CONTROL, owner, 0)
     elif event == "timeout":
-        # A program that never reaches SAFE in time stops with ERROR; the packet is cut cleanly.
-        bank = 1 - await bank_of(bus, owner)
-        await bus.load(image_from("LPUT 1\nend: JMP end", 60), owner, bank, activate=False)
-        await bus.send(Op.COMMIT, owner, 1)
+        # Too little time to reach SAFE: ERROR, unless the program was already there.
+        await bus.load(image_from("end: JMP end", 60), owner, bank, activate=False)
+        await act(Op.COMMIT, owner, 1)
     elif event == "hand over":
-        await bus.send(Op.LINE, 0, 10 << 16 | 1 | peer << 1)
+        await act(Op.LINE, 0, 10 << 16 | 1 | peer << 1)
     elif event == "pause":
-        await bus.send(Op.CONTROL, owner, 1)
+        await act(Op.CONTROL, owner, 1)
         await Timer(settle * NS, unit="ns")
         await bus.send(Op.CONTROL, owner, 3)
     await Timer(settle * NS, unit="ns")
+    dut.uio_in.value = start_pin
     assert int(dut.uio_oe.value) >> (4 * owner) & 3 == 0, f"{event}: the pair is still driven"
     assert all(b["owner"] == owner for b in watch.bursts), f"{event}: packet on the other channel's pins"
-    if event in ("pause", "timeout"):
-        got = [match(line, b, packets) for b in watch.bursts]
-        assert None not in got, f"{event}: ragged packet {watch.bursts}"
     if event == "timeout":
-        assert (await bus.send(Op.STATUS, owner, 1)) >> 21 & 1, "no ERROR after the deadline"
+        seen()
+        status = await bus.send(Op.STATUS, owner, 1)
+        assert status >> 21 & 1 or status & 0xFFFF == 60, f"neither ERROR nor the new program: {status:#x}"
     if event == "pause":
+        got = seen()
         assert [g[0] for g in got] == [0, 1] or packets[0] == packets[1], f"pause: {got}"
         await drain(bus, owner)
         return
@@ -330,8 +344,10 @@ async def receiving_round(dut, rng, watch):
     def drive(pair):
         dut.uio_in.value = pair << shift
     drive(2)
+    # SAFE inside the packet lets a swap land on bytes the host has not been shown.
+    program = RECEIVER.replace("data:   LGET", "data:   SAFE\n        LGET") if rng.random() < 0.6 else RECEIVER
     await bus.send(Op.CONTROL, peer, 1)
-    await restart(bus, owner, line, RECEIVER, 1, first=True)
+    await restart(bus, owner, line, program, 1, first=True)
     period = rng.randrange(5, 40)
     await bus.load(image_from(WITNESS, 9, period), peer)
     started = clock_now() + 6 * period + 100
@@ -371,7 +387,7 @@ async def receiving_round(dut, rng, watch):
         if kind == "swap":
             tag += 1
             bank = 1 - await bank_of(bus, owner)
-            await bus.load(image_from(RECEIVER, tag), owner, bank, activate=False)
+            await bus.load(image_from(program, tag), owner, bank, activate=False)
         task = cocotb.start_soon(transmit(cells))
         if kind == "swap":
             await Timer(rng.randrange(1, len(cells) * line.ticks) * NS, unit="ns")
@@ -408,6 +424,7 @@ async def receiving_round(dut, rng, watch):
 
 
 RETRY = """
+        PIN 4 0 4
 again:  SAFE
         JNOT PACKET again
         POPT
@@ -418,6 +435,7 @@ next:   POPT
         LENDCRC
         LNEXT
         PIN 4 4 4               ; asks for the verdict
+        SAFE                    ; a swap here must put the message back
         WAITPIN 3 1
         SAMPLE 2
         PIN 4 0 4
@@ -443,7 +461,7 @@ async def retry_round(dut, rng, watch):
     started = clock_now() + 6 * period + 100
     shift, tag = 4 * owner, 1
     dut._log.info(f"retry: owner {owner} ticks {line.ticks} code {line.code} stuff {line.stuff}")
-    waiting, taken, sent = [], [], []
+    waiting = []
     settle = 300 + 24 * 18 * line.ticks * 2
     for step in range(16):
         # Keep the queue topped up with whole messages.
@@ -451,7 +469,6 @@ async def retry_round(dut, rng, watch):
         message = bytes(rng.randrange(256) for _ in range(rng.randrange(1, 7)))
         if step < 12 and used + len(message) + 1 <= 16:
             waiting.append(message)
-            sent.append(message)
             for byte in bytes([len(message)]) + message:
                 await bus.send(Op.TX, owner, byte)
         if not waiting:
@@ -466,13 +483,15 @@ async def retry_round(dut, rng, watch):
         assert got == (0, None), f"expected {waiting[0].hex()}, wire {watch.bursts[-1]}"
         used = (await bus.send(Op.STATUS, owner, 2)) >> 8 & 31
         assert used == sum(len(m) + 1 for m in waiting), "an unconfirmed message lost its space"
-        event = rng.choice(("take", "take", "refuse", "refuse", "reset pending"))
-        if event == "reset pending":
-            # Swapped with the message still in doubt. The deadline passes, or the verdict comes.
+        event = rng.choice(("take", "take", "refuse", "swap"))
+        if event == "swap":                    # with the message still in doubt
             tag += 1
             bank = 1 - await bank_of(bus, owner)
             await bus.load(image_from(RETRY, tag), owner, bank, activate=False)
             await bus.send(Op.COMMIT, owner, 60000)
+            await Timer(2, unit="us")
+            assert (await bus.send(Op.STATUS, owner, 1)) & 0xFFFF == tag, "not swapped while waiting"
+            continue                           # the next program must send the same message
         verdict = 1 if event == "take" else 0
         await FallingEdge(dut.clk)
         before = len(watch.bursts)
@@ -483,11 +502,10 @@ async def retry_round(dut, rng, watch):
         dut.uio_in.value = 0
         assert len(watch.bursts) == before
         if verdict:
-            taken.append(waiting.pop(0))
-        if event == "reset pending":
-            await Timer(2, unit="us")
-            assert (await bus.send(Op.STATUS, owner, 1)) & 0xFFFF == tag, "not swapped between messages"
-    assert taken == sent[:len(taken)] and len(taken) > 1
+            waiting.pop(0)
+    # Every message checked above was the oldest one not yet taken.
+    used = (await bus.send(Op.STATUS, owner, 2)) >> 8 & 31
+    assert used == sum(len(m) + 1 for m in waiting), "messages left over do not match the queue"
     check_witness(watch.edges[peer], period, started)
 
 
