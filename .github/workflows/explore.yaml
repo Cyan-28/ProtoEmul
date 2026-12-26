@@ -9,10 +9,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: plain-clock-spacing, set: '{"CTS_APPLY_NDR": "none"}'}
-          - {name: plain-spacing-no-late-repair, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false}'}
-          - {name: plain-spacing-denser, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 50}'}
-          - {name: plain-spacing-60ns, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "CLOCK_PERIOD": 60}'}
+          - {name: words64-density60, words: 64, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 60}'}
+          - {name: words64-density60-oct-margins, words: 64, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 60, "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10}'}
+          - {name: words64-density70-oct-margins, words: 64, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 70, "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10}'}
+          - {name: words48-density60-oct-margins, words: 48, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 60, "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10}'}
+          - {name: words48-density60, words: 48, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 60}'}
+          - {name: words64-fifo8-density60-oct-margins, words: 64, fifo: 8, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 60, "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10}'}
+          - {name: words32-density60-oct-margins, words: 32, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 60, "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10}'}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v7
@@ -20,6 +23,8 @@ jobs:
         env:
           CHANGES: ${{ matrix.set }}
         run: |
+          sed -i 's/\.DEPTH(64)/.DEPTH(${{ matrix.words }})/; s/\.FIFO_DEPTH(16)/.FIFO_DEPTH(${{ matrix.fifo }})/' src/tt_um_hsyad_protocol_emulator.v
+          grep -n 'DEPTH(' src/tt_um_hsyad_protocol_emulator.v
           python3 - <<'EOF'
           import json, os
           path = "src/config.json"
@@ -52,6 +57,6 @@ jobs:
                   "timing__hold_vio__count", "design__max_slew_violation__count", "design__max_cap_violation__count",
                   "design__instance__utilization", "design__instance__area", "route__drc_errors", "global_route", "route__wirelength")
           for k in sorted(data):
-              if k.startswith(keep) and "class" not in k: print(k, data[k])
+              if k.startswith(keep) and not any(x in k for x in ("class", "fastroute", "area__", "utilization__")): print(k, data[k])
           EOF
           python3 /tmp/metrics.py | note "Metrics"
