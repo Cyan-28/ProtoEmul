@@ -167,7 +167,8 @@ def sender(rng, line):
         text.append("hold: LOOP hold")
     # No program work between the packets, so a leftover byte would have nowhere to hide.
     text += [ends[0], "LNEXT", "MOVI 1", "JNOT UNDERRUN fine", "MOVI 2", "fine: PUSH"]
-    text += [f"LPUT {byte}" for byte in second] + [ends[1], "SAFE", "JMP again"]
+    middle = ["SAFE"] if rng.random() < 0.5 else []     # a swap may also fall between the packets
+    text += middle + [f"LPUT {byte}" for byte in second] + [ends[1], "SAFE", "JMP again"]
     packets = []
     for data, end in ((first, ends[0]), (second, ends[1])):
         data = bytes(data)
@@ -258,7 +259,7 @@ async def event_in_pass(dut, rng, bus, watch, line, owner, peer, event, moment, 
         status = await bus.send(Op.STATUS, owner, 1)
         assert status & 0xFFFF == 100 + moment % 50 and not status >> 21 & 1, f"swap failed: {status:#x}"
         got = [match(line, b, packets) for b in watch.bursts]
-        assert None not in got and len(got) == 2 and all(kept is None or kept == len(packets[i][1])
+        assert None not in got and len(got) in ((1, 2) if text.count("SAFE") == 2 else (2,)) and all(kept is None or kept == len(packets[i][1])
                                                          for i, kept in got), f"swap broke a packet: {got}"
         await drain(bus, owner)
         return
@@ -283,6 +284,8 @@ async def event_in_pass(dut, rng, bus, watch, line, owner, peer, event, moment, 
     if event in ("pause", "timeout"):
         got = [match(line, b, packets) for b in watch.bursts]
         assert None not in got, f"{event}: ragged packet {watch.bursts}"
+    if event == "timeout":
+        assert (await bus.send(Op.STATUS, owner, 1)) >> 21 & 1, "no ERROR after the deadline"
     if event == "pause":
         assert [g[0] for g in got] == [0, 1] or packets[0] == packets[1], f"pause: {got}"
         await drain(bus, owner)
