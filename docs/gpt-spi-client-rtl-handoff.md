@@ -2,6 +2,14 @@
 
 2 October 2026. GPT integration evidence; independent acceptance remains Claude's.
 
+6 October extension: the [SPI-device scenario](gpt-spi-device-client-handoff.md)
+uses this same host path to replace and recover a programmable SPI peripheral
+beside a transmitting UART peer. It passes separately with five uploads and seven
+frames. The bridge now permits external pad drive/read commands in simulation;
+the original seven-upload, 26-frame runner passes in
+`build/spi-client-pad-regression-20261006` with all 33 source inputs unchanged.
+Default pad behavior and the production host command set are unchanged.
+
 ## Result
 
 The existing `SpiClient` now drives the real prototype through its SPI pins using
@@ -97,9 +105,18 @@ source contains this correction. The final clean runner exits zero.
 
 ## Next independent checks and hardware work
 
-Claude should independently exercise the real client with bad framing, delayed
-responses, additional swap/timeout phases and peer traffic, retaining its existing tests.
-This harness lives in GPT's `src/bench` area; Claude's tests and flow are untouched.
+5 October: Claude supplied `tests/test_claude_client_faults.py`, exercising eight
+transport/response fault classes, pass-through controls, no automatic retry,
+sequence advancement, bounded polling, peer bytes and recovery. GPT compiled the
+current bridge and reran that test in `build/gpt-clientfaults-20261005`: **41 checks
+pass**, with source/evidence hashes in `gpt-review.json`. This is independent test
+stimulus using the existing GPT pin-level bridge and UART decoder, rather than an
+independently written decoder. Claude's files and saved outputs were untouched.
+
+Delayed valid responses, sequence-wrap ambiguity, additional swap/timeout phases
+and physical adapter behavior remain separate checks. The host sequence is eight
+bits; advancement alone does not prove arbitrarily late responses cannot alias
+after wrap. This harness lives in GPT's `src/bench` area.
 
 A hardware adapter still needs selection and a confirmed board pin/voltage map.
 It must return the full simultaneous MISO frame, bound its own I/O wait, preserve

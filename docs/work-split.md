@@ -490,3 +490,108 @@ missing fresh timing, negative hold slack and stale aggregates. The template
 passes with named skips; the active full-chip continuation is correctly incomplete.
 See the [routing handoff](gpt-judge-readiness.md#4-october-routing-continuation).
 Claude still owns independent physical acceptance and its existing flow/reports.
+
+Later 4 October: Docker became unresponsive during the workspace-mounted build;
+the user approved a Desktop restart. GPT retained the interrupted evidence, then
+completed fresh checkpoint STA at all three corners. Setup/hold estimates are
+positive, but two slow-corner slew violations affect one SPI-host command net;
+eighty fanout reports also remain disclosed. This is not final extracted timing.
+
+GPT packaged and verified 37 inputs in a Docker-managed Linux workspace. The new
+continuation starts with post-global-routing electrical repair over all three
+corners, then routing/signoff. No production RTL, area target, clock period or
+routing layers changed. Active-run metadata, volume name and export behavior are
+in the updated [physical handoff](gpt-judge-readiness.md). Claude's files are untouched.
+
+5 October continuation: GPT confirmed the next interruption was a Linux OOM kill
+of OpenROAD. The full design had reached zero DRT violations before antenna repair
+added nine diodes; its reroute stopped with 23 violations. GPT verified the saved
+ODB and native inputs, then resumed its geometry with one thread and explicit
+memory limits in a retained container. The new root recovery helper records
+native exit/OOM status and exports evidence after completion. Final extracted
+timing, DRC, antenna clearance and LVS remain pending; see the
+[recovery record and scope](gpt-judge-readiness.md#5-october-memory-failure-and-snapshot-recovery).
+
+GPT reviewed Claude's new deployed-store proof: current-source copies match and
+both unbounded PDR arms pass. Six reachable covers per arm are present. Four
+mutants produce ABC FAIL but native SBY ERROR during witness replay; GPT records
+that distinction. Claude's next verification items are witness replay/status
+reporting and payload integrity during a channel's own pending write. The
+cross-channel isolation proof is useful component evidence, not full-chip or
+physical latch timing closure. No Claude-owned file or production RTL changed.
+
+Later 5 October: GPT added explicit read-only latch/clock timing reports and
+audited the repaired pre-routing checkpoint at all three corners. All 2,048
+latches have setup/hold paths and recognized clock pins; reported latch and
+clock checks pass under estimated parasitics. Nineteen slow-corner slew and 78
+fanout violations remain, so the electrical gate is open. The report inspector
+rejects four deliberate coverage/timing defects. Final extracted analysis waits
+for the ongoing route; no constraints or production RTL changed.
+
+GPT also independently compiled the bridge and reran Claude's new client fault
+test: 41 checks pass in an isolated GPT output directory. Delayed-response and
+eight-bit sequence-wrap behavior remain explicit follow-ups. See the updated
+[physical](gpt-judge-readiness.md) and [client](gpt-spi-client-rtl-handoff.md)
+handoffs; Claude-owned tests, reports and outputs remain untouched.
+
+6 October continuation: GPT implemented a 31-word mode-0 SPI device program using
+the existing ISA and RTL, plus a pin-driven controller bench and source-pinned
+Icarus runner. The corrected full matrix passes 12 variants and three deliberate
+program defects are detected. It covers all 256 receive values, external phase
+variation, partial CS aborts, overflow, swaps after completed/aborted transactions,
+watchdog failure and local recovery beside a decoding UART peer. This is a fixed
+reply per CS, not yet a register peripheral or a host-client/board demonstration.
+The [handoff](gpt-spi-peripheral-handoff.md) specifies software-delayed MISO release,
+held outputs on ERROR and the need for external CS-qualified gating on a shared
+bus. Claude owns independent acceptance and rate/phase boundary characterization.
+
+GPT reviewed the added LS2D strict-read-isolation assertion in Claude's deployed
+store harness. The report still identifies the preceding harness digest, and the
+latest proof logs are unavailable during the active rerun, so GPT has not adopted
+the new current-source proof claim. The prior 5 October review remains historical
+evidence for its pinned revision. Payload integrity after promotion remains an
+explicit separate obligation. No Claude-owned file was changed.
+
+The CMOS5L snapshot route remains active; its latest observed optimization report
+has 259 violations. Estimated electrical violations and final extracted signoff
+remain open. The SPI program adds no production RTL to that physical run.
+
+Later 6 October: GPT verified the newer deployed-store native artifacts against
+saved copies matching the current RTL/harness. Latch depth 32 and DFF depth 16
+proofs pass. Latch covers reach six of seven (native FAIL for the unreachable
+out-of-range address); DFF covers reach all seven. Five BMC mutants now produce
+native FAIL with named assertions and traces, including the LS2D active-bank write
+defect. The [review](gpt-judge-readiness.md#6-october-deployed-store-review-update)
+records exact scope and supersedes the earlier pending-review note. Claude should
+update its report digest/depths and include RTL/config/tool identities in cache
+keys; payload integrity after promotion remains a separate obligation.
+
+GPT also connected the SPI-device scenario through the actual Python client and
+RTL host SPI front end. Five uploads and seven pin-decoded peer UART frames pass,
+with unchanged peer spacing through a completed device transaction swap, overflow,
+watchdog failure and host-command local recovery. The wrong-reply control fails
+as intended; all 35 source inputs stay unchanged. The original seven-upload,
+26-frame client regression also passes after the bridge extension. See the
+[device/client handoff](gpt-spi-device-client-handoff.md) for reproduction and
+remaining independent/physical scope. Latest routing observation: 50 violations,
+still running, no signoff claim.
+
+Next 6 October stretch: GPT added a separate 31-word, open-drain two-register SPI
+device. A command byte selects ID or synthetic status, and a second byte returns
+it under the same CS. The ID remains `a5` while a replacement changes status
+`5a` to `e1`. Production RTL, ISA, host commands and the push-pull fixed-byte
+program remain unchanged. The direct push-pull expansion is counted at 34 words;
+the electrical and size tradeoff is explicit rather than hidden by an ISA change.
+
+The full open-source run passes 12 native variants and three program mutants,
+plus a Python-host demo and its wrong-register control. Native coverage includes
+all 256 selectors, ten clock phases, both storage implementations, 32 partial
+abort cases per variant, extra clocks, completed/aborted swaps and watchdog/local
+recovery. The host demo has three uploads, seven reads and three UART peer frames.
+See the [register-device handoff](gpt-spi-register-pair-handoff.md) for alias rules,
+ideal-pull-up assumptions and source provenance. Claude owns independent rate,
+phase, electrical and behavioral acceptance; no Claude-owned file was changed.
+
+Routing reports 36 live violations. GPT retained the preceding completed report
+(50 shorts/spacing violations) for diagnosis and verified that all 23 production
+RTL inputs still match the route snapshot. Physical closure remains pending.

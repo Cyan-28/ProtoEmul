@@ -80,8 +80,12 @@ SBYDIR=build/claude/sby
 run_sby() {   # <sbyfile> <prefix> <logfile>
   _sby="$1"; _pfx="$2"; _log="$3"
   mkdir -p "$SBYDIR"
+# A OneDrive lock can stop a previous working directory being removed, and sby -f does
+# NOT recover from that: it aborts with "already exists, use -f to overwrite" even though
+# -f was given (1b). So the removal is best-effort and the prefix is made UNIQUE per run,
+# which means a stuck directory can never block a new one.
   rm -rf "$SBYDIR/$_pfx" "$SBYDIR/${_pfx}_"* 2>/dev/null
-  ( cd formal && sby.exe -f --prefix "../$SBYDIR/$_pfx" "$_sby" ) > "$_log" 2>&1
+  ( cd formal && sby.exe -f --prefix "../$SBYDIR/${_pfx}_$$" "$_sby" ) > "$_log" 2>&1
   _rc=$?
   # A blocked workdir is a TOOL error, not a verification result. Narrow on purpose: it
   # requires sby to have produced no verdict at all.
@@ -619,6 +623,107 @@ if [ "$FORMAL_OK" -eq 1 ]; then
   fi
 else
   skip_formal "DIV unbounded (sby)"
+fi
+
+echo "================ GROUP 31: input sync, loader and activation, unbounded ================"
+# Three harnesses that blocks.sby runs BOUNDED only are now proven UNBOUNDED by
+# reachability: the input synchroniser, the image loader and the activation controller.
+# Nothing about the harnesses or the properties was weakened -- only the engine and the
+# mode changed. The image loader is the P8 admission gate, so it is the consequential
+# one.
+#
+# The script carries its own cover counts and a nine-mutant sweep, and it decides a
+# SURVIVING mutant by equivalence-checking it against the original RTL rather than by
+# judgement: a mutant proven equivalent is excused, anything else is a real coverage gap
+# and fails. That sweep is what found the loader had no property constraining WHERE an
+# accepted word lands, which LD11 now covers.
+#
+# Only the single PASS marker is checked here.
+if [ "$FORMAL_OK" -eq 1 ]; then
+  bash flow/pdr_formal.sh > build/claude/g31.log 2>&1
+  PDR_RC=$?
+  grep -E "PROVEN UNBOUNDED|covers reached|DETECTED|EQUIVALENT|MISSED|^PASS pdr-formal|^FAIL pdr-formal|^SKIP pdr-formal|TOOL-ERROR" build/claude/g31.log
+  PDR_MARK=$(grep -c "^PASS pdr-formal" build/claude/g31.log)
+  PDR_SKIP=$(grep -c "^SKIP pdr-formal" build/claude/g31.log)
+  if [ "$PDR_SKIP" -eq 1 ]; then
+    skip_formal "input sync, loader and activation unbounded (sby blocked)"
+  elif [ "$PDR_RC" -ne 0 ] || [ "$PDR_MARK" -ne 1 ]; then
+    fail "input sync, loader and activation unbounded (rc=$PDR_RC, PASS markers=$PDR_MARK)"
+  fi
+else
+  skip_formal "input sync, loader and activation unbounded (sby)"
+fi
+
+echo "================ GROUP 32: deployed store, unbounded with local resets ================"
+# Closes the obligation GPT raised against section 6b: that proof targets
+# pe_program_store, the fixed area benchmark, while the chip builds
+# pe_program_store_local with independent per-channel resets, per-channel one-hot pending
+# and a read path zeroed by the reading channel's own reset.
+#
+# The headline property is cross-channel isolation in CONTINUOUS time with both channel
+# resets free, which is the only form that can see a latch writing part-way through a
+# high phase. The script carries the flip-flop control arm, a latch-inference guard,
+# pinned cover counts and four mutants, and equivalence-checks any survivor.
+if [ "$FORMAL_OK" -eq 1 ]; then
+  bash flow/local_store_formal.sh > build/claude/g32.log 2>&1
+  LS_RC=$?
+  grep -E "PROVEN UNBOUNDED|covers reached|DETECTED|EQUIVALENT|MISSED|^PASS local-store|^FAIL local-store|^SKIP local-store|TOOL-ERROR" build/claude/g32.log
+  LS_MARK=$(grep -c "^PASS local-store" build/claude/g32.log)
+  LS_SKIP=$(grep -c "^SKIP local-store" build/claude/g32.log)
+  if [ "$LS_SKIP" -eq 1 ]; then
+    skip_formal "deployed store unbounded (sby blocked)"
+  elif [ "$LS_RC" -ne 0 ] || [ "$LS_MARK" -ne 1 ]; then
+    fail "deployed store unbounded (rc=$LS_RC, PASS markers=$LS_MARK)"
+  fi
+else
+  skip_formal "deployed store unbounded (sby)"
+fi
+
+echo "================ GROUP 33: client fault injection, real client on RTL ================"
+# Answers the explicit ask in docs/gpt-spi-client-rtl-handoff.md. The REAL SpiClient,
+# the real request/response codec and the real pin-level Icarus bridge all run
+# unmodified; faults are injected at the one seam the client exposes, its
+# caller-supplied 17-byte transport.
+#
+# The property that matters on hardware is CF2: the transport is invoked EXACTLY ONCE per
+# command, so an operation whose outcome cannot be established is never silently
+# retried. A blind retry of a command that may already have been applied is how you get
+# two swaps instead of one.
+#
+# Eight fault classes, each paired with a pass-through control that MUST succeed, plus
+# controls proving the UART wire comparison can disagree. Only the single PASS marker is
+# checked here.
+bash flow/client_fault_test.sh > build/claude/g33.log 2>&1
+CFT_RC=$?
+grep -E "^  (pass|FAIL)|^PASS claude-client-faults|^FAIL client-faults|TOOL-ERROR" build/claude/g33.log | tail -20
+CFT_MARK=$(grep -c "^PASS claude-client-faults:" build/claude/g33.log)
+CFT_BAD=$(grep -c "^  FAIL " build/claude/g33.log)
+if [ "$CFT_RC" -ne 0 ] || [ "$CFT_MARK" -ne 1 ] || [ "$CFT_BAD" -ne 0 ]; then
+  fail "client fault injection (rc=$CFT_RC, PASS markers=$CFT_MARK, failed checks=$CFT_BAD)"
+fi
+
+echo "================ GROUP 34: EDGE suppression and rearm, unbounded ================"
+# Closes what section 11 item 9 recorded as not run: pe_edge had no formal harness at
+# all. The property that matters is the rearm discard -- the reporting gate and the
+# history update have different conditions, so a transition straddling a rearm must not
+# be reported once the consumer has been told to forget it.
+#
+# The script carries its own cover counts, three of which exist to put a real transition
+# in front of each suppression property, and a five-mutant BMC sweep in which each
+# defect declares the property it must break.
+if [ "$FORMAL_OK" -eq 1 ]; then
+  bash flow/edge_formal.sh > build/claude/g34.log 2>&1
+  EDG_RC=$?
+  grep -E "PROVEN UNBOUNDED|covers reached|DETECTED|MISSED|UNEXPECTED|^PASS edge-formal|^FAIL edge-formal|^SKIP edge-formal|TOOL-ERROR" build/claude/g34.log
+  EDG_MARK=$(grep -c "^PASS edge-formal" build/claude/g34.log)
+  EDG_SKIP=$(grep -c "^SKIP edge-formal" build/claude/g34.log)
+  if [ "$EDG_SKIP" -eq 1 ]; then
+    skip_formal "EDGE suppression and rearm (sby blocked)"
+  elif [ "$EDG_RC" -ne 0 ] || [ "$EDG_MARK" -ne 1 ]; then
+    fail "EDGE suppression and rearm (rc=$EDG_RC, PASS markers=$EDG_MARK)"
+  fi
+else
+  skip_formal "EDGE suppression and rearm (sby)"
 fi
 
 if [ "$STATUS" -ne 0 ]; then

@@ -73,8 +73,12 @@ echo
 # Solver working directories go under build/, never beside the sources: nothing in
 # formal/ should share a prefix with an sby working directory (4g).
 run_task() {   # <task> -> writes $OUT/<task>.log
-  rm -rf "build/claude/sby/divprove_$1" 2>/dev/null
-  ( cd formal && sby.exe -f --prefix ../build/claude/sby/divprove divprove.sby "$1" ) \
+# A OneDrive lock can stop a previous working directory being removed, and sby -f does
+# NOT recover from that: it aborts with "already exists, use -f to overwrite" even though
+# -f was given (1b). So the removal is best-effort and the prefix is made UNIQUE per run,
+# which means a stuck directory can never block a new one.
+  rm -rf "build/claude/sby/divprove_$1" "build/claude/sby/divprove_$1_"* 2>/dev/null
+  ( cd formal && sby.exe -f --prefix "../build/claude/sby/divprove_$1_$$" divprove.sby "$1" ) \
       > "$OUT/$1.log" 2>&1
   return $?
 }
@@ -125,9 +129,9 @@ if [ "$FAILED" -ne 0 ]; then
   exit 1
 fi
 
-echo "mutation control: each defect must make the PDR proof fail"
-run_mutant() {   # <name> <from> <to> <breaks>
-  NAME="$1"; FROM="$2"; TO="$3"; BREAKS="$4"
+echo "mutation control by BMC: each defect must fail its NAMED property"
+run_mutant() {   # <name> <from> <to> <breaks> <expected assert source fragment>
+  NAME="$1"; FROM="$2"; TO="$3"; BREAKS="$4"; EXPECT="$5"
   D="$MUT/$NAME"
   rm -rf "$D"; mkdir -p "$D"
   cp src/pe_div.v formal/div_fv.sv "$D/" || return 1
@@ -146,11 +150,11 @@ PY
   fi
   cat > "$D/m.sby" <<'EOF'
 [options]
-mode prove
+mode bmc
 depth 20
 
 [engines]
-abc pdr
+smtbmc bitwuzla
 
 [script]
 read -formal pe_div.v
@@ -165,10 +169,31 @@ pe_div.v
 div_fv.sv
 EOF
   ( cd "$D" && sby.exe -f m.sby ) > "$OUT/mut_$NAME.log" 2>&1
-  # abc pdr reports a refutation as "returned FAIL"; sby then exits with ERROR rather
-  # than FAIL, so the engine line is what is matched, not the DONE verdict.
-  if grep -q "returned FAIL" "$OUT/mut_$NAME.log"; then
-    printf "  %-24s DETECTED (breaks %s)\n" "$NAME" "$BREAKS"
+  # BMC, not PDR, for the refutation arm. GPT's 5 October review pointed out that
+  # matching abc pdr's "returned FAIL" text established only that the engine refuted
+  # something: sby then exits ERROR 16 because witness replay fails with
+  #   yosys-witness aiw2yw ... signal mismatch for dut.execution_enable_i[0]
+  # so there is no replayable counterexample and no statement of WHICH property broke.
+  # Detecting a mutant needs a counterexample, not unbounded reachability, and BMC gives
+  # one: a native FAIL naming the failing assertion. Each mutant declares the property it
+  # should break and that name is checked against the harness source, so the check cannot
+  # rot when the harness is edited.
+  if grep -q "DONE (FAIL" "$OUT/mut_$NAME.log"; then
+    LINES=$(grep "failed assertion" "$OUT/mut_$NAME.log" \
+            | grep -oE "div_fv\.sv:[0-9]+" | cut -d: -f2 | sort -un)
+    HIT=""
+    for L in $LINES; do
+      if sed -n "${L}p" formal/div_fv.sv | grep -qF "$EXPECT"; then HIT="$L"; break; fi
+    done
+    if [ -n "$HIT" ]; then
+      printf "  %-24s DETECTED at div_fv.sv:%s, the expected property (%s)\n" \
+             "$NAME" "$HIT" "$BREAKS"
+    else
+      printf "  %-24s DETECTED but by an UNEXPECTED property (lines %s); expected source\n" \
+             "$NAME" "$(echo $LINES | tr '\n' ' ')"
+      printf "                           containing: %s\n" "$EXPECT"
+      FAILED=1
+    fi
   else
     V=$(grep -oE "DONE \([A-Z]+" "$OUT/mut_$NAME.log" | tail -1 | sed 's/DONE (//')
     printf "  %-24s MISSED: verdict %s -- the proof does not depend on this logic\n" \
@@ -180,17 +205,20 @@ EOF
 run_mutant zero_delay_launch \
   "(first_delay_i != 0) && (!periodic_i || period_i != 0)" \
   "(!periodic_i || period_i != 0)" \
-  "D1 and D5: a zero first delay would be accepted and leave an active timer at zero"
+  "D5: a zero first delay would be accepted at the launch handshake" \
+  "assert (first_delay != 0)"
 
 run_mutant reload_ignores_last \
   "if (periodic_q && !last_event_i) remaining_q <= period_q;" \
   "if (periodic_q) remaining_q <= period_q;" \
-  "D11: a last-flagged event would reload instead of completing"
+  "D11: a last-flagged event would reload instead of completing" \
+  "assert (!active && remaining == 0)"
 
 run_mutant decrement_off_by_one \
   "if (remaining_q > 1)" \
   "if (remaining_q > 0)" \
-  "D1 and D8: the counter would wrap past zero while still active"
+  "D1 and D8: the counter would wrap past zero while still active" \
+  "assert (remaining != 0)"
 
 echo
 if [ "$FAILED" -eq 0 ]; then

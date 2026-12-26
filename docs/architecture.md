@@ -98,6 +98,21 @@ program fit for the supplied four-byte use case without selecting a physical
 branch. Other SPI modes and host-selected transaction lengths remain open;
 I2C experiments follow below.
 
+6 October: the [SPI peripheral experiment](gpt-spi-peripheral-handoff.md) fits a
+single-byte mode-0 device response in 31 words using the existing ISA and RTL.
+It receives external MOSI, replies with an image constant, and reaches SAFE after
+CS release or abort. Software-delayed MISO release and held outputs on ERROR
+require external CS-qualified output gating on a shared bus. This is a limited
+device personality, not yet an addressed register peripheral; timing, test scope
+and remaining acceptance are recorded in the handoff.
+
+The subsequent [two-register device](gpt-spi-register-pair-handoff.md) also fits
+31 words without RTL changes. It decodes command bit 0 and returns either an ID
+or synthetic status in the next byte under the same CS. It uses open-drain MISO
+and needs a pull-up; the direct push-pull expansion counts 34 words and does not
+fit. It makes no FIFO accesses, and registers are read-only constants changed
+by replacing the program image. Remaining command bits intentionally alias.
+
 The [I2C probe extension](gpt-i2c-probe-handoff.md) adds generic ODBIT pin writes
 from an accumulator bit, with no new state or channel ports. A 31-word program
 performs a single-controller write-address probe using the existing qualifier,

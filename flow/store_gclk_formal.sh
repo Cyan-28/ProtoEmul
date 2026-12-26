@@ -75,7 +75,12 @@ echo
 # ---- 1 and 2: the four baseline tasks, with the latch-inference guard ----
 for T in dff_prove dff_cover latch_prove latch_cover dff_prove32 dff_cover32 latch_prove32 latch_cover32; do
   rm -rf "formal/gclk_store_$T" 2>/dev/null
-  ( cd formal && sby -f gclk_store.sby "$T" ) > "$OUT/$T.log" 2>&1
+# A OneDrive lock can stop a previous working directory being removed, and sby -f does
+# NOT recover from that: it aborts with "already exists, use -f to overwrite" even though
+# -f was given (1b). So the removal is best-effort and the prefix is made UNIQUE per run,
+# which means a stuck directory can never block a new one.
+  rm -rf "build/claude/sby/gclkstore_${T}_"* 2>/dev/null
+  ( cd formal && sby -f --prefix "../build/claude/sby/gclkstore_${T}_$$" gclk_store.sby "$T" ) > "$OUT/$T.log" 2>&1
   RC=$?
   VERDICT=$(grep -oE "DONE \((PASS|FAIL|UNKNOWN|ERROR)" "$OUT/$T.log" | tail -1 | sed 's/DONE (//')
   NLATCH=$(grep -c "Latch inferred" "$OUT/$T.log")

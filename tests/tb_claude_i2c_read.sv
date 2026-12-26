@@ -37,6 +37,10 @@ module tb_claude_i2c_read;
     parameter integer DEPTH = 32;
     parameter integer USE_LATCHES = 0;
     parameter integer HALF = 8;
+    // The 112-address sweep is on by default, because closing the breadth gap is the
+    // point of it. It is a parameter so a slow host can drop it without editing the
+    // stimulus, and the report says plainly when it was last run with it on.
+    parameter integer ADDR_SWEEP = 1;
     localparam integer WORDS  = DEPTH + 4;
     localparam integer IW     = $clog2(WORDS + 1);
     localparam integer RECORD = WORDS + 4;
@@ -289,6 +293,9 @@ module tb_claude_i2c_read;
     endtask
 
     integer i, g2, expect_stops = 0, total_data = 0;
+    // Derived accounting for the breadth sweeps; see run_read.
+    integer completed_reads = 0, nack_reads = 0, requested_data = 0;
+    integer a, L;
     reg [7:0] resp, request;
 
     // One read transaction of LEN data bytes. ACK_ADDR chooses whether this file
@@ -296,6 +303,17 @@ module tb_claude_i2c_read;
     task run_read(input [6:0] addr7, input integer len, input ack_addr);
         integer d;
         begin
+            // Accounting is accumulated here rather than hardcoded at the end, so a
+            // breadth sweep cannot silently invalidate the totals. requested_data counts
+            // per TRANSACTION and total_data counts per BYTE actually driven, so
+            // comparing them checks that every requested byte went out; it is not a
+            // tautology, because the byte loop could end early.
+            if (ack_addr) begin
+                completed_reads = completed_reads + 1;
+                requested_data  = requested_data + len;
+            end else begin
+                nack_reads = nack_reads + 1;
+            end
             $display("  trace: read addr=%02x len=%0d ack_addr=%0b at t=%0t",
                      addr7, len, ack_addr, $time);
             request  = {addr7, 1'b1};            // (address << 1) | 1
@@ -385,19 +403,64 @@ module tb_claude_i2c_read;
         g2 = 0; while (stops < expect_stops && g2 < 60000) begin @(posedge clk); g2 = g2 + 1; end
         check(stops >= expect_stops, "R9: an address NACK stops without consuming a data token");
 
+        // ---- LENGTH BREADTH -------------------------------------------------
+        // Section 11 item 12 recorded my read coverage as lengths 1, 2 and 4 only,
+        // against the lead's own sweep to 256. Lengths 3 and 5 straddle the four-deep
+        // receive queue, which is where host pacing starts to matter: at 4 the queue is
+        // exactly full, so 5 is the first length that cannot be served without the host
+        // draining mid-transaction. 8 and 16 push well past it.
+        for (i = 0; i < 4; i = i + 1) begin
+            case (i)
+                0: L = 3;
+                1: L = 5;
+                2: L = 8;
+                default: L = 16;
+            endcase
+            run_read(7'h30 + i[6:0], L, 1'b1);
+            g2 = 0; while (stops < expect_stops && g2 < 120000) begin @(posedge clk); g2 = g2 + 1; end
+            check(stops >= expect_stops, "a STOP followed the length sweep transaction");
+        end
+
+        // ---- ADDRESS BREADTH ------------------------------------------------
+        // Every ordinary 7-bit address, 0x08 to 0x77. The 16 reserved addresses, 0x00 to
+        // 0x07 and 0x78 to 0x7f, are excluded because they are not ours to drive: that
+        // is what makes the count 112 rather than 128.
+        if (ADDR_SWEEP) begin
+            for (a = 8; a <= 119; a = a + 1) begin
+                run_read(a[6:0], 1, 1'b1);
+                g2 = 0; while (stops < expect_stops && g2 < 120000) begin @(posedge clk); g2 = g2 + 1; end
+                if (stops < expect_stops)
+                    $display("  diag: no STOP after address %02x", a);
+            end
+            check(stops >= expect_stops,
+                  "R10: every one of the 112 ordinary addresses completed with a STOP");
+            check(completed_reads == 112 + 7,
+                  "R10: 112 sweep reads plus 7 earlier completed reads were issued");
+        end
+
         // ---- results ---------------------------------------------------------
         check(fault == 2'b00, "no sequencer trapped");
         check(err[0] == 1'b0, "the I2C channel never entered ERROR");
-        check(starts >= 4, "a START was seen for every transaction");
-        check(stops  >= 4, "a STOP was seen for every transaction");
-        check(addr_bytes >= 4, "an address byte was decoded for every transaction");
+        check(starts >= completed_reads + nack_reads,
+              "a START was seen for every transaction");
+        check(stops  >= completed_reads + nack_reads,
+              "a STOP was seen for every transaction");
+        check(addr_bytes >= completed_reads + nack_reads,
+              "an address byte was decoded for every transaction");
         check(premature_stops == 0, "R6: no STOP arrived before a final data byte");
 
-        // Intermediate ACK and final NACK accounting, stated as arithmetic:
-        // seven data bytes across three transactions of 1, 2 and 4, of which three
-        // are final (one per transaction) and four are intermediate.
-        check(total_data == 7, "seven data bytes were requested in total");
-        check(nacks_seen == 3, "R4: exactly one final NACK per completed read");
+        // Intermediate ACK and final NACK accounting, stated as arithmetic and DERIVED
+        // rather than hardcoded, so the breadth sweeps above cannot silently invalidate
+        // it. requested_data is summed per transaction and total_data is counted per
+        // byte actually driven on the wire, so their equality is a real check that no
+        // transaction ended early; and there is exactly one final NACK per completed
+        // read, whatever its length, because only the last byte of a read is NACKed.
+        check(total_data == requested_data,
+              "every requested data byte was actually driven on the wire");
+        check(nacks_seen == completed_reads,
+              "R4: exactly one final NACK per completed read");
+        $display("  breadth: %0d completed reads, %0d address NACKs, %0d data bytes",
+                 completed_reads, nack_reads, total_data);
         check(acks_seen  == 4, "R4: every intermediate data byte was ACKed");
 
         $display({"  evidence: %0d starts, %0d stops, %0d address bytes, %0d data bytes, ",

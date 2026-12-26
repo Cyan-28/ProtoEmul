@@ -1,5 +1,21 @@
 # Paced UART echo check
 
+## Programmable SPI device in simulation
+
+The [device/client scenario](../../docs/gpt-spi-device-client-handoff.md) uses the
+Python SPI host client to upload, swap and recover a programmable SPI peripheral,
+while a separate simulated controller supplies device traffic and a UART peer runs.
+
+```powershell
+python tools/host/run_spi_device_rtl.py --out build/spi-device-client-fresh
+```
+
+This needs the local Icarus installation and a fresh output directory. It is a
+simulation, not a physical adapter implementation. The SPI device has a fixed
+single-byte reply and requires external CS-qualified MISO gating on a shared bus.
+
+## UART echo hardware check
+
 For offline image creation, see the [development image packer](../../docs/gpt-host-image-handoff.md).
 It targets the existing loader profile and does not communicate over UART.
 

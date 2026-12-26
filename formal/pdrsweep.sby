@@ -1,0 +1,42 @@
+# Probe: can property-directed reachability discharge the harnesses that blocks.sby runs
+# BOUNDED only? Same harnesses, same sources, nothing weakened -- only the engine and the
+# mode change. A pass here turns a bounded result into an unbounded one; a fail is
+# informative in its own right and is not a finding against the design until a
+# counterexample has been read.
+[tasks]
+sync_pdr
+ldr_pdr
+act_pdr
+
+[options]
+mode prove
+sync_pdr: depth 14
+ldr_pdr:  depth 14
+act_pdr:  depth 16
+
+[engines]
+abc pdr
+
+[script]
+sync_pdr: read -formal pe_input_sync.v
+sync_pdr: read -formal inputsync_fv.sv
+sync_pdr: prep -top inputsync_fv
+sync_pdr: check -assert
+ldr_pdr: read -formal pe_image_loader.v
+ldr_pdr: read -formal loader_fv.sv
+ldr_pdr: prep -top loader_fv
+ldr_pdr: check -assert
+act_pdr: read -formal pe_safe_drain.v
+act_pdr: read -formal pe_activation.v
+act_pdr: read -formal activation_fv.sv
+act_pdr: prep -top activation_fv
+act_pdr: check -assert
+
+[files]
+../src/pe_input_sync.v
+inputsync_fv.sv
+../src/pe_image_loader.v
+loader_fv.sv
+../src/pe_safe_drain.v
+../src/pe_activation.v
+activation_fv.sv

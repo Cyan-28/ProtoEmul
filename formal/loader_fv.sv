@@ -84,6 +84,16 @@ module loader_fv #(
             // so an overlong transfer cannot be admitted.
             assert (words_accepted <= IMAGE_WORDS[INDEX_WIDTH-1:0]);
 
+            // LD11: AN ACCEPTED WORD WRITE TARGETS EXACTLY THE NEXT INDEX, so words
+            // cannot be stored out of order or to a repeated address. Added after a
+            // mutation sweep: dropping "word_index_i == count_q" from the loader's
+            // word_ok guard left every property here still passing, which means no
+            // property constrained WHERE an accepted word lands. That matters for P8,
+            // because the CRC is computed over the data stream and is independent of
+            // the index, so a correct CRC could accompany words written to the wrong
+            // addresses.
+            if (write_valid) assert (write_index == words_accepted);
+
             // LD3: command outcomes are mutually exclusive, so the host can never
             // read a rejection as an acceptance.
             assert (!(command_accept && command_reject));

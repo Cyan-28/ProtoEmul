@@ -6,7 +6,10 @@ module tb_spi_client_bridge;
     reg clk=0, reset_n=0, cs=1, sck=0, mosi=0;
     wire miso, miso_oe;
     wire [7:0] data, oe;
-    wire [7:0] pads=data | ~oe;
+    reg [7:0] external_data=0, external_mask=0;
+    wire [7:0] pads=(data & oe) | (external_data & external_mask & ~oe) | (~oe & ~external_mask);
+    always @(posedge clk) if(reset_n && ((oe & external_mask)!=0))
+        $fatal(1,"external controller and device both drive a pad");
     integer uart_period[0:1];
     always #5 clk=~clk;
     pe_spi_programmable_proto #(.DEPTH(DEPTH),.USE_LATCHES(USE_LATCHES)) dut (
@@ -45,6 +48,12 @@ module tb_spi_client_bridge;
             status=$fscanf(32'h80000000,"%s",command);
             if(status!=1) $finish;
             case(command)
+                "D": begin
+                    status=$fscanf(32'h80000000,"%h %h",external_data,external_mask);
+                    if(status!=2) $fatal(1,"bad external pad drive");
+                    #1; $display("DRIVE"); $fflush();
+                end
+                "P": begin $display("PINS %02x %02x %02x",pads,data,oe); $fflush(); end
                 "X": begin
                     status=$fscanf(32'h80000000,"%h",sent);
                     if(status!=1) $fatal(1,"bad exchange input");

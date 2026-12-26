@@ -11,6 +11,73 @@ The [verification toolchain](verification-toolchain.md) records the open-source-
 tool selection, the no-concurrent-SVA authoring constraint and the latch/formal
 interaction.
 
+## Current status, 5 October 2026
+
+**This section exists because `work-split.md` directs the lead to "read Claude's handoff
+for current progress", and everything below it is the original 16/24 September planning
+allocation. That planning content is unchanged and still accurate as an allocation; it
+is not a status report and was never meant to be read as one.**
+
+The live record is
+[reports/claude-verification-status.md](../reports/claude-verification-status.md). That
+file, not this one, carries every result, every digest and every stated limitation. This
+section is deliberately a pointer plus a summary: duplicating the report here would just
+create a second thing to go stale, which is the problem this section is fixing.
+
+### Where the verification suite stands
+
+`flow/run_all.sh`, 34 groups. Every group has a current PASS except one deliberate red,
+below.
+
+| Area | State |
+|---|---|
+| Unbounded formal | guard, pin bank, queues (depths 1-3), sequencer (16 and 32 words), DFF store, local-reset store, image store, **DIV**, **input sync**, **image loader (P8 gate)**, **activation controller**, **latch storage at both depths**, **the deployed local-reset store** |
+| RTL versus netlist equivalence | 19 modules attempted, 18 established, 15 unbounded; includes the sequencer and both program stores. Generic netlist only |
+| Independent protocol decode | UART TX/RX, SPI mode 0, I2C probe/write/read/combined, all with negative controls |
+| Independent host-side | client fault injection: 8 transport fault classes against the real unmodified client on RTL |
+| Area | SG13G2 **proxy** only on my side. The lead's CMOS5L mapping result is independently arithmetic-checked, not re-run |
+
+### What I need from the lead
+
+1. **`formal/channel_fv.sv` is missing and I destroyed it**, with a cleanup glob on
+   2 October; no copy survived on disk. It is the harness behind the assembled-channel
+   launch-atomicity result. Section 4g records the incident and section 4j is marked
+   unreproducible until the file returns. Group 15 reports a missing input rather than a
+   verdict, and group 1b is red, by design, while it is absent. Recovery is from OneDrive
+   version history and is the one item I cannot do myself.
+2. **A design input, not a request.** The host correlation window is now measured, not
+   argued: a captured SPI response replayed as the answer to the **next** command is
+   rejected, and the **same** frame replayed 256 commands later is **accepted**. The
+   window is therefore exactly 256 commands, because marker, opcode and an eight-bit
+   sequence are all that correlate a response. This is not a client defect -- no
+   eight-bit correlator can do better -- but it means "never retry" does not by itself
+   bound the damage from a slow device.
+
+   The consequence is for the adapter, and it sharpens a requirement already in the SPI
+   client handoff: "bound its own I/O wait" has to mean bounded to something shorter than
+   256 host commands, or the correlation has to be widened. Worth settling before
+   hardware exists. Evidence is CF7 in 4x.4a of the report.
+
+3. Nothing else. No change to RTL is requested; the two property gaps found by mutation
+   sweeps this week (loader write index, activation success-while-held) were closed by
+   adding properties to my harnesses, not by asking for RTL edits, and one of them turned
+   out to be a provably equivalent mutant.
+
+### What I am not claiming
+
+- No physical closure of any kind. Routed area, routed timing, DRC, LVS and latch
+  physical timing are all open, and the lead's own CMOS5L account has detailed routing
+  still unclean.
+- No whole-chip or whole-channel P-property is complete. Section 10 of the report tracks
+  each of P1 to P10 individually.
+- The unbounded results added this week rest on a **single** reachability engine.
+  k-induction cannot corroborate them for stated structural reasons and `avy` does not
+  execute on this host.
+- No single uninterrupted run of all 34 groups has completed here: the suite is about
+  fifty minutes and the agent harness running it caps a job at thirty. The groups were
+  validated in pieces, which is recorded in section 1b of the report along with why that
+  is not equivalent to one end-to-end run.
+
 ## Ownership and collaboration
 
 | Owner | Responsibilities and files |

@@ -276,9 +276,20 @@ Two changes:
 **Part of this was mine.** I created the lock by running `sby` concurrently with the
 suite, which is also how group 9 first failed. Worse, stopping those background jobs
 killed the shells but left **orphaned `yosys.exe` processes** running -- one for about
-four hours -- which stole CPU from an unrelated group and made it look merely slow. Both
-are reasons to run one tool at a time on this host and to check for orphans after
-cancelling anything.
+four hours -- which stole CPU from an unrelated group and made it look merely slow.
+
+It is worse than stray leftovers, and the second occurrence showed why. Cancelling a
+background task does not kill its process tree: a RUNNER SHELL can survive and keep
+**launching new** solver jobs long after the task that started it is gone. A mutation
+sweep cancelled at the thirty-minute limit was still spawning fresh `sby` runs twenty
+minutes later, each one competing with the job I had started to replace it, which
+presented as that new job being mysteriously slow. The lock above was then created by a
+process nothing in the session still referenced.
+
+So: one tool at a time on this host; after cancelling anything, check for orphans by
+name and kill the shell as well as its children; and treat "this is running slower than
+the same thing did an hour ago" as a symptom of exactly this rather than as a property of
+the problem being solved.
 
 So the count now stands at **three** suite failures caused by the environment, all three
 of which first presented as verification failures. The common factor is unchanged: a
@@ -286,10 +297,10 @@ toolchain and solver working directories inside a synchronised, policy-managed d
 
 ### How the suite was run, and what was not run end to end
 
-`flow/run_all.sh` now has **31 groups** (1, 1b, 2 to 30) and takes roughly fifty minutes,
+`flow/run_all.sh` now has **35 groups** (1, 1b, 2 to 34) and takes roughly fifty minutes,
 dominated by group 28, whose whole-module equivalence sweep alone is about twenty-five.
 
-**No single uninterrupted run of all 31 groups completed on this host.** The agent
+**No single uninterrupted run of all 35 groups completed on this host.** The agent
 harness driving these runs caps any background job at thirty minutes and kills it,
 including processes detached with `setsid`, so the suite is longer than the longest job
 that can be run here. Rather than shorten a check to fit that cap, the groups were
@@ -298,7 +309,7 @@ validated in pieces:
 - groups 1 through 27 in one clean run, which reached group 28 before the cap;
 - group 28 run standalone, with the gate thresholds the suite applies verified
   separately against its output;
-- groups 29 and 30 run standalone;
+- groups 29 to 34 run standalone;
 - group 11 re-run after `div_fv.sv` gained its parameter, confirming 16 of 16 unchanged.
 
 Every group therefore has a current PASS, and group 1b is red by design while
@@ -791,6 +802,22 @@ hierarchical reference is needed.
 | `act_bmc` | PASS, **bounded to depth 16** |
 | `act_cover` | PASS, all 7 cover statements reached |
 
+**Now also proven UNBOUNDED.** `flow/pdr_formal.sh`, group 31, runs this same harness and
+these same properties under property-directed reachability instead of bmc, and discharges
+them with no depth bound. Nothing was weakened: only the engine and the mode changed. The
+bounded row above is retained because it is what `blocks.sby` still runs as part of group
+11, and because the two results are independent evidence. The single-engine caveat in 4b
+applies here too: k-induction cannot corroborate it and `avy` does not run on this host.
+
+**AC15 was added here after a mutation sweep.** Dropping `guard_held` from
+`activation_success_o` left every property in this harness still passing, so nothing
+required an activation to complete only at a captured boundary. That mutant turns out to
+be **provably equivalent** -- the FSM reaches `CHECK` only through `boundary_capture_o`,
+which is what drives `pe_safe_drain` into HELD, so the term is redundant, and the
+equivalence is proven whole-module over 149 nodes rather than argued. AC15 states the
+property anyway, because "success only at a captured boundary" deserves to be written
+down even where the RTL happens to imply it.
+
 The four obligations the handoff asked for, all bounded:
 
 - **AC1, successful release requires the frozen target and the resident checks.**
@@ -937,6 +964,21 @@ be offered as a ready image unless it was completely and correctly transferred.
 |---|---|
 | `ldr_bmc` | PASS, **bounded to depth 14** |
 | `ldr_cover` | PASS, all 8 cover statements reached |
+
+**Now also proven UNBOUNDED.** `flow/pdr_formal.sh`, group 31, runs this same harness and
+these same properties under property-directed reachability instead of bmc, and discharges
+them with no depth bound. Nothing was weakened: only the engine and the mode changed. The
+bounded row above is retained because it is what `blocks.sby` still runs as part of group
+11, and because the two results are independent evidence. The single-engine caveat in 4b
+applies here too: k-induction cannot corroborate it and `avy` does not run on this host.
+
+**LD11 was added here after a mutation sweep, and it closed a real gap.** Dropping
+`word_index_i == count_q` from the loader's `word_ok` guard left every property in this
+harness still passing: nothing constrained **where** an accepted word lands. That matters
+for P8 specifically, because the CRC is computed over the data stream and is independent
+of the index, so a correct CRC could have accompanied words written to the wrong
+addresses. LD11 now requires an accepted write to target exactly the running count, the
+mutant is detected, and the property holds on the real RTL both bounded and unbounded.
 
 Bounded, with commands, operations, banks, indices, payloads, tags, expected CRCs,
 store acceptance, locks and commits all unconstrained:
@@ -1151,6 +1193,13 @@ Answers the input handoff's verification asks.
 |---|---|
 | `sync_bmc` | PASS, **bounded to depth 14** |
 | `sync_cover` | PASS, all 5 cover statements reached |
+
+**Now also proven UNBOUNDED.** `flow/pdr_formal.sh`, group 31, runs this same harness and
+these same properties under property-directed reachability instead of bmc, and discharges
+them with no depth bound. Nothing was weakened: only the engine and the mode changed. The
+bounded row above is retained because it is what `blocks.sby` still runs as part of group
+11, and because the two results are independent evidence. The single-engine caveat in 4b
+applies here too: k-induction cannot corroborate it and `avy` does not run on this host.
 
 Bounded, with the asynchronous inputs, rearm and reset all free every cycle:
 
@@ -3192,6 +3241,233 @@ What it does not support, stated plainly:
 - Every row above is reproducible from the recorded source digests, which the script
   prints alongside each verdict and re-checks on every run.
 
+## 4x. Client fault injection: the real client, deliberately misled
+
+`tests/test_claude_client_faults.py`, `flow/client_fault_test.sh`, group 33. This answers
+the explicit request in `docs/gpt-spi-client-rtl-handoff.md`: *"Claude should
+independently exercise the real client with bad framing, delayed responses, additional
+swap/timeout phases and peer traffic, retaining its existing tests."*
+
+### 4x.1 What is independent about it
+
+Nothing under `tools/host/` or `src/bench/` is modified or reimplemented. The real
+`SpiClient`, the real `Request`/`Response` codec and the real pin-level Icarus bridge all
+run unchanged, and both channels are brought up through the same
+release/upload/commit/activate sequence the lead's own demo uses.
+
+Faults go in at the **one seam the client exposes**: it takes its 17-byte transport as a
+caller-supplied callable, so a proxy sits between the client and the simulator and
+corrupts what comes back. The client cannot distinguish that from a misbehaving device.
+That is the whole reason this is worth doing as a separate exercise rather than as more
+RTL assertions -- it tests the HOST side of the contract, which no amount of RTL proof
+reaches.
+
+### 4x.2 The contract, and the one property that matters on hardware
+
+`spi_client.py` says "nothing is retried"; `spi_host.py` says "Require the full exchange
+and matching identifier/opcode; never retry". Six properties are checked:
+
+| | Property |
+|---|---|
+| CF1 | every fault class yields `OutcomeUnknown`, never a silent success and never some other exception reaching the caller |
+| CF2 | the transport is invoked **exactly once** per command |
+| CF3 | the sequence number still advances across a failed command |
+| CF4 | `wait_active` bounds its own polling and raises `TimeoutError` after exactly `max_polls` reads |
+| CF5 | faults aimed at one channel do not perturb the other channel's byte stream |
+| CF6 | the link recovers: a clean command after a fault succeeds, on both channels |
+| CF7 | the correlation window is **measured**, not argued: a stale response is rejected one command later and accepted 256 commands later |
+
+**CF2 is the one that would bite in silicon.** A command whose outcome the host cannot
+establish may already have been applied by the device. Retrying it blindly is how you
+get two swaps instead of one. The proxy counts invocations, so "never retries" is
+measured rather than assumed, and the counter is self-validating: the CF4 case reports
+exactly 7 of 7 polls, which is only possible if the count is real.
+
+CF3 is the complement. Because the client advances its sequence before the transport, a
+late response to the dead command cannot be mistaken for the answer to the next one. That
+is checked across every fault class, not argued.
+
+### 4x.3 Eight fault classes, each with a pass-through control
+
+| Injected fault | What it models |
+|---|---|
+| `transport` | a dead or wedged link; the simulator is never consulted, so the host genuinely cannot know whether the device acted |
+| `marker` | the response identifier byte destroyed |
+| `sequence` | a well-formed answer to a **different** command |
+| `operation` | a well-formed answer to a **different** opcode |
+| `result_code` | a result byte that is not a defined `Result` |
+| `payload_on_failure` | a rejection that nevertheless carries a payload |
+| `reserved_payload` | an OK response setting payload bits it may not set |
+| `truncated` | a short frame |
+
+Each is run **twice**: once with the proxy passing through, which must succeed, and once
+with the corruption applied, which must raise. The pass-through arm is not decoration. An
+earlier SPI test of mine passed while double-pushing every byte, because the oracle and
+the wire were corrupted identically; a comparison that cannot fail is not evidence.
+
+### 4x.4 Result
+
+**46 checks, all passing.** Every one of the eight fault classes yields `OutcomeUnknown`
+with the transport invoked exactly once and the sequence advanced; `wait_active` polls
+exactly 7 of 7 and raises `TimeoutError`; the peer channel's byte stream is byte-identical
+across the whole fault series, verified against the UART decode on the wire; and both the
+peer and the faulted channel transmit correctly afterwards.
+
+Two controls guard CF5 specifically, because it is the one claim resting on a comparison
+rather than on an exception: a deliberately wrong expected stream must **not** match, and
+the UART decode must actually have populated (5 frames). Without those, "events equal
+expected" could have been passing because the decode never ran.
+
+### 4x.4a CF7: the correlation window is exactly 256 commands wide
+
+The lead's handoff makes the point this answers:
+
+> The host sequence is eight bits; advancement alone does not prove arbitrarily late
+> responses cannot alias after wrap.
+
+That is right, and CF3 above only shows the counter moves. A response is correlated by
+three things: the marker byte, the sequence byte and the opcode. So the window can be
+measured rather than reasoned about, by capturing a genuine response and replaying it
+later as the answer to a different command:
+
+| When the captured response is replayed | Result |
+|---|---|
+| as the answer to the **next** command | **rejected**, `OutcomeUnknown` -- the sequence byte has moved on |
+| as the answer to the command **256** later | **accepted** -- the eight-bit counter has returned to the same value and marker and opcode still match |
+
+Both halves hold, so the aliasing window is exactly 256 commands. The walk back round to
+the captured sequence value is driven off the client's own counter rather than a
+hardcoded number, so it cannot silently drift; it took 254 filler commands, and capture
+plus the rejected attempt plus those 254 is 256 increments, which is the arithmetic an
+eight-bit counter requires. (An earlier version of that check expected 255 and failed,
+because it forgot that the rejected attempt also consumes a sequence number. The
+identity is asserted now, so the arithmetic stays visible.)
+
+**This is a characterisation of the protocol, not a defect in the client.** No eight-bit
+correlator can do better, and the client is already doing the right thing at every
+distance it can detect. What it means is that **"never retry" does not by itself bound
+the damage from a slow device**: a response arriving 256 commands late is
+indistinguishable from a fresh one, and the host would act on it.
+
+The mitigation is therefore not in the client at all, and it is already written down as
+a requirement on the adapter in the same handoff -- it "must bound its own I/O wait".
+CF7 turns that from a sensible-sounding requirement into a quantified one: the wait must
+be bounded to something shorter than 256 host commands, or the correlation must be
+widened. That is a design input for whoever selects the adapter, and it is the kind of
+thing worth knowing before hardware exists rather than after.
+
+### 4x.5 What this does not establish
+
+- **It is a simulator, not an adapter.** No physical SPI adapter, board or voltage map is
+  implied. The handoff's adapter requirements -- returning the full simultaneous MISO
+  frame, bounding its own I/O wait, preserving the CS boundary, avoiding automatic
+  retries after uncertain outcomes -- are requirements on a future adapter, and only the
+  last of those is tested here, against the client rather than against hardware.
+- **The faults are at the transport, not in the device.** This shows the client reacts
+  correctly to a device that lies or goes silent. It does not show the RTL cannot lie in
+  those ways, which is a different question and one the formal sections address for the
+  parts they cover.
+- **Device-side personality is still absent.** Both channels here run the controller-side
+  UART program. The device-emulation gap named in `docs/gpt-judge-readiness.md` is
+  untouched by this.
+- The swap and timeout phases exercised are the ones reachable through this bridge's
+  command set; the lead's own extended runner covers a longer scenario sequence and the
+  two are complementary rather than a substitute for each other.
+
+## 4y. EDGE suppression and rearm, and a tautology I wrote
+
+`formal/edge_fv.sv`, `formal/edge.sby`, `flow/edge_formal.sh`, group 34. Section 11 item 9
+recorded these checks as not run, and `pe_edge` had no formal harness at all.
+
+### 4y.1 Why it is worth proving
+
+`pe_edge` observes **already synchronised** pins (`src/pe_edge.v:2`), so none of this is
+about metastability; that is `pe_input_sync`'s job and is covered separately in 4m. What
+makes it non-trivial is that the reporting gate and the history update have **different**
+conditions:
+
+```verilog
+wire observe  = reset_n_i && sample_enable_i && valid_q && !rearm_i;
+// history moves on:  rearm_i || sample_enable_i
+```
+
+A rearm updates the stored levels while suppressing output; `sample_enable` does both. So
+the failure mode that matters is a transition **straddling a rearm**: if the history were
+not re-primed at the rearm, the first observation afterwards would report a transition the
+consumer had explicitly asked to forget.
+
+### 4y.2 Results
+
+| Task | Engine | Result |
+|---|---|---|
+| `edge_pdr` | `abc pdr` | **ED1-ED7 and ED9 proven UNBOUNDED** |
+| `edge_cover` | `smtbmc bitwuzla` | all 7 covers reached |
+| mutation | `smtbmc bitwuzla`, BMC | 5 of 5 detected, each at its named property |
+
+Proven, with `sample_enable`, `rearm` and every pin level free each cycle so arbitrary
+interleavings of rearm with transitions are explored:
+
+- **ED1** a rearm suppresses reporting on its own edge, whatever the pins do; **ED2**
+  nothing is reported before the history is primed; **ED3** nothing while sampling is
+  disabled; **ED4** nothing during reset, which also clears `history_valid`.
+- **ED5** a pin cannot be reported rising and falling at once.
+- **ED6** an edge is reported only on a pin that actually changed against the stored
+  history, and only while entitled to report.
+- **ED7** the harness's history mirror agrees with the one state bit the DUT does expose.
+- **ED9** history becomes and stays valid once any sampling or rearm edge has occurred out
+  of reset.
+
+Three of the seven covers exist specifically to put a **real transition** in front of each
+suppression property, rather than letting it hold over a quiet bus: a rearm coinciding
+with a genuine transition, a transition before the history is primed, and a transition
+while sampling is disabled. A fourth covers the first observation after a rearm.
+
+The four suppression properties are written as **implications** rather than guarded
+blocks. That is not style: as guarded blocks they all read `assert (rising == 0)`, so a
+counterexample naming one of them would not say which, and the named-property mutation
+check of 5a would be unable to tell them apart.
+
+### 4y.3 The mutation sweep caught a tautology of mine
+
+**ED8 is withdrawn.** It read
+
+```verilog
+if ($past(rearm)) assert (m_prev == $past(levels));
+```
+
+and was meant to be *the* rearm-discard property. It is a **tautology**. `m_prev` is the
+harness's own mirror register, updated on exactly `rearm || sample_enable`, so "after a
+rearm, `m_prev` holds the levels from that edge" is true by the mirror's construction and
+says nothing whatever about `pe_edge`. It could not fail however the DUT behaved.
+
+What exposed it was the mutant that removes `rearm_i ||` from the RTL's history-update
+condition, so a rearm no longer re-primes. ED8 **passed** on that mutant. The defect was
+caught by ED6 and ED7 instead, and the sweep reported it as detected by an unexpected
+property rather than accepting it.
+
+This is the same error as an expectation written as a bare `assert (`: a check satisfied
+by anything is not a check. It is also a specific hazard of the port-mirror technique
+that 4b introduced -- a property written purely over mirror signals tests the mirror, and
+the mirror is mine. The discipline that follows: **every property must mention at least
+one DUT port**, or it is about the harness.
+
+The rearm discard is still covered, by ED6 and ED7 together. ED6 ties the DUT's reported
+edges to the mirror and ED7 ties the DUT's exposed `history_valid` to the mirror's, so a
+DUT that failed to re-prime diverges from the mirror and one of them fails -- which is
+exactly what the mutant demonstrates.
+
+### 4y.4 What this does not establish
+
+- **One engine for the proof.** `abc pdr`, needed because the history mirror makes
+  k-induction unsound (4b). The refutation arm is `smtbmc`, a different implementation,
+  so the controls are not single-engine even though the proof is.
+- **PINS=4 only**, the production width for a channel's pin group.
+- **Nothing physical.** This is edge *logic*: no pad timing, no glitch behaviour, and
+  nothing about the synchroniser feeding it beyond what 4m establishes separately.
+- The consumer contract -- that a consumer re-primes history while `!ready` and does not
+  accept a transfer until ready -- is a statement about `pe_edge`'s users, not about
+  `pe_edge`, and is not proven here.
+
 ## 5. Mutation results
 
 `flow/mutation_test.sh`. Production RTL is never modified; each mutant is a
@@ -3206,6 +3482,67 @@ temporary copy under `build/mut/`. Hashes re-verified unchanged afterwards.
 Every mutant is caught by both methods independently. The script also fails if a
 `sed` mutation produces no change, so an ineffective mutation cannot masquerade as
 a pass.
+
+### 5a. How the reachability runners detect a mutant, and a correction
+
+The sweeps that guard the reachability proofs -- groups 30, 31 and 32 -- use a different
+mechanism from `flow/mutation_test.sh` above, and the first version of it was too weak.
+Recording this because the weakness was invisible from the output: the runners printed
+`DETECTED` and the verdicts were, as far as they went, correct.
+
+**What was wrong.** Those runners proved with `abc pdr` and detected a mutant by matching
+the engine's `returned FAIL` text. GPT's 5 October review pointed out what that does and
+does not establish:
+
+> All four mutants cause ABC PDR to return FAIL, but native SBY then exits ERROR 16
+> because witness replay reports a signal mismatch. That establishes detection by the
+> proof engine; it does not provide a successfully replayed counterexample or
+> independently confirm the named failing property.
+
+That is correct. The replay fails inside the AIGER witness conversion:
+
+```text
+yosys-witness aiw2yw engine_0/trace.aiw model/design_aiger.ywa engine_0/trace_aiw.yw
+ValueError: Yosys witness signal mismatch for dut.execution_enable_i[0]:
+            signal not found in design
+ERROR: engine_0: Could not determine aigsmt status.
+DONE (ERROR, rc=16)
+```
+
+So the native sby verdict was ERROR, not FAIL; there was no replayable trace; and nothing
+said **which** property had broken. Detection rested on a string in a log.
+
+**The fix is not to repair the witness map.** Detecting a mutant does not need unbounded
+reachability -- it needs a counterexample. BMC produces one, exits a native
+`DONE (FAIL)`, and **names the failing assertion with a line number**. So every mutant
+now declares the property it is supposed to break, the sweep runs under
+`smtbmc bitwuzla` in `mode bmc`, and the runner confirms the named failing line really is
+that property by reading the line back out of the harness source. Reading it back matters:
+a line number recorded in the runner would rot the moment the harness was edited, and
+would then silently accept whatever happened to be on that line.
+
+The proof arms are unchanged and still use reachability. The refutation arm being a
+different engine is also a small independent cross-check, which partly answers the
+single-engine caveat for the controls, though not for the proofs themselves.
+
+**The named-property check found seven wrong expectations of mine on its first outing**,
+which is the argument for having it. They fall into three classes:
+
+| Class | Instances | Example |
+|---|---|---|
+| I named the **wrong property** entirely | 3 | For a mutant bypassing the synchroniser's first stage I named IN6, `assert (m_stage2 == $past(m_stage1))`; the property actually violated is IN4, `assert (levels == $past(m_stage1))`. Likewise DIV D1 where D5 is the direct property, and loader LD1 where LD9, the CRC check, is |
+| I named **one clause** of a symmetric property | 2 | LS5 via channel 0's `assert (!p_m_pending_0)` when the solver refuted channel **1's** clause, and IN5 via one of its two settling clauses. The solver takes whichever it reaches first and that is not stable between runs, so such an expectation has to match the stem both clauses share |
+| I left the expectation as a bare `assert (` | 2 files, 5 sites | Matches **any** assertion, so it confirmed nothing at all. Replaced with real property text such as `assert (held)`, `assert (staging_locked)` and `assert (resident_tag == expected_tag_out)` |
+
+The third class is the worst, and it is the same failure mode as a comparison that cannot
+fail: an expectation satisfied by anything is not an expectation. Two of the three classes
+also point the other way, which is worth saying -- in each of those cases the property the
+solver actually named was a **better** description of the defect than the one I had
+written down, so the check improved the documentation as well as validating it.
+
+With all seven corrected, the three runners report: group 30, 3 of 3 detected at the named
+property; group 31, 8 of 9 detected at the named property with the ninth proven
+equivalent; group 32, 5 of 5 detected at the named property.
 
 ## 6. Latch semantics: what is and is not established
 
@@ -3400,6 +3737,171 @@ about the design rather than a gap:
   `write_addr_i` is five bits and cannot exceed 31, so the reject path has no witness
   there. The runner expects 7 reachable covers at DEPTH=16 and 6 at DEPTH=32, both
   counts pinned exactly, so a cover going missing anywhere else still fails.
+
+### 6b.5a GPT's review, and the module this proof does NOT cover
+
+GPT reviewed 6b on 2 October and raised one point that matters more than the rest:
+
+> this harness instantiates the benchmark's `pe_program_store`, not the chip's
+> `pe_program_store_local` with independent resets. It does not close that integration
+> obligation or physical latch timing.
+
+**That is correct and it is the right criticism to make.** The two modules are not the
+same thing under different names. `pe_program_store_local` takes
+`channel_reset_n_i[1:0]` and derives a per-channel `local_reset_n`, so each channel's
+active pointer and pending bit reset independently of the other channel; its pending
+state is a **two-bit one-hot register**, one bit per channel, where the benchmark has a
+single flag plus a channel tag; and fetch data is forced to zero on the reading
+channel's **own** local reset. So nothing in 6b transfers to the deployed store, and 6b
+should not be read as covering it.
+
+Worth stating because it is the interesting part: the write payload in the deployed
+store is **shared between the channels and deliberately never reset**
+(`src/pe_program_store_local.v:22-25`), while each channel's bank write enable is a
+**level**, `local_reset_n && pending_q[channel]`. On the latch variant the bank is
+transparent while the clock is high and the shared payload registers move on the clock
+edge, so whether one channel's payload can reach the other channel's bank is a real
+question rather than a formality -- and by 6b.3 it is exactly the class of thing an
+edge-to-edge property cannot see.
+
+`formal/gclk_local_fv.sv` and `formal/gclk_local.sby` target the deployed store for that
+reason, with both channel resets free and the isolation property stated in continuous
+time. Its pending state has to be mirrored from the ports, because `write_pending_o` is
+only the OR of the two bits and `pending_channel_o` is the shared payload's tag, so
+neither identifies which channel is pending when both are; that mirror is why the
+harness is run under reachability rather than k-induction, per 4b. **Its result is
+recorded in 6b.5b and is not claimed here.**
+
+Two smaller points from the same review, both fair:
+
+- GPT noted that the 6b harness was renamed afterwards and the original proof-run source
+  copies are gone, making its check "a log/report review, not an additional
+  current-source rerun". Correct as stated at the time. For the record, the rename was
+  followed by a **full re-run on the current sources**: `flow/store_gclk_formal.sh`
+  passes against `gclk_store_fv.sv` digest `2bf48b8c87ae3c3f`, with both prove arms,
+  both depths, the cover arms and 3 of 3 mutants. Only the `module` line differs from
+  the file GPT reviewed.
+- GPT noted that this report's environment list still said Docker and CMOS5L were
+  unavailable. That is addressed in section 11 item 1.
+
+### 6b.5b The deployed store, proven unbounded with independent channel resets
+
+`formal/gclk_local_fv.sv`, `formal/gclk_local.sby`, `flow/local_store_formal.sh`, group
+32. This answers 6b.5a. Against `pe_program_bank.v` `d6af67e917fae779`,
+`pe_program_store_local.v` `aa708ea1c8a83ad8`, `gclk_local_fv.sv` `8b63a8c8fd0c335f`:
+
+| Arm | Result | Latches inferred |
+|---|---|---:|
+| `latch_pdr`, DEPTH=32 | **proven UNBOUNDED by reachability** | 32 |
+| `dff_pdr`, DEPTH=32 | proven unbounded (control arm) | 0 |
+| `latch_cover` | 6 of 7 reachable covers reached | 32 |
+| `dff_cover` | 6 of 7 reachable covers reached | 0 |
+
+What is proven, with both `channel_reset_n_i` bits **free** throughout:
+
+- **LS2C, cross-channel isolation in CONTINUOUS time.** A channel's read data moves only
+  while that channel is entitled to move it -- it is promoting, or a write belonging to
+  **it** is pending. Everything the other channel does, including its own local reset,
+  leaves it alone. Evaluated at every global step, not only at edges, which by 6b.3 is
+  the only form that can see a latch writing part-way through a high phase.
+- **LS2D, STRICT read isolation**, which closes most of the gap LS2C leaves. LS2C excuses
+  the steps where the victim channel has a write of its **own** pending, so on its own it
+  says nothing about what lands then. LS2D drops that excuse entirely: a channel's read
+  data moves **only** on its own promotion or its own reset, no matter what is written
+  anywhere, by either channel, with any payload. It holds because writes always target the
+  **staging** bank, `write_bank_q = !active_bank_q[channel]`, while reads come from the
+  **active** bank, so no write of any payload should be able to move a read at all. It is
+  likewise evaluated at every global step.
+- **LS7**, a locally reset channel reads zero and holds bank 0 whatever the other channel
+  is doing; **LS1**, an active pointer moves only on an accepted promotion for its own
+  channel; **LS3**, acceptance requires the **target** channel live, a legal address and
+  no lock or promotion on that channel; **LS5**, promotion requires a live, locked
+  channel with no write of its own in flight, against the **per-channel** pending bit;
+  **LS4** and **LS6**, exclusivity and the aggregate pending output agreeing with the
+  per-channel bits.
+
+Mutation control at DEPTH=32, all four detected:
+
+| Injected defect | Breaks |
+|---|---|
+| bank write enable uses the OR of both pending bits instead of `pending_q[channel]` | **LS2C**: one channel's pending write would enable the other channel's bank |
+| read path drops `!local_reset_n ? 16'b0 :` | LS7: a locally reset channel would not read zero |
+| acceptance uses `reset_n_i` instead of `channel_live[write_channel_i]` | LS3: a locally reset channel could be written |
+| promotion drops `!pending_q[channel]` | LS5: promotion accepted with the channel's own write in flight |
+
+The first of those is the one that matters: it is the cross-channel leak this harness was
+built for, and it is caught.
+
+**The covers that make it a test of what this store ADDS are reached**: C2 and C3, one
+channel locally reset while the other stays live, in both directions; and C4, a write
+pending for one channel while the other promotes, so the shared payload is in use by one
+channel while the other changes bank. The seventh cover, an out-of-range write being
+rejected, has **no witness at DEPTH=32** because `write_addr_i` is five bits and cannot
+exceed 31 -- a fact about the interface, not a gap, and the counts are pinned exactly so
+a cover going missing anywhere else still fails.
+
+#### The hazard this was for, and the part of it still open
+
+The reason to doubt this store was structural rather than stylistic. Its write payload is
+shared between the channels and **deliberately never reset**
+(`src/pe_program_store_local.v:22-25`), while each channel's bank write enable is a
+**level**, `local_reset_n && pending_q[channel]`. On the latch variant the bank is
+transparent while the clock is high and the shared payload registers move on the clock
+edge.
+
+LS2C settles one half of that: a channel with nothing of its own pending cannot have its
+data disturbed, by the other channel's writes, promotions or reset, at any point in the
+clock phase.
+
+**LS2D then settles the read path completely**, and it is the stronger statement of the
+two. Because it removes LS2C's pending excuse, it says that **no write at all** -- either
+channel's, any payload, at any point in a high phase -- can move what a channel reads.
+Writes go to the staging bank and reads come from the active bank, and LS2D proves that
+separation holds continuously rather than assuming it from the RTL's intent. So the
+shared-payload hazard, whatever it might do to a staging bank, **cannot reach the read
+port**.
+
+What remains, stated plainly rather than left to be inferred: LS2D permits a change on
+promotion, so a **staging bank corrupted by the other channel's payload would surface
+only after that channel promotes**, as wrong data that LS2D allows to appear. Catching
+that needs the payload mirrored per channel and compared against what the fetch port
+returns once the promoted bank becomes active. That is a distinct obligation -- payload
+integrity, not isolation -- and it is **not proven here**. It is the remaining property
+for this store, and it is narrower than the gap described before LS2D existed.
+
+#### What this does not establish
+
+- **Latch physical timing: ESTIMATED by GPT, not closed, and not mine.** This bullet used
+  to say simply that it needed STA against a real library. As of 5 October GPT reports
+  per-corner latch STA at the repaired pre-detailed-routing checkpoint, with all three
+  processes recognising **2,048 latch data pins and 2,048 latch clock pins** and emitting
+  one setup and one hold path per latch, with no clock-check violation:
+
+  | Corner | Worst latch setup | Worst latch hold | Worst pulse-width slack | Slew / cap / fanout |
+  |---|---:|---:|---:|---:|
+  | Fast 1.32 V, -40 C | 48.36 ns | 0.1100 ns | 49.5366 ns | 0 / 0 / 78 |
+  | Typical 1.20 V, 25 C | 47.62 ns | 0.2933 ns | 49.4270 ns | 0 / 0 / 78 |
+  | Slow 1.08 V, 125 C | 46.38 ns | 0.6636 ns | 49.2277 ns | **19** / 0 / 78 |
+
+  Setup and hold are positive at every corner, which is the first real evidence that the
+  latch storage is timing-viable rather than merely area-viable. Three things keep it from
+  being closure, and all three are GPT's own qualifications rather than my reservations:
+  it is **estimated** timing under the current constraints including the 100 ns clock and
+  template I/O delays, **not** final extracted timing; the **electrical gate is not
+  cleared**, with 19 slow-corner slew violations at a worst slew of 3.148234 ns against a
+  2.507400 ns limit, plus 78 fanout violations at every corner; and it establishes nothing
+  about safe arbitrary asynchronous reset release, which is the question 6b's logic
+  proofs leave open from the other side.
+
+  I have not re-run any of this and claim none of it. It is recorded here because this
+  section previously asserted that no latch timing evidence existed, and that is no longer
+  true.
+- **One engine.** No second unbounded engine corroborates it: k-induction cannot, because
+  the per-channel pending state has to be mirrored from the ports, and `avy` does not
+  execute on this host. See 4b.
+- The read-address abstraction is unchanged: both fetch addresses are `(* anyconst *)`,
+  so nothing is established about changing a fetch address mid-trace.
+- DEPTH=32 only, which is the deployed configuration; DEPTH=16 was not run for this store.
 
 ### 6b.6 What this does not establish
 
@@ -3608,7 +4110,7 @@ No P-numbered property is complete. Component-level evidence exists only where s
 | P5 | **unbounded** on the DFF store (SP1-SP6) and on `pe_image_store` (IS1); **also unbounded on the LATCH variant at DEPTH=16 and 32** for SP1-SP6 plus the continuous-time SP2C (6b) | Latch **physical timing** still unestablished: setup/hold and enable-versus-command skew need STA. Whole-channel P5 obligation still open |
 | P6 | **unbounded** pointer atomicity (SP1) and **unbounded whole-image promotion** including configuration (`pe_image_store` IS4); **bounded** single promotion per request in `pe_activation` (AC11) | Metadata/tag coverage beyond the development tag is untested |
 | P7 | **unbounded** open-drain and driver-hold on `pe_pin_bank` (PB5/PB3/PB8), plus **unbounded** `ODBIT` mask/data/enable properties on the sequencer (O1 to O7, 4s), and a **bounded** top-level check on a resolved open-drain bus (4v) in which the controller is asserted every cycle never to drive either line high | Multi-channel pin ownership does not exist; pad characteristics and open-drain timing are implementation-timing obligations. The bus evidence is one controller, address-probe only, and simulation rather than measured pad behaviour |
-| P8 | **bounded** admission proof on `pe_image_loader` (LD1/LD7/LD9): no ready image without exact length and matching captured CRC | Checksum **order** is now pinned on the HOST profile by an independent CRC with negative swap tests (4q), but not proven in the RTL loader, which still treats the checksum only as a comparison. CRC coverage of the configuration tail not proven; no unbounded result |
+| P8 | **UNBOUNDED** admission proof on `pe_image_loader` (LD1/LD7/LD9/LD11): no ready image without exact length and matching captured CRC, and an accepted word lands at exactly the next index (4h, group 31) | Checksum **order** is now pinned on the HOST profile by an independent CRC with negative swap tests (4q), but not proven in the RTL loader, which still treats the checksum only as a comparison. CRC coverage of the configuration tail not proven; no unbounded result |
 | P9 | component **unbounded** at W=3; **bounded** through the assembled channel (`pe_channel` CH1/CH3/CH5) | Not extended through real primitive launches with `INPUT_SYNC=1` |
 | P10 | **unbounded** at queue depths 1, 2 and 3 (preservation, frozen policy, exactly-once flush, abort priority, retry excludes accept); **bounded** queue accounting through the assembled channel (CH6/CH7) | Needs real SPI framing and a command-correlated response |
 
@@ -3633,18 +4135,33 @@ running the tool rather than by carrying the claim forward.
 
 ### Blocking the physical track
 
-1. **No CMOS5L result, no timing, no routed area.** Still the single largest risk in
-   the project, and the reason every area figure in this report is an estimate.
-   The diagnosis is now sharper than "the flow is unavailable":
-   - `wsl --list --verbose` reports **no installed distributions**, so
-     `wsl --install Ubuntu-24.04` remains the required first step.
-   - Docker is **installed** (client 29.6.2) but the **daemon is not running**:
-     `failed to connect to the docker API at npipe:////./pipe/docker_engine`. On
-     Windows its backend would need that WSL distribution anyway.
-   So this is one prerequisite, not two independent ones, and it is an environment
-   action rather than a technical unknown.
-2. **No CMOS5L liberty.** SG13G2 is substituted and labelled as an estimate
-   everywhere it appears. A different 130nm library bounds nothing.
+1. **PARTLY SUPERSEDED, and no longer mine.** The "no CMOS5L result" item, and the WSL
+   and Docker-daemon diagnosis under it, described MY environment. GPT has since run the
+   pinned CMOS5L flow locally, so those environment claims no longer describe the
+   project; see `docs/gpt-judge-readiness.md`. What GPT reports as reached:
+   - the unmodified Tiny Tapeout CMOS5L template completes with zero route DRC, zero
+     Magic DRC and zero LVS errors;
+   - the full wrapped top maps in CMOS5L at **202,874.3388 um^2** by native Yosys, with
+     the 2,048 program bits mapping to CMOS5L latch cells;
+   - the fixed four-bank-plus-SHIFT benchmark maps at **89,130.0564 um^2**.
+   What is still open on that track, by GPT's own account: detailed routing is **not
+   clean** -- iterations 1 to 3 gave 20,783, 11,301 and 10,573 violations -- and final
+   extracted timing, DRC and LVS are pending. Routed area and routed timing therefore
+   remain unestablished, so area figures in this report stay labelled as mapping
+   estimates. I have not re-run any of it and claim none of it as my own evidence.
+2. **No CMOS5L liberty HERE.** GPT's runs use the pinned PDK; my own synthesis in this
+   report still substitutes SG13G2 and is still labelled an estimate everywhere it
+   appears. A different 130nm library bounds nothing, so my numbers do not become
+   CMOS5L numbers because CMOS5L numbers now exist elsewhere.
+
+   **I did check the one piece of arithmetic the section 8.2 gate turns on**, because it
+   is close: GPT's 89,130.0564 um^2 at the pinned 0.50 utilization gives
+   A_equiv = 178,260.1128 um^2 and tile_eq = **5.94200376**, which reproduces GPT's
+   figure exactly and clears the gate of 6 with **0.9666%** margin. That is a mapping
+   result, not a routed one, and under 1% of margin is thin enough that any later area
+   movement should be treated as decision-relevant. The full wrapped top is a different
+   measurement against a different limit (the section 8.5 envelope) and the two must not
+   be conflated.
 
 ### Blocking or limiting verification
 
@@ -3673,10 +4190,13 @@ running the tool rather than by carrying the claim forward.
    three of three injected defects detected. See 6b. The work also found that an
    edge-to-edge isolation property is blind to the cross-channel defect class a
    transparent latch introduces, so 6b adds SP2C in continuous time; without it the
-   proof would have been clean and wrong. What remains is latch **physical timing** --
-   enable and data setup/hold, and skew between the registered command path and the
-   latch enable -- which needs STA against a real library and is blocked behind items 1
-   and 2.
+   proof would have been clean and wrong. What remains is latch **physical timing**, and it has
+   moved: GPT's 5 October per-corner STA reports positive latch setup and hold at all
+   three corners with no clock-check violation, over 2,048 latch data and 2,048 latch
+   clock pins. It is estimated rather than extracted timing, the electrical gate is not
+   cleared (19 slow-corner slew violations), and safe arbitrary asynchronous reset release
+   is still unaddressed. See 6b.6 for the figures and the qualifications, which are GPT's
+   own.
 7. **RESOLVED.** Every DIV property is now proven UNBOUNDED by property-directed
    reachability with nothing disabled, with all 8 covers reached and 3 of 3 injected
    defects detected (group 30, 4b). Two earlier explanations in this report for why it
@@ -3689,12 +4209,24 @@ running the tool rather than by carrying the claim forward.
 
 ### Not yet run
 
-9. EDGE suppression and rearm checks; P9 extended through real primitive launches
-   with `INPUT_SYNC=1`; atomic multi-block launch; two queue/guard instances under
+9. **EDGE suppression and rearm: DONE.** ED1 to ED7 and ED9 are proven unbounded with
+   all 7 covers reached and 5 of 5 injected defects detected at their named property
+   (group 34, 4y). The sweep also caught a tautology of mine, ED8, which is withdrawn.
+
+   Still open from this item: P9 extended through real primitive launches with
+   `INPUT_SYNC=1`, atomic multi-block launch, and two queue/guard instances under
    independent reset, drain, activation and host traffic.
-10. Host and receive-queue stalls, pending replacement during a transaction,
-    watchdog expiry with peer progress, and reset recovery mid-transaction. The lead
-    exercises all of these and has asked me to as well.
+
+10. **PARTLY ANSWERED.** The client-side half of this is now done: 4x exercises the
+    real client against RTL under eight transport fault classes, with delayed/not-ready
+    responses, bounded polling, peer traffic and recovery, each fault paired with a
+    pass-through control. That answers the lead's explicit request in
+    `docs/gpt-spi-client-rtl-handoff.md`.
+
+    Still open on the RTL side: receive-queue stalls, pending replacement part-way
+    through a transaction, watchdog expiry with the peer still making progress, and reset
+    recovery mid-transaction, all as properties of the design rather than of the host.
+
 11. I2C arbitration, the multi-controller case, bus recovery, and the supplied
     bus-clear program. Combined multi-byte reads are out of scope by the lead's own
     statement.
@@ -3734,6 +4266,16 @@ flow/store_gclk_formal.sh   drives it; dff control arm, latch-inference and 3 mu
 formal/div_fv.sv            DIV harness; all properties proven unbounded by PDR
 formal/divprove.sby         DIV prove/cover/pdr tasks, kept out of blocks.sby
 flow/div_formal.sh          drives it; cover + 3 mutants, one-engine caveat stated
+formal/pdrsweep.sby         PDR prove tasks for input sync, loader and activation
+flow/pdr_formal.sh          drives them; covers + 9 mutants, survivors equivalence-checked
+formal/gclk_local_fv.sv     DEPLOYED store harness; LS2C isolation in continuous time
+formal/gclk_local.sby       latch and dff pdr/cover at DEPTH 32, multiclock
+flow/local_store_formal.sh  drives it; latch guard, covers + 4 mutants
+tests/test_claude_client_faults.py  8 transport fault classes against the real client
+flow/client_fault_test.sh   compiles the bridge and drives the fault injection
+formal/edge_fv.sv           EDGE suppression/rearm harness; ED8 withdrawn as a tautology
+formal/edge.sby             edge pdr prove plus cover
+flow/edge_formal.sh         drives it; covers + 5 named-property mutants
 formal/pinbank_fv.sv        pin bank harness, open-drain and hold proofs
 formal/activation_fv.sv     activation controller harness, bounded
 formal/store_local_fv.sv    local-reset store isolation harness

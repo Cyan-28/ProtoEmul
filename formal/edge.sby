@@ -1,0 +1,29 @@
+# EDGE suppression and rearm, the checks section 11 item 9 recorded as not run.
+# Proven with reachability rather than k-induction because the harness mirrors
+# previous_q from the ports; see formal/edge_fv.sv for why that is necessary and why it
+# makes k-induction unsound here.
+[tasks]
+edge_pdr
+edge_cover
+
+[options]
+edge_pdr: mode prove
+edge_pdr: depth 12
+edge_cover: mode cover
+edge_cover: depth 14
+
+[engines]
+edge_pdr:   abc pdr
+edge_cover: smtbmc bitwuzla
+
+[script]
+read -formal pe_edge.v
+read -formal edge_fv.sv
+prep -top edge_fv
+# Open-source Yosys does not resolve hierarchical references and leaves silently
+# undriven wires behind instead of erroring, so every prep here is followed by a check.
+check -assert
+
+[files]
+../src/pe_edge.v
+edge_fv.sv

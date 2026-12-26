@@ -76,16 +76,20 @@ and [info.yaml](info.yaml). Design decisions and proof obligations are in
 
 ## Status
 
-Everything below is **simulation or synthesis evidence**. Nothing has been
-routed, timed against the target process or run on a physical board yet.
+Evidence includes simulation, formal component checks, CMOS5L synthesis and
+partial physical implementation. The first full-chip routing pass reached zero
+violations; routing after antenna repair is still running. Estimated latch timing
+passes at three corners, with electrical violations still open. Final extracted
+timing, physical signoff and a board demonstration remain pending.
 
 | Area | State |
 |---|---|
 | UART TX/RX programs | Pass, including back-to-back RX and live baud-rate swap with an unchanged peer stream |
 | SPI controller programs | Mode 0, full-duplex, fixed bursts of 1–255 bytes in 13 words |
+| SPI device programs | Fixed-byte push-pull reply and [two-register open-drain ID/status device](docs/gpt-spi-register-pair-handoff.md), each 31 words; wire tests and Python-host swaps pass; electrical constraints apply |
 | I2C programs (32 words) | Write, multi-byte read, combined write + repeated-START read, bounded bus clear |
 | Live swap | Peer pin timing checked through load, activation, timeout and reset |
-| Host path | Python client → pin-level SPI → RTL: seven image uploads, 26 decoded UART frames, swap, timeout and recovery |
+| Host path | Python client → pin-level SPI → RTL: UART regression (seven uploads, 26 frames) and [SPI-device scenario](docs/gpt-spi-device-client-handoff.md) (five uploads, seven peer frames), swap, timeout and recovery |
 | Formal | Isolation, guard, sequencer and storage properties; limits listed in [judge readiness](docs/gpt-judge-readiness.md) |
 | Area | The Tiny Tapeout 6×4 wrapper maps to 202,874 µm² in the CMOS5L library. This is cell area only, not routed fit or timing |
 
@@ -93,8 +97,8 @@ Open work:
 
 - Place and route the full 6×4 design on CMOS5L and close timing.
 - A physical SPI adapter and board demonstration.
-- A device-side personality, such as an SPI register peripheral. Current
-  SPI and I2C programs are all controller-side.
+- Independently establish the SPI device programs' rate limits and electrical
+  contracts; the two-register variant needs a pull-up and has read-only image constants.
 - Multi-byte combined I2C reads, and target reset/power control.
 - A frozen instruction set. The current encoding is provisional.
 - Complete, independent proofs.

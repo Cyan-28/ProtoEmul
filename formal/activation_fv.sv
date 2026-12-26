@@ -90,6 +90,12 @@ module activation_fv #(
                 assert (resident_tag == expected_tag_out);
                 assert (!activation_fault);
                 assert (!error);
+                // AC15: and the guard must be HELD. Added after a mutation sweep:
+                // dropping "guard_held" from activation_success_o left every property
+                // here still passing, so nothing required an activation to complete
+                // only at a captured boundary, which is the whole point of the held
+                // state.
+                assert (held);
             end
 
             // AC2: NO FLUSH-BEARING SUCCESS ON ERROR, and no activation activity
