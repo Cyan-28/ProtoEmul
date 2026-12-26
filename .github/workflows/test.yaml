@@ -34,10 +34,12 @@ jobs:
       - name: Line engine, USB and Ethernet tests
         run: |
           python tests/line/run.py out/line
-          python tests/chip/run.py out/usb test_usb &
-          usb=$!
-          python tests/chip/run.py out/ethernet test_ethernet
-          wait $usb
+          pids=()
+          python tests/chip/run.py out/ethernet test_ethernet & pids+=($!)
+          for case in own_packet rate_error=-0.015 'rate_error=0.0$' rate_error=0.015; do
+            python tests/chip/run.py "out/usb-$case" test_usb "$case" & pids+=($!)
+          done
+          for pid in "${pids[@]}"; do wait "$pid"; done
 
       - name: Test Summary
         uses: test-summary/action@v2.6

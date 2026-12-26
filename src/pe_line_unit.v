@@ -28,10 +28,10 @@ module pe_line_unit (
         (control || match_word || !enabled_q);
     assign enabled_o = enabled_q;
     assign owner_o = owner_q;
-    integer i;
+    integer word_index;
     always @(posedge clk_i or negedge reset_n_i) begin
         if (!reset_n_i) begin
-            for (i = 0; i < 8; i = i + 1) cfg[i] <= 0;
+            for (word_index = 0; word_index < 8; word_index = word_index + 1) cfg[word_index] <= 0;
             match_o <= 0; enabled_q <= 0; owner_q <= 0;
         end else if (config_accept_o) begin
             if (control) begin enabled_q <= config_data_i[0]; owner_q <= config_data_i[1]; end
@@ -47,7 +47,9 @@ module pe_line_unit (
     wire [31:0] poly = {cfg[4], cfg[3]}, residue = {cfg[6], cfg[5]};
     wire [5:0] crc_bits = cfg[7][5:0];
     reg [31:0] init;
-    always @* for (i = 0; i < 32; i = i + 1) init[i] = cfg[7][6] && (i < crc_bits);
+    integer bit_index;
+    always @* for (bit_index = 0; bit_index < 32; bit_index = bit_index + 1)
+        init[bit_index] = cfg[7][6] && (bit_index < crc_bits);
 
     // Losing the owner or the enable stops everything and releases the wires.
     wire live = enabled_q && owner_live_i;

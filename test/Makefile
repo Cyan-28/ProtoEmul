@@ -6,29 +6,8 @@ SIM ?= icarus
 FST ?= -fst # Use more efficient FST format
 TOPLEVEL_LANG ?= verilog
 SRC_DIR = $(PWD)/../src
-# Same list and order as source_files in ../info.yaml.
-PROJECT_SOURCES = pe_program_bank.v \
-	pe_program_store_local.v \
-	pe_image_store.v \
-	pe_image_loader.v \
-	pe_safe_drain.v \
-	pe_activation.v \
-	pe_div.v \
-	pe_cnt.v \
-	pe_shift.v \
-	pe_edge.v \
-	pe_input_sync.v \
-	pe_transfer_engine.v \
-	pe_fifo.v \
-	pe_channel_queues.v \
-	pe_pin_bank.v \
-	pe_channel.v \
-	prototype/pe_seq_proto.v \
-	prototype/pe_programmable_proto.v \
-	prototype/pe_spi_transport.v \
-	prototype/pe_spi_host.v \
-	prototype/pe_spi_programmable_proto.v \
-	tt_um_hsyad_protocol_emulator.v
+# The list and its order come from source_files in ../info.yaml.
+PROJECT_SOURCES = $(shell sed -n 's/^    - "\(.*\.v\)".*/\1/p' $(PWD)/../info.yaml)
 
 ifneq ($(GATES),yes)
 
