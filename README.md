@@ -93,6 +93,7 @@ remains pending.
 | I2C programs (up to 32 words) | Write, multi-byte read, combined write + repeated-START read, bounded bus clear. In simulation with worst-case rise times, write and single-byte read meet the Standard and Fast mode limits checked by `tests/chip/test_i2c_speed.py`, at 97 and 333 kHz |
 | Low-speed USB device | Enumerates against an independent host model in simulation, 48 of 48 words. With host code only, the same program is a USB keyboard. Not yet tried on real hardware |
 | 10BASE-T transmit | Valid frames and link pulses in simulation at 20 MHz, 33 of 48 words. Transmit only. Not yet tried on real hardware |
+| Other protocols | [Ten programs for 1-Wire, WS2812, JTAG, SWD, NEC infrared, PS/2, MDIO and part of CAN](docs/surprise-protocols.md), first written without changing the hardware. Simulation only |
 | Live swap | Peer pin timing checked through load, activation, timeout and reset |
 | Host path | Python client → pin-level SPI → RTL: UART regression (seven uploads, 26 frames) and [SPI-device scenario](docs/gpt-spi-device-client-handoff.md) (five uploads, seven peer frames), swap, timeout and recovery |
 | Formal | Isolation, guard, sequencer and storage properties; limits listed in [judge readiness](docs/gpt-judge-readiness.md) |
