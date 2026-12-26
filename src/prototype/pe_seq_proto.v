@@ -183,7 +183,7 @@ module pe_seq_proto #(
                 4'he: accumulator_q<=accumulator_q >> instruction_i[4:0];
                 // SETLOOP replaces the one counter. LOOP saturates at zero;
                 // only a retired LOOP consumes an iteration, never a veto.
-                4'hf: if(instruction_i[8]) loop_remaining_q<=instruction_i[7:0];
+                4'hf: if(instruction_i[11:8]==4'h1) loop_remaining_q<=instruction_i[7:0];
                       else if(!instruction_i[10] && loop_remaining_q!=0) loop_remaining_q<=loop_remaining_q-1'b1;
                 default: begin end
             endcase
@@ -199,7 +199,7 @@ module pe_seq_proto #(
     // clears qualification. This observes pins and never drives a channel effect.
     always @(posedge clk_i or negedge reset_n_i) begin
         if(!reset_n_i) begin qualify_ticks_q<=0; qualify_periods_q<=0; end
-        else if(!offer || !legal || !qualify || !level_match || period_i==0) begin
+        else if(!offer || !legal || !qualify || !level_match || period_i==0 || retire_o) begin
             qualify_ticks_q<=0; qualify_periods_q<=0;
         end else if(!qualified) begin
             if(qualify_ticks_q>=period_i-1'b1) begin
@@ -208,6 +208,6 @@ module pe_seq_proto #(
         end
     end
 `ifndef SYNTHESIS
-    initial if(PROGRAM_WORDS!=16 && PROGRAM_WORDS!=32 && PROGRAM_WORDS!=64) $fatal(1,"Prototype depth must be 16, 32 or 64");
+    initial if(PROGRAM_WORDS!=16 && PROGRAM_WORDS!=32 && PROGRAM_WORDS!=48 && PROGRAM_WORDS!=64) $fatal(1,"Prototype depth must be 16, 32, 48 or 64");
 `endif
 endmodule

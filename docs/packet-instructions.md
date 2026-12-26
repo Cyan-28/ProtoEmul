@@ -82,6 +82,12 @@ words and the control word.
 
 Neither has been tested against real USB or Ethernet equipment yet.
 
+Every instruction is also checked against a separate model of this page for all
+instruction words and inputs, over runs of up to 10 clocks from reset
+(`formal/seq_ext_fv.sv`). It found two bugs that the simulations had missed, both now
+fixed: `JIF` and `JNOT` could overwrite the loop counter, and a `QUALIFY` directly after
+another `QUALIFY` could finish without waiting.
+
 ## Limits
 
 - One line engine is shared, so only one channel can run a packet protocol at a time.

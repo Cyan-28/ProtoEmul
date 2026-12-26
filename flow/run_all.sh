@@ -362,6 +362,13 @@ elif [ "$FORMAL_OK" -eq 1 ]; then
   if [ "$SBYPF_RC" -ne 0 ] || [ "$PPF" -ne 3 ]; then
     fail "packet queue formal (expected 3 DONE(PASS), got $PPF, rc=$SBYPF_RC)"
   fi
+  run_sby seq_ext.sby seq_ext build/claude/sby_seq_ext.log
+  SBYSX_RC=$?
+  grep -E "DONE \(PASS|DONE \(FAIL" build/claude/sby_seq_ext.log
+  PSX=$(grep -c "DONE (PASS" build/claude/sby_seq_ext.log)
+  if [ "$SBYSX_RC" -ne 0 ] || [ "$PSX" -ne 4 ]; then
+    fail "extended sequencer formal (expected 4 DONE(PASS), got $PSX, rc=$SBYSX_RC)"
+  fi
 else
   skip_formal "assembled channel formal"
 fi
