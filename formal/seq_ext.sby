@@ -1,0 +1,28 @@
+[tasks]
+ext64_bmc bmc w64
+ext64_cover cover w64
+ext48_bmc bmc w48
+ext32_bmc bmc w32
+
+[options]
+bmc: mode bmc
+bmc: depth 10
+cover: mode cover
+cover: depth 10
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal pe_seq_proto.v
+read -formal seq_ext_fv.sv
+w64: chparam -set WORDS 64 seq_ext_fv
+w48: chparam -set WORDS 48 seq_ext_fv
+w32: chparam -set WORDS 32 seq_ext_fv
+prep -top seq_ext_fv
+check -assert
+async2sync
+
+[files]
+../src/prototype/pe_seq_proto.v
+seq_ext_fv.sv

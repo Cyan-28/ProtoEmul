@@ -7,6 +7,7 @@
 ;   from host: length, data PID, data
 ; The host clears its unsent reply when a SETUP arrives, before reading it.
 ; Retries need no special case: an unacknowledged reply is rewound and resent.
+drop:   DROPRX                  ; damaged: stay silent, the sender retries
 main:   SAFE
         LNEXT                   ; wait for quiet, clear the accumulator
         LGET                    ; packet ID
@@ -25,10 +26,8 @@ data:   LGET
         JIF END check
         PUSHT
         JMP data
-check:  JIF GOOD take
-drop:   DROPRX                  ; damaged: stay silent, the sender retries
-        JMP main
-take:   QUALIFY 1 1 3           ; let the line settle to idle after the packet
+check:  JNOT GOOD drop
+        QUALIFY 1 1 3           ; let the line settle to idle after the packet
         KEEPRX
         LPUT 0x80
         LPUT 0xd2               ; ACK
@@ -37,15 +36,14 @@ busy:   LNEXT
 skip:   LGET
         JNOT END skip
 in:     QUALIFY 1 1 3
+        LPUT 0x80               ; every reply starts with the sync byte
         JNOT RXEMPTY nak        ; an unread SETUP may cancel the waiting reply
         JIF PACKET reply
-nak:        LPUT 0x80
-        LPUT 0x5a               ; NAK
+nak:    LPUT 0x5a               ; NAK
 close:  LEND
         JMP main
 reply:  POPT                    ; length
         SETLOOPA
-        LPUT 0x80
 next:   POPT
         LPUTA
         LOOP next

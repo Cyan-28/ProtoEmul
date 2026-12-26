@@ -158,6 +158,14 @@ class ModelChecks(unittest.TestCase):
         for _ in range(10):
             self.assertFalse(model.cycle(replace(inputs, period=0))[0]["retire"])
 
+    def test_second_qualification_waits_again(self):
+        model = Sequencer()
+        for instruction in (0xB40C, 0xB40D):  # pin 0 high, then pin 1 high, one period each
+            inputs = Inputs(instruction=instruction, period=4, input_levels=3)
+            for _ in range(4):
+                self.assertFalse(model.cycle(inputs)[0]["retire"])
+            self.assertTrue(model.cycle(inputs)[0]["retire"])
+
     def test_receive_extract_branch_and_blocked_delivery(self):
         for value in range(256):
             model = Sequencer()

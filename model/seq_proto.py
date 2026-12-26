@@ -140,7 +140,7 @@ class Sequencer:
                       and not self.fault and self.pc < self.depth and operation == "QUALIFY"
                       and inputs.input_ready and inputs.period != 0
                       and ((inputs.input_levels >> (inputs.instruction & 3)) & 1) == ((inputs.instruction >> 2) & 1))
-        if not qualifying:
+        if not qualifying or before["retire"]:
             self.qualify_ticks = self.qualify_periods = 0
         elif self.qualify_periods < operand[2]:
             if self.qualify_ticks >= inputs.period - 1:
