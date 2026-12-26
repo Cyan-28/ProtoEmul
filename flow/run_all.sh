@@ -432,6 +432,10 @@ if [ "$FORMAL_OK" -eq 1 ]; then
   if [ "$SM_RC" -ne 0 ] || [ "$SM_MARK" -ne 1 ]; then
     fail "sequencer mutation detection (rc=$SM_RC, PASS markers=$SM_MARK)"
   fi
+  bash flow/seq_ext_mutation_test.sh > build/claude/g20ext.log 2>&1
+  SX_RC=$?
+  grep -E "^detected|^MISSED|^ERROR|^PASS|^FAIL" build/claude/g20ext.log
+  [ "$SX_RC" -eq 0 ] || fail "extended sequencer mutation detection (rc=$SX_RC)"
   # The production sequencer must be byte-identical after a mutation sweep.
   if [ "$(sha256sum src/prototype/pe_seq_proto.v | cut -c1-64)" != "$SEQ_SRC_HASH" ]; then
     fail "sequencer mutation left production RTL modified"

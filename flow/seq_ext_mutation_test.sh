@@ -1,0 +1,30 @@
+#!/bin/bash
+# Each planted bug must fail formal/seq_ext_fv.sv. Only a named failed assertion counts.
+# The first two are bugs that proof really found. Production RTL is only read.
+# Run from the repository root after: . flow/env.sh
+SRC=src/prototype/pe_seq_proto.v; OUT=build/seqextmut; mkdir -p $OUT; rm -f $OUT/*.result
+mutant() { # name, exact old text, new text
+  D=$OUT/$1; rm -rf "$D"; mkdir -p "$D"; cp formal/seq_ext_fv.sv "$D/"
+  sed "s|\.\./src/prototype/||" formal/seq_ext.sby > "$D/m.sby"
+  python - "$SRC" "$D/pe_seq_proto.v" "$2" "$3" <<'P' || { echo "ERROR $1: pattern not found once" | tee "$D.result"; return; }
+import sys
+text = open(sys.argv[1], encoding="utf-8").read()
+if text.count(sys.argv[3]) != 1: sys.exit(1)
+open(sys.argv[2], "w", encoding="utf-8").write(text.replace(sys.argv[3], sys.argv[4]))
+P
+  ( cd "$D" && sby.exe -f m.sby ext64_bmc > log 2>&1 )
+  HIT=$(grep -oE "failed assertion seq_ext_fv\.[a-z_]+" "$D/log" | head -1)
+  if [ -n "$HIT" ]; then echo "detected $1: $HIT"; else echo "MISSED $1"; fi | tee "$D.result"
+}
+mutant branch_overwrites_loop "if(instruction_i[11:8]==4'h1) loop" "if(instruction_i[8]) loop" &
+mutant second_qualify_skips_wait "|| period_i==0 || retire_o)" "|| period_i==0)" &
+mutant line_without_ownership "(extended && (!line_op || line_present_i))" "extended" &
+mutant good_ignores_lost_bytes "line_good_i && !rx_lost_i" "line_good_i" & wait
+mutant jbit_loses_high_target "{instruction_i[11],instruction_i[4:0]}" "{1'b0,instruction_i[4:0]}" &
+mutant safe_ignores_line "!(ext && line_busy_i)" "1" &
+mutant get_shifts_without_byte "if(line_get_byte_i) accum" "accum" &
+mutant match0_uses_match1 "3'd6: condition=(accumulator_q[15:0]==match_i[15:0])" "3'd6: condition=(accumulator_q[15:0]==match_i[31:16])" & wait
+mutant skne_always_skips "(skip_ne && !same_byte)" "skip_ne" &
+mutant end_always_sends_crc "assign line_end_crc_o=(sub==LENDCRC)" "assign line_end_crc_o=1" & wait
+N=$(grep -l "^detected" $OUT/*.result | wc -l)
+if [ "$N" -eq 10 ]; then echo "PASS seq-ext-mutation: 10/10 detected"; else echo "FAIL seq-ext-mutation: $N/10 detected"; exit 1; fi

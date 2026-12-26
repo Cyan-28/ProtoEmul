@@ -50,7 +50,7 @@ the programs again after selecting it.
 
 `test/test.py` runs the whole sequence in simulation: it loads both channels, reads
 an emulated SPI device, and replaces that device's program while the other channel
-transmits. `tests/chip/` does the same for USB enumeration and Ethernet frames.
+transmits. `tests/chip/` does the same for USB enumeration, Ethernet frames and SPI modes 1 to 3.
 
 ## External hardware
 
