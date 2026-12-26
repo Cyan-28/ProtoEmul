@@ -2,7 +2,8 @@
 // Fixed-frame command decoder. The core resolves every offer on this same edge.
 // See docs/gpt-spi-host-handoff.md for the provisional host wire contract.
 module pe_spi_host #(
-    parameter integer DEPTH=32, IW=$clog2(DEPTH+5)
+    parameter integer DEPTH=32, IW=$clog2(DEPTH+5),
+    parameter integer EXTENDED=0, FIFO_DEPTH=4, FW=$clog2(FIFO_DEPTH)+1
 ) (
     input wire clk_i, reset_n_i, command_i,
     input wire [63:0] request_i, output reg [63:0] response_o,
@@ -20,9 +21,13 @@ module pe_spi_host #(
     input wire [15:0] rx_data_i,
     input wire [1:0] active_bank_i, ready_i, valid_i, error_i, seq_fault_i,
     input wire [1:0] runtime_active_i, rx_overflow_i,
-    input wire [11:0] pc_i, input wire [5:0] tx_count_i,
-    input wire [5:0] rx_count_i, input wire [31:0] resident_tag_i,
-    input wire [1:0] update_pending_i, timeout_i
+    input wire [11:0] pc_i, input wire [2*FW-1:0] tx_count_i,
+    input wire [2*FW-1:0] rx_count_i, input wire [31:0] resident_tag_i,
+    input wire [1:0] update_pending_i, timeout_i,
+    // Packet line engine settings; the word travels on data_o.
+    output reg [1:0] tx_clear_o,      // discard bytes not yet sent, extended core only
+    output reg line_config_o, output wire [3:0] line_index_o,
+    input wire line_config_accept_i, input wire [4:0] line_status_i
 );
     localparam [7:0] OK=0, BAD_COMMAND=1, REJECTED=2, RETRY_FLUSH=3,
                      WOULD_BLOCK=4, RETRY_LOAD=5, CHANNEL_RESET=6;
@@ -44,17 +49,20 @@ module pe_spi_host #(
     assign crc_o=arg[15:0];
     assign timeout_o={2{arg[15:0]}};
     assign flush_o={2{arg[17:16]}};
+    assign line_index_o=arg[19:16];
     assign tx_data_o={2{arg[7:0]}};
     always @* begin
         legal=request_i[63:56]==8'ha5 && select_byte[7:2]==0;
         case(opcode)
-            8'h00: legal=legal && arg<=1;
+            8'h00: legal=legal && arg<=((EXTENDED!=0) ? 2 : 1);
             8'h12,8'h13,8'h31: legal=legal && arg==0;
             8'h01: legal=legal && arg[31:2]==0 && (!arg[1] || arg[0]);
             8'h10: begin end
             8'h11: legal=legal && arg[31:24]==0 && arg[23:16] < DEPTH+4;
             8'h20,8'h21: legal=legal && arg[31:18]==0 && arg[15:0]!=0;
             8'h30: legal=legal && arg[31:8]==0;
+            8'h32: legal=legal && EXTENDED!=0 && arg==0;
+            8'h40: legal=legal && EXTENDED!=0 && arg[31:20]==0 && !ch;
             default: legal=0;
         endcase
         if (opcode < 8'h10 || opcode > 8'h13) legal=legal && !select_byte[1];
@@ -62,12 +70,15 @@ module pe_spi_host #(
     // Offers must not depend on acknowledgements from the core.
     always @* begin
         load_command_o=0; commit_o=0; tx_push_o=0; rx_pop_o=0;
+        tx_clear_o=0;
+        line_config_o=enabled_command && opcode==8'h40;
         if (enabled_command && channel_reset_n_o[ch]) begin
             case(opcode)
                 8'h10,8'h11,8'h12,8'h13: load_command_o=1;
                 8'h20,8'h21: commit_o[ch]=1;
                 8'h30: tx_push_o[ch]=1;
                 8'h31: rx_pop_o[ch]=1;
+                8'h32: tx_clear_o[ch]=1;
                 default: begin end
             endcase
         end
@@ -82,17 +93,24 @@ module pe_spi_host #(
                 payload[4]=valid_i[ch]; payload[5]=error_i[ch];
                 payload[6]=seq_fault_i[ch]; payload[7]=rx_overflow_i[ch];
                 payload[8]=runtime_active_i[ch]; payload[14:9]=pc_i[ch*6 +: 6];
-                payload[17:15]=tx_count_i[ch*3 +: 3];
+                payload[15 +: FW]=tx_count_i[ch*FW +: FW];
                 if(arg==1) begin
                     payload=0;
                     payload[15:0]=resident_tag_i[ch*16 +: 16];
-                    payload[18:16]=rx_count_i[ch*3 +: 3];
+                    payload[18:16]=rx_count_i[ch*FW +: 3];
                     payload[19]=active_bank_i[ch]; payload[20]=valid_i[ch];
                     payload[21]=error_i[ch]; payload[22]=channel_reset_n_o[ch];
                     payload[23]=execution_enable_o[ch]; payload[24]=update_pending_i[ch];
                     payload[25]=timeout_seen_q[ch];
+                    if(EXTENDED!=0) payload[27:26]=rx_count_i[ch*FW+FW-1 -: 2];
+                end else if(arg==2) begin
+                    payload=0;
+                    payload[0 +: FW]=rx_count_i[ch*FW +: FW];
+                    payload[8 +: FW]=tx_count_i[ch*FW +: FW];
+                    payload[20:16]=line_status_i;
                 end
             end else if (opcode==8'h01) result=OK;
+            else if (opcode==8'h40) result=line_config_accept_i ? OK : REJECTED;
             else if (!channel_reset_n_o[ch]) result=CHANNEL_RESET;
             else case(opcode)
                 8'h10,8'h11,8'h12,8'h13: begin
@@ -112,6 +130,7 @@ module pe_spi_host #(
                     else if (!rx_accept_i[ch]) result=WOULD_BLOCK;
                     else payload[7:0]=rx_data_i[ch*8 +: 8];
                 end
+                8'h32: result=OK;
                 default: result=BAD_COMMAND;
             endcase
         end

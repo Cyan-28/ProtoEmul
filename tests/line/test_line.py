@@ -183,7 +183,7 @@ async def collect(dut, got):
             data.clear()
 
 
-def usb_levels(raw, drop_stuff=False):
+def usb_levels(raw, drop_stuff=False, stuff_ones=False):
     """Pair levels per bit, encoded from scratch."""
     level, ones, out = 0, 0, []
     for bit in bits_of(b"\x80" + raw):
@@ -191,7 +191,8 @@ def usb_levels(raw, drop_stuff=False):
         out.append((level, 1 - level))
         ones = ones + 1 if bit else 0
         if ones == 6 and not drop_stuff:
-            level, ones = 1 - level, 0
+            # stuff_ones: right length and CRC, so only the stuffing rule can object.
+            level, ones = level if stuff_ones else 1 - level, 0
             out.append((level, 1 - level))
     return out + [(0, 0), (0, 0), (0, 1)]
 
@@ -199,9 +200,9 @@ def usb_levels(raw, drop_stuff=False):
 async def drive(dut, levels, bit_ns, jitter=0.0):
     for pos, neg in levels:
         dut.ext_pos.value, dut.ext_neg.value = pos, neg
-        await Timer(round(bit_ns + random.uniform(-jitter, jitter), 3), unit="ns")
+        await Timer(round(1000 * (bit_ns + random.uniform(-jitter, jitter))), unit="ps")
     dut.ext_pos.value, dut.ext_neg.value = 0, 1
-    await Timer(round(3 * bit_ns + random.uniform(0, 25), 3), unit="ns")
+    await Timer(round(1000 * (3 * bit_ns + random.uniform(0, 25))), unit="ps")
 
 
 @cocotb.test()
@@ -254,3 +255,16 @@ async def usb_loopback(dut):
         got.clear()
         await send(dut, b"\x80\x4b" + payload, [])
         assert got == [(b"\x4b" + payload + crc16_usb(payload), 1)]
+
+
+@cocotb.test()
+async def usb_receive_rejects_wrong_stuffed_bit(dut):
+    await start(dut, **USB)
+    got = []
+    cocotb.start_soon(collect(dut, got))
+    payload = b"\xff\x00\x12"
+    raw = b"\xc3" + payload + crc16_usb(payload)
+    for bad in (False, True):
+        got.clear()
+        await drive(dut, usb_levels(raw, stuff_ones=bad), 1e9 / 1.5e6)
+        assert got == [(raw, int(not bad))], got

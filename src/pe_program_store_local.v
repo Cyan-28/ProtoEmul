@@ -4,24 +4,25 @@
 // Payload capture is shared, but its two one-hot validity bits reset locally.
 module pe_program_store_local #(
     parameter integer DEPTH = 32,
-    parameter integer USE_LATCHES = 1
+    parameter integer USE_LATCHES = 1,
+    parameter integer AW = (DEPTH > 32) ? 6 : 5
 ) (
     input wire clk_i, input wire reset_n_i,
     input wire [1:0] channel_reset_n_i,
     input wire write_valid_i, input wire write_channel_i,
-    input wire [4:0] write_addr_i, input wire [15:0] write_data_i,
+    input wire [AW-1:0] write_addr_i, input wire [15:0] write_data_i,
     output wire write_accept_o, output wire write_reject_o,
     output wire write_pending_o, output wire pending_channel_o,
     input wire [1:0] staging_locked_i, input wire [1:0] promote_i,
     output wire [1:0] promote_accept_o, output wire [1:0] active_bank_o,
-    input wire [4:0] fetch_addr_0_i, input wire [4:0] fetch_addr_1_i,
+    input wire [AW-1:0] fetch_addr_0_i, input wire [AW-1:0] fetch_addr_1_i,
     output wire [15:0] fetch_data_0_o, output wire [15:0] fetch_data_1_o
 );
     wire [1:0] channel_live = {2{reset_n_i}} & channel_reset_n_i;
     reg [1:0] active_bank_q, pending_q;
     // Never reset payload/selectors: reset only closes the affected latch gate.
     reg write_channel_q, write_bank_q;
-    reg [4:0] write_addr_q;
+    reg [AW-1:0] write_addr_q;
     reg [15:0] write_data_q;
 
     assign write_accept_o = channel_live[write_channel_i] && write_valid_i &&
@@ -36,7 +37,7 @@ module pe_program_store_local #(
     genvar channel;
     generate for (channel=0; channel<2; channel=channel+1) begin : g_channel
         wire local_reset_n = channel_live[channel];
-        wire [4:0] fetch_addr = (channel==0) ? fetch_addr_0_i : fetch_addr_1_i;
+        wire [AW-1:0] fetch_addr = (channel==0) ? fetch_addr_0_i : fetch_addr_1_i;
         wire [15:0] data_0, data_1;
         assign promote_accept_o[channel] = local_reset_n && promote_i[channel] &&
             staging_locked_i[channel] && !pending_q[channel];
@@ -75,7 +76,7 @@ module pe_program_store_local #(
     end
 `ifndef SYNTHESIS
     initial begin
-        if (DEPTH != 16 && DEPTH != 32) $fatal(1, "DEPTH must be 16 or 32");
+        if (DEPTH != 16 && DEPTH != 32 && DEPTH != 64) $fatal(1, "DEPTH must be 16, 32 or 64");
         if (USE_LATCHES != 0 && USE_LATCHES != 1) $fatal(1, "USE_LATCHES must be 0 or 1");
     end
 `endif

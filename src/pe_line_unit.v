@@ -1,0 +1,141 @@
+`timescale 1ns/1ps
+// The shared packet line engine: host settings, the encoder, the decoder and the
+// byte handshake with whichever channel currently owns it.
+module pe_line_unit (
+    input wire clk_i, input wire reset_n_i,
+    // Host settings. Only the two match words and control may change while enabled.
+    input wire config_write_i, input wire [3:0] config_index_i, input wire [15:0] config_data_i,
+    output wire config_accept_o,
+    output wire enabled_o, output wire owner_o,
+    output reg long_low_o,            // both wires stayed low for 16 cells; host clears
+    output reg [31:0] match_o,
+    // Owning channel. Requests are held until accepted; accepts are same-cycle.
+    input wire owner_live_i,
+    input wire put_i, input wire [7:0] put_data_i, output wire put_ready_o,
+    input wire end_i, input wire end_crc_i, output wire end_ready_o,
+    input wire next_i, output wire next_ready_o,
+    input wire get_i, output wire get_ready_o, output wire get_byte_o, output wire [7:0] get_data_o,
+    output reg get_end_o,             // the latest get found the end, not a byte
+    output wire good_o, output reg underrun_o, output wire busy_o,
+    input wire pos_i, input wire neg_i,
+    output wire pos_o, output wire neg_o, output wire oe_o
+);
+    reg [15:0] cfg [0:7];
+    reg enabled_q, owner_q;
+    wire control = config_index_i == 10;
+    wire match_word = config_index_i == 8 || config_index_i == 9;
+    assign config_accept_o = config_write_i && reset_n_i && config_index_i <= 10 &&
+        (control || match_word || !enabled_q);
+    assign enabled_o = enabled_q;
+    assign owner_o = owner_q;
+    integer i;
+    always @(posedge clk_i or negedge reset_n_i) begin
+        if (!reset_n_i) begin
+            for (i = 0; i < 8; i = i + 1) cfg[i] <= 0;
+            match_o <= 0; enabled_q <= 0; owner_q <= 0;
+        end else if (config_accept_o) begin
+            if (control) begin enabled_q <= config_data_i[0]; owner_q <= config_data_i[1]; end
+            else if (config_index_i == 8) match_o[15:0] <= config_data_i;
+            else if (config_index_i == 9) match_o[31:16] <= config_data_i;
+            else cfg[config_index_i[2:0]] <= config_data_i;
+        end
+    end
+    wire [23:0] step = {cfg[1][7:0], cfg[0]};
+    wire [1:0] code = cfg[1][9:8];
+    wire [2:0] stuff = cfg[1][12:10];
+    wire idle_level = cfg[1][13], eop_level = cfg[1][14];
+    wire [31:0] poly = {cfg[4], cfg[3]}, residue = {cfg[6], cfg[5]};
+    wire [5:0] crc_bits = cfg[7][5:0];
+    reg [31:0] init;
+    always @* for (i = 0; i < 32; i = i + 1) init[i] = cfg[7][6] && (i < crc_bits);
+
+    // Losing the owner or the enable stops everything and releases the wires.
+    wire live = enabled_q && owner_live_i;
+    reg run_q;
+    always @(posedge clk_i or negedge reset_n_i)
+        if (!reset_n_i) run_q <= 0; else run_q <= live;
+
+    // Transmit: one waiting byte and one waiting end marker.
+    reg held_q, ending_q, ending_crc_q, spoiled_q;
+    reg [7:0] held_data_q;
+    wire tx_ready, tx_busy, tx_underrun;
+    wire tx_take = tx_ready && held_q;
+    assign busy_o = held_q || ending_q || tx_busy;
+    assign put_ready_o = run_q && !ending_q && (!held_q || tx_take);
+    assign end_ready_o = run_q && !ending_q;
+    always @(posedge clk_i or negedge reset_n_i) begin
+        if (!reset_n_i) begin
+            held_q <= 0; held_data_q <= 0; ending_q <= 0; ending_crc_q <= 0;
+            spoiled_q <= 0; underrun_o <= 0;
+        end else if (!run_q) begin
+            held_q <= 0; ending_q <= 0; spoiled_q <= 0; underrun_o <= 0;
+        end else begin
+            if (tx_take) held_q <= 0;
+            if (put_i && put_ready_o && !spoiled_q && !tx_underrun) begin
+                held_q <= 1; held_data_q <= put_data_i;
+                if (!tx_busy) underrun_o <= 0;
+            end
+            // After a gap the rest of that packet is swallowed, so its tail can
+            // never go out looking like a new packet.
+            if (tx_underrun) begin spoiled_q <= 1; underrun_o <= 1; end
+            if (end_i && end_ready_o) begin
+                ending_q <= 1; ending_crc_q <= end_crc_i; spoiled_q <= 0;
+            end else if (ending_q && !held_q && !tx_busy) ending_q <= 0;
+        end
+    end
+    pe_line_tx tx (
+        .clk_i(clk_i), .reset_n_i(reset_n_i), .enable_i(run_q), .step_i(step), .code_i(code), .stuff_i(stuff),
+        .idle_level_i(idle_level), .eop_zero_i(cfg[2][3:0]), .eop_drive_i(cfg[2][7:4]),
+        .eop_level_i(eop_level), .crc_poly_i(poly), .crc_init_i(init), .crc_invert_i(cfg[7][7]),
+        .crc_bits_i(ending_crc_q ? crc_bits : 6'd0), .crc_skip_i(cfg[2][11:8]),
+        .valid_i(held_q), .data_i(held_data_q), .end_i(ending_q),
+        .ready_o(tx_ready), .busy_o(tx_busy), .underrun_o(tx_underrun),
+        .pos_o(pos_o), .neg_o(neg_o), .oe_o(oe_o)
+    );
+
+    // Receive: deaf while sending, so our own packet is never taken as input.
+    reg byte_q, late_q, done_q, ok_q;
+    reg [7:0] byte_data_q;
+    wire rx_valid, rx_active, rx_done, rx_ok, rx_low;
+    wire [7:0] rx_data;
+    pe_line_rx rx (
+        .clk_i(clk_i), .reset_n_i(reset_n_i), .enable_i(run_q && !busy_o), .pos_i(pos_i), .neg_i(neg_i),
+        .step_i(step), .nrzi_i(code == 1), .stuff_i(stuff), .sync_i(cfg[7][15:8]),
+        .crc_poly_i(poly), .crc_residue_i(residue), .crc_init_i(init), .crc_skip_i(cfg[2][15:12]),
+        .valid_o(rx_valid), .data_o(rx_data), .active_o(rx_active), .done_o(rx_done), .ok_o(rx_ok),
+        .low_sample_o(rx_low)
+    );
+    assign next_ready_o = run_q && !busy_o && !rx_active && !rx_done;
+    assign get_byte_o = byte_q;
+    assign get_data_o = byte_data_q;
+    assign get_ready_o = run_q && (byte_q || done_q);
+    assign good_o = done_q && ok_q && !late_q;
+    reg [4:0] low_q;
+    always @(posedge clk_i or negedge reset_n_i) begin
+        if (!reset_n_i) begin
+            byte_q <= 0; byte_data_q <= 0; late_q <= 0; done_q <= 0; ok_q <= 0; get_end_o <= 0;
+            low_q <= 0; long_low_o <= 0;
+        end else if (!run_q) begin
+            byte_q <= 0; late_q <= 0; done_q <= 0; get_end_o <= 0; low_q <= 0; long_low_o <= 0;
+        end else begin
+            if (next_i && next_ready_o) begin
+                byte_q <= 0; late_q <= 0; done_q <= 0; get_end_o <= 0;
+            end else begin
+                if (get_i && get_ready_o) begin
+                    byte_q <= 0; get_end_o <= !byte_q;
+                end
+                if (rx_valid) begin
+                    byte_q <= 1; byte_data_q <= rx_data;
+                    // Unread data, including a packet nobody asked for yet.
+                    if (byte_q && !(get_i && get_ready_o)) late_q <= 1;
+                    if (done_q) late_q <= 1;
+                end
+                if (rx_done) begin done_q <= 1; ok_q <= rx_ok; end
+            end
+            if (pos_i || neg_i) low_q <= 0;
+            else if (rx_low && !low_q[4]) low_q <= low_q + 1'b1;
+            if (low_q[4]) long_low_o <= 1;
+            else if (config_accept_o && control && config_data_i[2]) long_low_o <= 0;
+        end
+    end
+endmodule

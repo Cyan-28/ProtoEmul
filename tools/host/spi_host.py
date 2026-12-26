@@ -14,6 +14,8 @@ class Op(IntEnum):
     COMMIT_ENABLE = 0x21
     TX = 0x30
     RX = 0x31
+    CLEAR_TX = 0x32  # extended core only: discard bytes not yet sent
+    LINE = 0x40  # extended core only: packet line engine settings
 
 
 class Result(IntEnum):
@@ -45,16 +47,18 @@ class Request:
         arg = self.argument
         if not 0 <= arg <= 0xffffffff:
             raise ValueError('argument must fit 32 bits')
-        if op == Op.STATUS and arg not in (0, 1):
+        if op == Op.STATUS and arg not in (0, 1, 2):
             raise ValueError('unknown status page')
-        if op in (Op.FINISH, Op.ABORT, Op.RX) and arg:
+        if op in (Op.FINISH, Op.ABORT, Op.RX, Op.CLEAR_TX) and arg:
             raise ValueError('reserved argument must be zero')
         if op == Op.CONTROL and arg not in (0, 1, 3):
             raise ValueError('CONTROL: 0 reset, 1 released/disabled, 3 enabled')
-        if op == Op.WORD and (arg >> 24 or (arg >> 16) >= 36):
+        if op == Op.WORD and (arg >> 24 or (arg >> 16) >= 68):
             raise ValueError('word index outside largest supported image')
         if op in (Op.COMMIT, Op.COMMIT_ENABLE) and (arg >> 18 or not arg & 0xffff):
             raise ValueError('COMMIT needs nonzero timeout and two flush bits')
+        if op == Op.LINE and (arg >> 20 or (arg >> 16) > 10 or self.channel):
+            raise ValueError('LINE needs channel 0, an index 0..10 and 16 data bits')
         if op == Op.TX and arg > 255:
             raise ValueError('TX argument must be a byte')
         return bytes((0xa5, self.sequence, op, self.channel | (self.bank << 1))) + \
@@ -73,7 +77,7 @@ class Request:
         if result != Result.OK and payload:
             raise ValueError('failed operation has invalid payload')
         if result == Result.OK:
-            mask = ((0x3ffffff if self.argument == 1 else 0x3ffff)
+            mask = ({0: 0xfffff, 1: 0xfffffff, 2: 0x1f1f1f}[self.argument]
                     if self.operation == Op.STATUS else 0xff if self.operation == Op.RX else 0)
             if payload & ~mask:
                 raise ValueError('reserved response payload bits set')
@@ -92,25 +96,36 @@ class Response:
 
 
 def decode_status(payload: int) -> dict:
-    if not 0 <= payload <= 0x3ffff:
+    if not 0 <= payload <= 0xfffff:
         raise ValueError('reserved status bits set')
     names = ('reset_released', 'enabled', 'bank', 'image_ready', 'active_valid',
              'error', 'sequencer_fault', 'rx_overflow', 'runtime_active')
     status = {name: bool(payload & (1 << bit)) for bit, name in enumerate(names)}
     status['pc'] = (payload >> 9) & 63
-    status['tx_count'] = (payload >> 15) & 7
+    status['tx_count'] = (payload >> 15) & 31
     return status
 
 
-def decode_lifecycle(payload: int) -> dict:
+def decode_lifecycle(payload: int, depth: int = 4) -> dict:
     """STATUS page 1 is one atomic snapshot; tag is active only when valid is true."""
-    if not 0 <= payload <= 0x3ffffff:
+    if not 0 <= payload <= 0xfffffff:
         raise ValueError('reserved lifecycle bits set')
     names = ('bank', 'active_valid', 'error', 'reset_released', 'enabled',
              'update_pending', 'timeout_seen')
     status = {name: bool(payload & (1 << bit)) for bit, name in enumerate(names, 19)}
     status['resident_tag'] = payload & 0xffff
-    status['rx_count'] = (payload >> 16) & 7
+    status['rx_count'] = ((payload >> 16) & 7) | ((payload >> 26) << 3)
     status['rx_empty'] = status['rx_count'] == 0
-    status['rx_full'] = status['rx_count'] == 4
+    # Queue depth is 4 on the basic core and 16 on the extended one.
+    status['rx_full'] = status['rx_count'] == depth
+    return status
+
+
+def decode_queues(payload: int) -> dict:
+    """STATUS page 2, extended core: queue levels and the packet line engine."""
+    if payload & ~0x1f1f1f:
+        raise ValueError('reserved queue status bits set')
+    names = ('line_enabled', 'line_owner', 'line_busy', 'line_underrun', 'line_long_low')
+    status = {name: bool(payload & (1 << bit)) for bit, name in enumerate(names, 16)}
+    status['rx_count'], status['tx_used'] = payload & 31, (payload >> 8) & 31
     return status

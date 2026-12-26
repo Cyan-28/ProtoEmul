@@ -1,11 +1,11 @@
-# 10 MHz is the requested clock; see the gds workflow for achieved timing.
+# 24 MHz is what low-speed USB needs; see the gds workflow for achieved timing.
 project:
   title: "Safely replaceable protocol channels"
   author: "hsyad"
   discord: ""
   description: "Two programmable channels with independently replaceable protocol programs"
   language: "Verilog"
-  clock_hz: 10000000
+  clock_hz: 24000000
   tiles: "8x4"
   top_module: "tt_um_hsyad_protocol_emulator"
   source_files:
@@ -22,6 +22,10 @@ project:
     - "pe_input_sync.v"
     - "pe_transfer_engine.v"
     - "pe_fifo.v"
+    - "pe_packet_fifo.v"
+    - "pe_line_tx.v"
+    - "pe_line_rx.v"
+    - "pe_line_unit.v"
     - "pe_channel_queues.v"
     - "pe_pin_bank.v"
     - "pe_channel.v"

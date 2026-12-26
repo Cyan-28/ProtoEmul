@@ -3,6 +3,7 @@
 // Inputs are synchronous events, not SPI commands. See the queue handoff.
 module pe_channel_queues #(
     parameter integer DEPTH = 4,
+    parameter integer TENTATIVE = 0,
     parameter integer ADDR_WIDTH = (DEPTH <= 1) ? 1 : $clog2(DEPTH)
 ) (
     input wire clk_i, input wire reset_n_i,
@@ -24,7 +25,13 @@ module pe_channel_queues #(
     output wire program_rx_ready_o, output wire program_rx_accept_o,
     output wire tx_empty_o, output wire tx_full_o,
     output wire rx_empty_o, output wire rx_full_o,
-    output wire [ADDR_WIDTH:0] tx_count_o, output wire [ADDR_WIDTH:0] rx_count_o
+    output wire [ADDR_WIDTH:0] tx_count_o, output wire [ADDR_WIDTH:0] rx_count_o,
+    // Tentative access, used only when TENTATIVE is set. Keep, rewind and drop
+    // are accepted instructions already cleared by the safety arbiter.
+    input wire program_tx_tentative_i, input wire program_tx_keep_i, input wire program_tx_rewind_i,
+    input wire host_tx_clear_i,
+    input wire program_rx_tentative_i, input wire program_rx_keep_i, input wire program_rx_drop_i,
+    output wire tx_any_o, output wire tx_packet_o, output wire rx_lost_o
 );
     reg pending_q;
     reg [1:0] flush_q;
@@ -48,22 +55,67 @@ module pe_channel_queues #(
         end
     end
 
-    pe_fifo #(.WIDTH(8), .DEPTH(DEPTH), .ADDR_WIDTH(ADDR_WIDTH)) tx (
-        .clk_i(clk_i), .reset_n_i(reset_n_i), .flush_i(flush_applied_o[0]),
-        .push_i(host_tx_push_i), .push_data_i(host_tx_data_i),
-        .pop_i(program_tx_pop_i && program_allow_i),
-        .push_ready_o(tx_push_ready), .pop_ready_o(program_tx_ready_o),
-        .push_accept_o(host_tx_accept_o), .pop_accept_o(program_tx_accept_o),
-        .head_o(tx_head), .empty_o(tx_empty_o), .full_o(tx_full_o), .count_o(tx_count_o)
-    );
-    pe_fifo #(.WIDTH(8), .DEPTH(DEPTH), .ADDR_WIDTH(ADDR_WIDTH)) rx (
-        .clk_i(clk_i), .reset_n_i(reset_n_i), .flush_i(flush_applied_o[1]),
-        .push_i(program_rx_push_i && program_allow_i), .push_data_i(program_rx_data_i),
-        .pop_i(host_rx_pop_i),
-        .push_ready_o(program_rx_ready_o), .pop_ready_o(rx_pop_ready),
-        .push_accept_o(program_rx_accept_o), .pop_accept_o(host_rx_accept_o),
-        .head_o(rx_head), .empty_o(rx_empty_o), .full_o(rx_full_o), .count_o(rx_count_o)
-    );
+    generate if (TENTATIVE != 0) begin : packet_queues
+        // A new program starts with nothing tentative: unconfirmed reads return
+        // to the queue and unconfirmed writes are discarded.
+        wire [ADDR_WIDTH:0] tx_unread, rx_used;
+        reg lost_q;
+        pe_packet_fifo #(.WIDTH(8), .DEPTH(DEPTH)) tx (
+            .clk_i(clk_i), .reset_n_i(reset_n_i), .flush_i(flush_applied_o[0] || host_tx_clear_i),
+            .push_i(host_tx_push_i), .push_tentative_i(1'b0), .push_data_i(host_tx_data_i),
+            .push_keep_i(1'b0), .push_drop_i(1'b0),
+            .pop_i(program_tx_pop_i && program_allow_i), .pop_tentative_i(program_tx_tentative_i),
+            .pop_keep_i(program_tx_keep_i), .pop_rewind_i(program_tx_rewind_i || activation_consumed_o),
+            .push_ready_o(tx_push_ready), .push_accept_o(host_tx_accept_o),
+            .pop_ready_o(program_tx_ready_o), .pop_accept_o(program_tx_accept_o),
+            .head_o(tx_head), .count_o(tx_unread), .used_o(tx_count_o)
+        );
+        pe_packet_fifo #(.WIDTH(8), .DEPTH(DEPTH)) rx (
+            .clk_i(clk_i), .reset_n_i(reset_n_i), .flush_i(flush_applied_o[1]),
+            .push_i(program_rx_push_i && program_allow_i), .push_tentative_i(program_rx_tentative_i),
+            .push_data_i(program_rx_data_i),
+            .push_keep_i(program_rx_keep_i), .push_drop_i(program_rx_drop_i || activation_consumed_o),
+            .pop_i(host_rx_pop_i), .pop_tentative_i(1'b0), .pop_keep_i(1'b0), .pop_rewind_i(1'b0),
+            .push_ready_o(program_rx_ready_o), .push_accept_o(program_rx_accept_o),
+            .pop_ready_o(rx_pop_ready), .pop_accept_o(host_rx_accept_o),
+            .head_o(rx_head), .count_o(rx_count_o), .used_o(rx_used)
+        );
+        assign tx_empty_o = tx_count_o == 0;
+        assign tx_full_o = tx_count_o == DEPTH;
+        assign rx_empty_o = rx_count_o == 0;
+        assign rx_full_o = rx_used == DEPTH;
+        assign tx_any_o = tx_unread != 0;
+        // The byte at the head is a length and that many more bytes follow it.
+        assign tx_packet_o = tx_any_o && ({{(8-ADDR_WIDTH){1'b0}}, tx_unread} > {1'b0, tx_head});
+        // A tentative byte found no space, so the group must not be kept.
+        assign rx_lost_o = lost_q;
+        always @(posedge clk_i or negedge reset_n_i) begin
+            if (!reset_n_i) lost_q <= 0;
+            else if (program_rx_keep_i || program_rx_drop_i || activation_consumed_o) lost_q <= 0;
+            else if (program_rx_push_i && program_allow_i && program_rx_tentative_i && !program_rx_accept_o)
+                lost_q <= 1;
+        end
+    end else begin : byte_queues
+        pe_fifo #(.WIDTH(8), .DEPTH(DEPTH), .ADDR_WIDTH(ADDR_WIDTH)) tx (
+            .clk_i(clk_i), .reset_n_i(reset_n_i), .flush_i(flush_applied_o[0]),
+            .push_i(host_tx_push_i), .push_data_i(host_tx_data_i),
+            .pop_i(program_tx_pop_i && program_allow_i),
+            .push_ready_o(tx_push_ready), .pop_ready_o(program_tx_ready_o),
+            .push_accept_o(host_tx_accept_o), .pop_accept_o(program_tx_accept_o),
+            .head_o(tx_head), .empty_o(tx_empty_o), .full_o(tx_full_o), .count_o(tx_count_o)
+        );
+        pe_fifo #(.WIDTH(8), .DEPTH(DEPTH), .ADDR_WIDTH(ADDR_WIDTH)) rx (
+            .clk_i(clk_i), .reset_n_i(reset_n_i), .flush_i(flush_applied_o[1]),
+            .push_i(program_rx_push_i && program_allow_i), .push_data_i(program_rx_data_i),
+            .pop_i(host_rx_pop_i),
+            .push_ready_o(program_rx_ready_o), .pop_ready_o(rx_pop_ready),
+            .push_accept_o(program_rx_accept_o), .pop_accept_o(host_rx_accept_o),
+            .head_o(rx_head), .empty_o(rx_empty_o), .full_o(rx_full_o), .count_o(rx_count_o)
+        );
+        assign tx_any_o = !tx_empty_o;
+        assign tx_packet_o = 1'b0;
+        assign rx_lost_o = 1'b0;
+    end endgenerate
     // Accept is also the read-payload-valid indication; rejected reads expose zero.
     assign program_tx_data_o = program_tx_accept_o ? tx_head : 8'b0;
     assign host_rx_data_o = host_rx_accept_o ? rx_head : 8'b0;

@@ -6,8 +6,9 @@ This file is used to generate the Tiny Tapeout datasheet.
 
 This chip emulates serial protocols in software. It has two independent channels,
 each with four bidirectional pins and its own small processor. The host uploads a
-program of up to 32 instructions to a channel, and that program decides whether
-the pins behave as a UART, an SPI controller, an SPI device or an I2C controller.
+program of up to 64 instructions to a channel, and that program decides whether
+the pins behave as a UART, an SPI controller, an SPI device, an I2C controller, a low-speed USB
+device or a 10BASE-T Ethernet transmitter.
 
 Each channel holds two program images. The host can write a new image into the
 spare bank while the current program keeps running, then ask for a swap. A program
@@ -17,8 +18,15 @@ before a host-set deadline, the channel stops and reports an error. The other
 channel keeps running throughout.
 
 Uploads carry a CRC-16, so the hardware refuses to activate an incomplete or
-corrupted image. Each channel also has four-byte transmit and receive queues, a
+corrupted image. Each channel also has 16-byte transmit and receive queues, a
 programmable bit-rate timer, a shift engine and open-drain output support.
+
+One channel at a time can also use the packet line engine. It handles the parts of
+a packet protocol that are too fast for instructions: line coding (NRZ, NRZI or
+Manchester), bit stuffing, CRC up to 32 bits, sync detection and end-of-packet
+markers. All of these are host settings, so USB and Ethernet use the same hardware.
+Packet contents, replies and retries stay in the program.
+`docs/packet-instructions.md` has the details.
 
 Instruction encodings are in `tools/assembler/proto_asm.py`, example programs are
 in `programs/`, and the design is described in `docs/architecture.md`.
@@ -26,15 +34,15 @@ in `programs/`, and the design is described in `docs/architecture.md`.
 ## How to test
 
 The host interface is SPI mode 0, most significant bit first. SCK high and low
-times must each be at least four system clocks. At 10 MHz that allows up to
-1.25 MHz.
+times must each be at least four system clocks. At 24 MHz that allows up to
+3 MHz.
 
-1. Apply a 10 MHz clock and hold `rst_n` low, then release it.
+1. Apply a 24 MHz clock and hold `rst_n` low, then release it.
 2. Release a channel from reset, upload a program image, commit it and enable the
    channel. `tools/host/spi_client.py` implements these steps in Python over any
    function that performs one 17-byte SPI exchange.
 3. For a UART transmitter, load `programs/uart_tx_8n1_proto.asm` into channel 0
-   with a period of 87 clocks. This gives about 115200 baud on `uio[0]`.
+   with a period of 208 clocks. This gives about 115200 baud on `uio[0]`.
 4. Queue bytes with the client's `put_byte` and watch them on a serial terminal.
 
 The program memory is lost when the design is deselected or powered off, so upload
@@ -42,11 +50,13 @@ the programs again after selecting it.
 
 `test/test.py` runs the whole sequence in simulation: it loads both channels, reads
 an emulated SPI device, and replaces that device's program while the other channel
-transmits.
+transmits. `tests/chip/` does the same for USB enumeration and Ethernet frames.
 
 ## External hardware
 
 - An SPI host to load programs, such as the microcontroller on the demo board.
 - Pull-up resistors on I2C lines, and on MISO for the open-drain SPI device program.
+- For USB, a 1.5 kohm pull-up from `uio[1]` (D-) to 3.3 V, and series resistors.
+- For Ethernet, a 10BASE-T transformer and matching network on `uio[0]` and `uio[1]`.
 - `uo[0]` always drives. If the host's MISO line is shared with other devices, add a
   tristate buffer enabled by `uo[1]`.

@@ -1,0 +1,42 @@
+"""Settings for the packet line engine, as the words SpiClient.line_setup sends."""
+
+NRZ, NRZI, MANCHESTER = 0, 1, 2
+
+
+def words(clock_hz, cell_hz, code, *, stuff=0, idle_level=0, eop_level=0, eop_zero=0, eop_drive=0,
+          tx_skip=0, rx_skip=0, poly=0, residue=0, crc_bits=0, crc_ones=True, crc_invert=True, sync=0):
+    """cell_hz is the symbol rate: the bit rate, or twice that for Manchester."""
+    step = round((1 << 24) * cell_hz / clock_hz)
+    if not 0 < step <= 1 << 23:
+        raise ValueError("a cell needs at least two clocks")
+    limits = dict(code=(code, 2), stuff=(stuff, 7), idle_level=(idle_level, 1), eop_level=(eop_level, 1),
+                  eop_zero=(eop_zero, 15), eop_drive=(eop_drive, 15), tx_skip=(tx_skip, 15), rx_skip=(rx_skip, 15),
+                  crc_bits=(crc_bits, 32), sync=(sync, 255), poly=(poly, 2**32 - 1), residue=(residue, 2**32 - 1))
+    for name, (value, limit) in limits.items():
+        if not 0 <= value <= limit:
+            raise ValueError(f"{name} must be 0..{limit}")
+    return [step & 0xFFFF,
+            (step >> 16) | (code << 8) | (stuff << 10) | (idle_level << 13) | (eop_level << 14),
+            eop_zero | (eop_drive << 4) | (tx_skip << 8) | (rx_skip << 12),
+            poly & 0xFFFF, poly >> 16, residue & 0xFFFF, residue >> 16,
+            crc_bits | (int(crc_ones) << 6) | (int(crc_invert) << 7) | (sync << 8)]
+
+
+def usb_low_speed(clock_hz):
+    """Pin 0 is D+, pin 1 is D-."""
+    return words(clock_hz, 1.5e6, NRZI, stuff=6, eop_zero=2, eop_drive=1, tx_skip=2, rx_skip=1,
+                 poly=0xA001, residue=0xB001, crc_bits=16, sync=0x80)
+
+
+def ethernet_10base_t(clock_hz):
+    return words(clock_hz, 20e6, MANCHESTER, eop_drive=6, eop_level=1, tx_skip=8, poly=0xEDB88320, crc_bits=32)
+
+
+def usb_token(address, endpoint):
+    """The two token bytes as the accumulator holds them, CRC5 included."""
+    value = address | (endpoint << 7)
+    crc = 0x1F
+    for bit in range(11):
+        crc = (crc >> 1) ^ (0x14 if (crc ^ (value >> bit)) & 1 else 0)
+    value |= (crc ^ 0x1F) << 11
+    return ((value & 255) << 8) | (value >> 8)

@@ -9,10 +9,10 @@ ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(sys.argv[1]).resolve()
 MUTANTS = {
     "tx_stuff_off_by_one": ("pe_line_tx.v", "(ones_q == stuff_i)", "(ones_q == stuff_i + 1'b1)"),
-    "tx_crc_not_inverted": ("pe_line_tx.v", "!crc_q[0])", "crc_q[0])"),
+    "tx_crc_not_inverted": ("pe_line_tx.v", "(crc_q[0] ^ crc_invert_i)", "crc_q[0]"),
     "tx_skip_ignored": ("pe_line_tx.v", "wire crc_skip_now = (skip_q != 0);", "wire crc_skip_now = 1'b0;"),
     "tx_manchester_inverted": ("pe_line_tx.v", "(manchester ? !next_bit : next_bit)", "next_bit"),
-    "tx_underrun_silent": ("pe_line_tx.v", "if (need_byte) underrun_o <= 1;", ""),
+    "tx_underrun_silent": ("pe_line_tx.v", "if (need_byte && !end_i) underrun_o <= 1;", ""),
     "tx_stale_crc": ("pe_line_tx.v", "crc_q <= crc_init_i;", ""),
     "rx_no_recentre": ("pe_line_rx.v", "phase_q <= moved ? {1'b1, {(NCO_WIDTH-1){1'b0}}} : ", "phase_q <= "),
     "rx_ignores_stuff_error": ("pe_line_rx.v", "if (value) stuff_error_q <= 1;", ""),

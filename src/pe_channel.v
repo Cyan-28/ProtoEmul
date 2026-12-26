@@ -5,7 +5,8 @@ module pe_channel #(
     parameter integer CHANNEL_ID=0, IMAGE_WORDS=32,
     parameter integer INDEX_WIDTH=$clog2(IMAGE_WORDS+1),
     parameter integer DIV_WIDTH=16, WATCHDOG_WIDTH=16,
-    parameter integer INPUT_SYNC=0, SERIAL_INPUT_PIN=0, ALLOW_RX_ONLY=0, ALLOW_PAIRED=0
+    parameter integer INPUT_SYNC=0, SERIAL_INPUT_PIN=0, ALLOW_RX_ONLY=0, ALLOW_PAIRED=0,
+    parameter integer FIFO_DEPTH=4, TENTATIVE=0, FW=$clog2(FIFO_DEPTH)+1
 ) (
     input wire clk_i, input wire reset_n_i,
     // Development loader commands and private-store connection.
@@ -49,7 +50,7 @@ module pe_channel #(
     output wire host_tx_accept_o, output wire host_tx_retry_o, output wire host_tx_block_o,
     input wire host_rx_pop_i, output wire [7:0] host_rx_data_o,
     output wire host_rx_accept_o, output wire host_rx_retry_o, output wire host_rx_block_o,
-    output wire [2:0] tx_count_o, output wire [2:0] rx_count_o,
+    output wire [FW-1:0] tx_count_o, output wire [FW-1:0] rx_count_o,
     // Sequencer observations; grants remain owned by activation. The launch
     // mode inputs are ignored unless their ALLOW_* parameter is set. The
     // programmable caller offers mutually exclusive receive-only/paired modes.
@@ -58,7 +59,10 @@ module pe_channel #(
     input wire receive_only_i,
     input wire paired_i,
     output wire [15:0] resident_tag_o,
-    output wire update_pending_o
+    output wire update_pending_o,
+    input wire host_tx_clear_i, tx_tentative_i, tx_keep_i, tx_rewind_i,
+    input wire rx_tentative_i, rx_keep_i, rx_drop_i,
+    output wire tx_any_o, tx_packet_o, rx_empty_o, rx_lost_o
 );
     wire [4:0] requests={pin_write_i,rx_push_i,tx_pop_i,launch_i,safe_i};
     wire single_action=(requests & (requests-5'd1))==0;
@@ -140,7 +144,7 @@ module pe_channel #(
         .delay_remaining_o(),.count_remaining_o(),.levels_i(observed_levels),.rising_o(rising_o),.falling_o(falling_o),
         .paired_i(paired_request),.paired_o(paired),.phase_o(phase)
     );
-    pe_channel_queues queues (
+    pe_channel_queues #(.DEPTH(FIFO_DEPTH),.TENTATIVE(TENTATIVE)) queues (
         .clk_i(clk_i),.reset_n_i(reset_n_i),.commit_accept_i(commit_accept_o),.commit_flush_i(flush_i),
         .activation_success_i(success_o),.activation_abort_i(abort_update),.update_pending_o(update_pending_o),.frozen_flush_o(),
         .activation_consumed_o(),.flush_applied_o(),
@@ -154,8 +158,11 @@ module pe_channel #(
         .program_tx_pop_i((tx_pop_i && single_action) || (fifo_launch && launch_accept_o)),
         .program_tx_ready_o(tx_ready),.program_tx_accept_o(fifo_tx_accept),.program_tx_data_o(fifo_tx_data),
         .program_rx_push_i(rx_push_i && single_action),.program_rx_data_i(rx_push_data_i),.program_rx_ready_o(rx_ready),
-        .program_rx_accept_o(rx_push_accept_o),.tx_empty_o(),.tx_full_o(),.rx_empty_o(),.rx_full_o(),
-        .tx_count_o(tx_count_o),.rx_count_o(rx_count_o)
+        .program_rx_accept_o(rx_push_accept_o),.tx_empty_o(),.tx_full_o(),.rx_empty_o(rx_empty_o),.rx_full_o(),
+        .tx_count_o(tx_count_o),.rx_count_o(rx_count_o),
+        .host_tx_clear_i(host_tx_clear_i),.program_tx_tentative_i(tx_tentative_i),.program_tx_keep_i(tx_keep_i),.program_tx_rewind_i(tx_rewind_i),
+        .program_rx_tentative_i(rx_tentative_i),.program_rx_keep_i(rx_keep_i),.program_rx_drop_i(rx_drop_i),
+        .tx_any_o(tx_any_o),.tx_packet_o(tx_packet_o),.rx_lost_o(rx_lost_o)
     );
     pe_pin_bank pins (
         .clk_i(clk_i),.reset_n_i(reset_n_i),.hold_i(pin_hold),.write_i(pin_event || paired_launch || pin_write_accept_o),

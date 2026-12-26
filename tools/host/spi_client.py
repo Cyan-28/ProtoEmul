@@ -5,7 +5,7 @@ bytes, and enforce its own I/O timeout. No device is opened and nothing is retri
 One client owns the link; concurrent calls/external channel changes are unsupported.
 """
 from dev_image import pack, integer
-from spi_host import Request, Op, Result, decode_status, decode_lifecycle
+from spi_host import Request, Op, Result, decode_status, decode_lifecycle, decode_queues
 
 
 class OutcomeUnknown(RuntimeError):
@@ -28,8 +28,8 @@ class ActivationFailed(RuntimeError):
 
 class SpiClient:
     def __init__(self, exchange, depth=32):
-        if not callable(exchange) or depth not in (16, 32):
-            raise ValueError('need an exchange callable and depth 16 or 32')
+        if not callable(exchange) or depth not in (16, 32, 64):
+            raise ValueError('need an exchange callable and depth 16, 32 or 64')
         self.exchange, self.depth, self.sequence = exchange, depth, 0
 
     def command(self, operation, channel, argument=0, bank=0):
@@ -50,7 +50,7 @@ class SpiClient:
         self.command(Op.CONTROL, channel, int(released) | (int(enabled) << 1))
 
     def status(self, channel):
-        return decode_lifecycle(self.command(Op.STATUS, channel, 1))
+        return decode_lifecycle(self.command(Op.STATUS, channel, 1), 16 if self.depth == 64 else 4)
 
     def basic_status(self, channel):
         return decode_status(self.command(Op.STATUS, channel))
@@ -99,3 +99,20 @@ class SpiClient:
 
     def get_byte(self, channel):
         return self.command(Op.RX, channel)
+
+    def clear_tx(self, channel):
+        self.command(Op.CLEAR_TX, channel)
+
+    def queues(self, channel):
+        return decode_queues(self.command(Op.STATUS, channel, 2))
+
+    def line_word(self, index, value):
+        self.command(Op.LINE, 0, (index << 16) | integer(value, 0, 65535, 'line word'))
+
+    def line_setup(self, words, owner):
+        """Load line_config.words() with the engine off, then give it to a channel."""
+        owner = integer(owner, 0, 1, 'owner')
+        self.line_word(10, 0)
+        for index, value in enumerate(words):
+            self.line_word(index, value)
+        self.line_word(10, 1 | (owner << 1))

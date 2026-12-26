@@ -1,5 +1,6 @@
 `default_nettype none
-// Tiny Tapeout integration candidate: two channels, 32 words, latch storage.
+// Tiny Tapeout integration candidate: two channels, 64 words, latch
+// storage, 16-byte packet queues and one shared packet line engine.
 module tt_um_hsyad_protocol_emulator (
     input wire [7:0] ui_in,
     output wire [7:0] uo_out,
@@ -10,7 +11,13 @@ module tt_um_hsyad_protocol_emulator (
 );
     wire miso, miso_oe;
     wire [7:0] channel_oe;
-    pe_spi_programmable_proto #(.DEPTH(32), .USE_LATCHES(1)) core (
+`ifdef PE_SIM_FLOP_STORE
+    // Long simulations only: the latch model is several times slower to simulate.
+    localparam integer LATCHES = 0;
+`else
+    localparam integer LATCHES = 1;
+`endif
+    pe_spi_programmable_proto #(.DEPTH(64), .USE_LATCHES(LATCHES), .EXTENDED(1), .FIFO_DEPTH(16)) core (
         .clk_i(clk), .reset_n_i(rst_n),
         .host_cs_n_i(ui_in[0]), .host_sck_i(ui_in[1]), .host_mosi_i(ui_in[2]),
         .host_miso_o(miso), .host_miso_oe_o(miso_oe),

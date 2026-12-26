@@ -140,12 +140,12 @@ async def live_swap_through_pins(dut):
     async def exchange(frame):
         return await host_exchange(dut, pins, frame)
 
-    client = SpiClient(exchange, depth=32)
+    client = SpiClient(exchange, depth=64)
 
     @bridge
     def start(channel, program, bank, tag, period):
         client.control(channel)
-        image = client.upload(make_image(program, 32, channel, bank, tag, period)[0])
+        image = client.upload(make_image(program, 64, channel, bank, tag, period)[0])
         client.commit(channel, 64)
         client.wait_active(channel, bank, tag)
         client.control(channel, enabled=True)
@@ -153,7 +153,7 @@ async def live_swap_through_pins(dut):
 
     @bridge
     def swap(channel, program, bank, tag, period):
-        client.upload(make_image(program, 32, channel, bank, tag, period)[0])
+        client.upload(make_image(program, 64, channel, bank, tag, period)[0])
         client.commit(channel, 1000, enable=True)
         return client.wait_active(channel, bank, tag)
 
@@ -183,7 +183,7 @@ async def live_swap_through_pins(dut):
     # The host link is shared, so one more byte follows every second load command:
     # three exchanges take slightly less time than one UART frame.
     frames.clear()
-    second = [(37 * n + 11) & 0xFF for n in range(26)]
+    second = [(37 * n + 11) & 0xFF for n in range(56)]
     pending = list(second)
     await send(pending[:4])
     del pending[:4]

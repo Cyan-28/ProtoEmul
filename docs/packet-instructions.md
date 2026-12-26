@@ -1,0 +1,92 @@
+# Packet instructions and the line engine
+
+This extends the base instruction set for packet protocols. It is present when the
+core is built with `EXTENDED=1`, as the chip is. The assembler, `tools/assembler/proto_asm.py`,
+is the reference for encodings.
+
+## Who does what
+
+| Part | Job | Changed by |
+|---|---|---|
+| Line engine | Symbols, line code, bit stuffing, CRC, sync, end marker | Host settings |
+| Program | Which packets to accept, what to reply, retries, framing bytes | Uploading a program |
+| Host software | Meaning of the data | Host code |
+
+The hardware contains no USB or Ethernet names, packet types or state machines.
+A new packet protocol needs new settings and a new program, not new hardware,
+provided it fits the limits at the end of this page.
+
+## Queues with undo
+
+A program can take or store bytes tentatively, then confirm or undo the group.
+
+| Instruction | Effect |
+|---|---|
+| `POPT` | Take a byte from the send queue, but keep its space |
+| `KEEPTX` / `REWIND` | Release those bytes / make them available again for a retry |
+| `PUSHT` | Store a received byte that the host cannot see yet |
+| `KEEPRX` / `DROPRX` | Show the group to the host at once / discard it |
+
+Plain `POP` and `PUSH` still act immediately and confirm any earlier tentative
+bytes on their side. `PUSHT` never waits: if the queue is full the group is marked
+bad and `GOOD` reads false. Swapping programs undoes whatever is unconfirmed.
+
+## Line instructions
+
+Only the channel that owns the line engine may use these. On the other channel they
+stop the program with a fault.
+
+| Instruction | Effect |
+|---|---|
+| `LNEXT` | Wait for the line engine to be idle, discard old input, clear the accumulator |
+| `LGET` | Wait for a byte and shift it into the accumulator, or for the packet's end |
+| `LPUT n` / `LPUTA` | Send a constant / the accumulator's low byte |
+| `LEND` / `LENDCRC` | End the packet without / with its CRC |
+
+If the program supplies a byte too late, the packet is cut short, the rest of it is
+ignored up to its `LEND`, and `UNDERRUN` reads true. `SAFE` waits until the line
+engine has finished sending, so a program is never replaced during its own packet.
+
+## Decisions
+
+`SKEQ n` and `SKNE n` skip the next instruction if the accumulator's low byte is, or
+is not, `n`. `SETLOOPA` loads the loop counter from the accumulator. `JIF` and `JNOT`
+branch on a condition:
+
+| Condition | True when |
+|---|---|
+| `END` | The last `LGET` found the end of the packet |
+| `GOOD` | That packet passed its CRC, stuffing and length checks, and every `PUSHT` fitted |
+| `PACKET` | The send queue holds a length byte and that many bytes after it |
+| `TXDATA` / `RXEMPTY` | The send queue has a byte / the host has read everything |
+| `UNDERRUN` | The last packet sent was cut short |
+| `MATCH0` / `MATCH1` | The accumulator's low 16 bits equal a word the host set |
+
+## Host commands
+
+| Command | Effect |
+|---|---|
+| `0x40` | Write line engine setting 0-10; see `tools/host/line_config.py` |
+| `0x32` | Discard bytes waiting in a channel's send queue |
+| `0x00`, page 2 | Queue levels and line engine flags, including a long both-low condition (USB reset) |
+
+Settings can change only while the engine is off. The exceptions are the two match
+words and the control word.
+
+## Examples
+
+| Program | Size | Tested in simulation |
+|---|---|---|
+| `usb_low_speed_device.asm` | 50 of 64 | Enumeration by an independent host model at -1.5%, 0 and +1.5% bit rate, with a damaged packet, a lost acknowledgement, a bus reset, an abandoned request, a live program swap and a UART on the other channel |
+| `ethernet_10base_t_tx.asm` | 35 of 64 | Frames with valid CRC-32, link pulses, and a live program swap requested during a frame |
+
+Neither has been tested against real USB or Ethernet equipment yet.
+
+## Limits
+
+- One line engine is shared, so only one channel can run a packet protocol at a time.
+- Receiving supports NRZ and NRZI. There is no Manchester receive, so no Ethernet receive.
+- A symbol needs at least two system clocks: 40 MHz for Ethernet. The USB tests use 24 MHz.
+- Bytes are sent and received least significant bit first.
+- The USB example has endpoint 0 only.
+- Queues hold 16 bytes. Longer packets need the program to generate the rest, as the Ethernet example does.

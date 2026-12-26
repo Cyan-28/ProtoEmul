@@ -9,6 +9,7 @@ module pe_line_tx #(
     parameter integer NCO_WIDTH = 24
 ) (
     input wire clk_i, input wire reset_n_i,
+    input wire enable_i,              // low drops the packet and releases the wires
     // Cells per clock, as a fraction of 2^NCO_WIDTH. For Manchester a cell is
     // half a bit. Keep the rate at or below one cell every two clocks.
     input wire [NCO_WIDTH-1:0] step_i,
@@ -18,13 +19,15 @@ module pe_line_tx #(
     input wire [3:0] eop_zero_i,      // cells with both wires low
     input wire [3:0] eop_drive_i,     // then cells driven at eop_level_i
     input wire eop_level_i,
-    input wire [31:0] crc_poly_i,     // reflected; the CRC is sent inverted
+    input wire [31:0] crc_poly_i,     // reflected
     input wire [31:0] crc_init_i,     // ones in the CRC's own width
+    input wire crc_invert_i,          // send the CRC inverted
     input wire [5:0] crc_bits_i,      // appended bits, 0..32
     input wire [3:0] crc_skip_i,      // leading bytes left out of the CRC
-    // Byte stream. Data must be valid whenever ready is high after the first
-    // byte; a gap ends the packet and sets underrun_o.
-    input wire valid_i, input wire [7:0] data_i, input wire last_i,
+    // Byte stream. When a byte is needed and none is valid, end_i finishes the
+    // packet with its CRC; without end_i the gap cuts it short and pulses underrun_o.
+    // end_i and crc_bits_i need only be settled before the last byte has gone out.
+    input wire valid_i, input wire [7:0] data_i, input wire end_i,
     output wire ready_o,
     output reg busy_o, output reg underrun_o,
     output reg pos_o, output reg neg_o, output reg oe_o
@@ -33,7 +36,7 @@ module pe_line_tx #(
     localparam [1:0] MANCHESTER=2;
     reg [1:0] state_q;
     reg [NCO_WIDTH-1:0] phase_q;
-    reg tick_q, second_half_q, level_q, last_q;
+    reg tick_q, second_half_q, level_q;
     reg [7:0] shift_q;
     reg [3:0] left_q;                 // bits still held in shift_q
     reg [2:0] ones_q;
@@ -46,16 +49,16 @@ module pe_line_tx #(
     // One decision per bit; Manchester spends its second cell on the inverse.
     wire bit_slot = tick_q && !(manchester && second_half_q);
     wire stuff_now = (stuff_i != 0) && (ones_q == stuff_i);
-    wire need_byte = (state_q == S_DATA) && (left_q == 0) && !last_q;
+    wire need_byte = (state_q == S_DATA) && (left_q == 0);
     wire starting = (state_q == S_IDLE) && !busy_o && valid_i;
-    assign ready_o = reset_n_i && (starting || (bit_slot && need_byte && !stuff_now));
+    assign ready_o = reset_n_i && enable_i && (starting || (bit_slot && need_byte && !stuff_now));
 
     wire take = need_byte && valid_i;
     wire data_bit = (left_q != 0) ? shift_q[0] : data_i[0];
     wire have_data = (state_q == S_DATA) && ((left_q != 0) || take);
-    wire data_done = (state_q == S_DATA) && (left_q == 0) && last_q;
+    wire data_done = need_byte && !valid_i && end_i;
     wire crc_bit_now = (data_done && crc_bits_i != 0) || (state_q == S_CRC && crc_left_q != 0);
-    wire next_bit = stuff_now ? 1'b0 : (have_data ? data_bit : !crc_q[0]);
+    wire next_bit = stuff_now ? 1'b0 : (have_data ? data_bit : (crc_q[0] ^ crc_invert_i));
     wire send_bit = stuff_now || have_data || crc_bit_now;
     // A byte loaded on this edge counts against the skip total on this edge.
     wire crc_skip_now = (skip_q != 0);
@@ -65,20 +68,23 @@ module pe_line_tx #(
     always @(posedge clk_i or negedge reset_n_i) begin
         if (!reset_n_i) begin
             state_q <= S_IDLE; phase_q <= 0; tick_q <= 0; second_half_q <= 0;
-            level_q <= 0; last_q <= 0; shift_q <= 0; left_q <= 0; ones_q <= 0;
+            level_q <= 0; shift_q <= 0; left_q <= 0; ones_q <= 0;
             skip_q <= 0; zero_q <= 0; drive_q <= 0; crc_left_q <= 0; crc_q <= 0;
             busy_o <= 0; underrun_o <= 0; pos_o <= 0; neg_o <= 0; oe_o <= 0;
+        end else if (!enable_i) begin
+            state_q <= S_IDLE; busy_o <= 0; underrun_o <= 0; pos_o <= 0; neg_o <= 0; oe_o <= 0;
         end else if (state_q == S_IDLE) begin
+            underrun_o <= 0;
             busy_o <= 0; oe_o <= 0; tick_q <= 0; phase_q <= 0; second_half_q <= 0;
             if (starting) begin
-                state_q <= S_DATA; busy_o <= 1; underrun_o <= 0; tick_q <= 1;
+                state_q <= S_DATA; busy_o <= 1; tick_q <= 1;
                 level_q <= idle_level_i; ones_q <= 0;
-                shift_q <= data_i; left_q <= 8; last_q <= last_i;
-                skip_q <= crc_skip_i; crc_q <= crc_init_i; crc_left_q <= crc_bits_i;
+                shift_q <= data_i; left_q <= 8;
+                skip_q <= crc_skip_i; crc_q <= crc_init_i; 
                 zero_q <= eop_zero_i; drive_q <= eop_drive_i;
             end
         end else begin
-            {tick_q, phase_q} <= phase_next;
+            {tick_q, phase_q} <= phase_next; underrun_o <= 0;
             if (tick_q && manchester && second_half_q) begin
                 second_half_q <= 0;
                 level_q <= !level_q; pos_o <= !level_q; neg_o <= level_q;
@@ -91,18 +97,19 @@ module pe_line_tx #(
                     if (left_q != 0) begin
                         shift_q <= {1'b0, shift_q[7:1]}; left_q <= left_q - 1'b1;
                     end else begin
-                        shift_q <= {1'b0, data_i[7:1]}; left_q <= 7; last_q <= last_i;
+                        shift_q <= {1'b0, data_i[7:1]}; left_q <= 7;
                     end
                     if (left_q == 1 && crc_skip_now) skip_q <= skip_q - 1'b1;
                     if (!crc_skip_now)
                         crc_q <= {1'b0, crc_q[31:1]} ^ ((crc_q[0] ^ data_bit) ? crc_poly_i : 32'b0);
                 end else if (!stuff_now) begin
                     state_q <= S_CRC;
-                    crc_q <= {1'b0, crc_q[31:1]}; crc_left_q <= crc_left_q - 1'b1;
+                    crc_q <= {1'b0, crc_q[31:1]}; 
+                    crc_left_q <= (data_done ? crc_bits_i : crc_left_q) - 1'b1;
                 end
             end else if (tick_q) begin
                 // No bit left to send, including any trailing stuffed bit.
-                if (need_byte) underrun_o <= 1;
+                if (need_byte && !end_i) underrun_o <= 1;
                 state_q <= S_EOP; second_half_q <= 0;
                 if (zero_q != 0) begin
                     zero_q <= zero_q - 1'b1; pos_o <= 0; neg_o <= 0;

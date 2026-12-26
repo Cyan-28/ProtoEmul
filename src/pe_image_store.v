@@ -3,7 +3,8 @@
 // A SINGLE program-store pointer selects both components of each channel image.
 module pe_image_store #(
     parameter integer PROGRAM_WORDS=32, CONFIG_WORDS=4, USE_LATCHES=1,
-    parameter integer INDEX_WIDTH=$clog2(PROGRAM_WORDS+CONFIG_WORDS+1)
+    parameter integer INDEX_WIDTH=$clog2(PROGRAM_WORDS+CONFIG_WORDS+1),
+    parameter integer AW=(PROGRAM_WORDS>32) ? 6 : 5
 ) (
     input wire clk_i, input wire reset_n_i, input wire [1:0] channel_reset_n_i,
     input wire write_valid_i, input wire write_channel_i,
@@ -12,7 +13,7 @@ module pe_image_store #(
     output wire write_pending_o, output wire pending_channel_o,
     input wire [1:0] staging_locked_i, input wire [1:0] promote_i,
     output wire [1:0] promote_accept_o, output wire [1:0] active_bank_o,
-    input wire [4:0] fetch_addr_0_i, input wire [4:0] fetch_addr_1_i,
+    input wire [AW-1:0] fetch_addr_0_i, input wire [AW-1:0] fetch_addr_1_i,
     output wire [15:0] fetch_data_0_o, output wire [15:0] fetch_data_1_o,
     output wire [16*CONFIG_WORDS-1:0] config_0_o,
     output wire [16*CONFIG_WORDS-1:0] config_1_o
@@ -28,7 +29,7 @@ module pe_image_store #(
     pe_program_store_local #(.DEPTH(PROGRAM_WORDS),.USE_LATCHES(USE_LATCHES)) program_store (
         .clk_i(clk_i),.reset_n_i(reset_n_i),.channel_reset_n_i(channel_reset_n_i),
         .write_valid_i(write_valid_i && program_address),.write_channel_i(write_channel_i),
-        .write_addr_i(write_index_i[4:0]),.write_data_i(write_data_i),
+        .write_addr_i(write_index_i[AW-1:0]),.write_data_i(write_data_i),
         .write_accept_o(program_accept),.write_reject_o(),.write_pending_o(write_pending_o),.pending_channel_o(pending_channel_o),
         .staging_locked_i(staging_locked_i),.promote_i(promote_i),.promote_accept_o(promote_accept_o),.active_bank_o(active_bank_o),
         .fetch_addr_0_i(fetch_addr_0_i),.fetch_addr_1_i(fetch_addr_1_i),.fetch_data_0_o(fetch_data_0_o),.fetch_data_1_o(fetch_data_1_o)
@@ -55,7 +56,7 @@ module pe_image_store #(
     end endgenerate
 `ifndef SYNTHESIS
     initial begin
-        if(PROGRAM_WORDS!=16 && PROGRAM_WORDS!=32) $fatal(1,"PROGRAM_WORDS must be 16 or 32");
+        if(PROGRAM_WORDS!=16 && PROGRAM_WORDS!=32 && PROGRAM_WORDS!=64) $fatal(1,"PROGRAM_WORDS must be 16, 32 or 64");
         if(CONFIG_WORDS<1 || CONFIG_WORDS>16) $fatal(1,"CONFIG_WORDS must be 1..16");
         if(INDEX_WIDTH<$clog2(PROGRAM_WORDS+CONFIG_WORDS+1)) $fatal(1,"INDEX_WIDTH too small");
     end

@@ -31,6 +31,14 @@ jobs:
           # make will return success even if the tests fail, so check results.xml for failed tests
           python -m cocotb_tools.check_results results.xml
 
+      - name: Line engine, USB and Ethernet tests
+        run: |
+          python tests/line/run.py out/line
+          python tests/chip/run.py out/usb test_usb &
+          usb=$!
+          python tests/chip/run.py out/ethernet test_ethernet
+          wait $usb
+
       - name: Test Summary
         uses: test-summary/action@v2.6
         with:

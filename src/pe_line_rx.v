@@ -20,7 +20,8 @@ module pe_line_rx #(
     output reg valid_o, output reg [7:0] data_o,
     output reg active_o,
     // One pulse per packet. ok_o covers the CRC, stuffing and whole bytes.
-    output reg done_o, output reg ok_o
+    output reg done_o, output reg ok_o,
+    output wire low_sample_o          // one pulse per cell while both wires are low
 );
     reg last_level_q, bit_level_q, stuff_error_q;
     reg [NCO_WIDTH-1:0] phase_q;
@@ -34,6 +35,7 @@ module pe_line_rx #(
     wire moved = level != last_level_q;
     wire [NCO_WIDTH:0] phase_next = {1'b0, phase_q} + {1'b0, step_i};
     wire sample = phase_next[NCO_WIDTH] && !moved;
+    assign low_sample_o = sample && both_low;
     wire value = nrzi_i ? (level == bit_level_q) : level;
     wire [7:0] shifted = {value, shift_q[7:1]};
     wire drop = (stuff_i != 0) && (ones_q == stuff_i);

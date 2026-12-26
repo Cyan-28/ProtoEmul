@@ -1,10 +1,10 @@
 {
   "//": "Tiny Tapeout ttihp27a defaults, plus the project-specific settings in this first block.",
 
-  "//": "10 MHz, matching clock_hz in info.yaml.",
-  "CLOCK_PERIOD": 100,
+  "//": "25 MHz, just above clock_hz in info.yaml.",
+  "CLOCK_PERIOD": 40,
 
-  "//": "The design fills under a quarter of 8x4. Spreading cells out eases detailed routing.",
+  "//": "The design fills about a third of 8x4. Spreading cells out eases detailed routing.",
   "PL_TARGET_DENSITY_PCT": 40,
 
   "//": "Program storage is deliberately latch-based; this waives two reviewed source lines only.",

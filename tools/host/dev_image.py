@@ -34,9 +34,9 @@ def pack(source):
     channel = integer(source["channel"], 0, 1, "channel")
     bank = integer(source["bank"], 0, 1, "bank")
     tag = integer(source["tag"], 0, 65535, "tag")
-    depth = integer(source["program_words"], 16, 32, "program_words")
-    if depth not in (16, 32):
-        raise ValueError("program_words must be 16 or 32")
+    depth = integer(source["program_words"], 16, 64, "program_words")
+    if depth not in (16, 32, 64):
+        raise ValueError("program_words must be 16, 32 or 64")
     program = source["program"]
     if not isinstance(program, list) or len(program) != depth:
         raise ValueError(f"program must contain exactly {depth} words; no implicit padding")

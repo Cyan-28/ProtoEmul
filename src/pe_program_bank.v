@@ -2,16 +2,21 @@
 // Program words are deliberately not reset. Image validity belongs to the loader.
 module pe_program_bank #(
     parameter integer DEPTH = 32,
-    parameter integer USE_LATCHES = 1
+    parameter integer USE_LATCHES = 1,
+    parameter integer AW = (DEPTH > 32) ? 6 : 5
 ) (
     input  wire        clk_i,
     input  wire        write_enable_i,
-    input  wire [4:0]  write_addr_i,
+    input  wire [AW-1:0] write_addr_i,
     input  wire [15:0] write_data_i,
-    input  wire [4:0]  read_addr_i,
+    input  wire [AW-1:0] read_addr_i,
     output wire [15:0] read_data_o
 );
     reg [15:0] words [0:DEPTH-1];
+`ifdef PE_SIM_FLOP_STORE
+    // Same behaviour as g_dff in one process; long simulations run far faster.
+    always @(posedge clk_i) if (write_enable_i) words[write_addr_i] <= write_data_i;
+`else
     genvar word_index;
     generate
         for (word_index = 0; word_index < DEPTH; word_index = word_index + 1) begin : g_word
@@ -30,6 +35,7 @@ module pe_program_bank #(
             end
         end
     endgenerate
+`endif
 
     assign read_data_o = (read_addr_i < DEPTH) ? words[read_addr_i] : 16'b0;
 endmodule

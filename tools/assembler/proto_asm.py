@@ -7,10 +7,15 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "host"))
 import dev_image
 
+# JIF/JNOT conditions in encoding order. END: the last LGET found the packet end.
+# GOOD: that packet passed its checks and every PUSHT fitted. PACKET: the send
+# queue holds a length byte and that many bytes after it.
+CONDITIONS = ("END", "GOOD", "PACKET", "RXEMPTY", "TXDATA", "UNDERRUN", "MATCH0", "MATCH1")
+
 
 def assemble(text, depth):
-    if depth not in (16, 32):
-        raise ValueError("depth must be 16 or 32")
+    if depth not in (16, 32, 64):
+        raise ValueError("depth must be 16, 32 or 64")
     labels, records = {}, []
     for line_number, line in enumerate(text.splitlines(), 1):
         line = line.split(";", 1)[0].strip()
@@ -40,7 +45,11 @@ def assemble(text, depth):
                 raise ValueError(f"line {line_number}: operand must be 0..{limit}")
             return value
         simple = {"NOP": 0, "SAFE": 0x2000, "POP": 0x3000, "WAIT": 0x8000,
-                  "READRX": 0xB000, "PUSH": 0xC000, "TRYPUSH": 0xC001, "TRAP": 0xF000}
+                  "READRX": 0xB000, "PUSH": 0xC000, "TRYPUSH": 0xC001, "TRAP": 0xF000,
+                  # Extended core only: tentative queues, SETLOOPA, packet line.
+                  "POPT": 0x3001, "PUSHT": 0xC002, "LNEXT": 0x0400, "LGET": 0x0401,
+                  "LPUTA": 0x0402, "LEND": 0x0403, "LENDCRC": 0x0404, "KEEPTX": 0x0405,
+                  "REWIND": 0x0406, "KEEPRX": 0x0407, "DROPRX": 0x0408, "SETLOOPA": 0x0409}
         if name in simple:
             args(0); word = simple[name]
         elif name in ("SAMPLE", "SAMPLESHIFT"):
@@ -79,14 +88,23 @@ def assemble(text, depth):
             if count == 0:
                 raise ValueError(f"line {line_number}: SETLOOP needs 1..255 iterations")
             word = 0xF100 | count
-        elif name in ("JMP", "JBIT", "LOOP"):
-            args(3 if name == "JBIT" else 1)
+        elif name in ("SKEQ", "SKNE", "LPUT"):
+            args(1)
+            word = {"SKEQ": 0x0100, "SKNE": 0x0200, "LPUT": 0x0300}[name] | number(operands[0], 255)
+        elif name in ("JMP", "JBIT", "LOOP", "JIF", "JNOT"):
+            args({"JBIT": 3, "JIF": 2, "JNOT": 2}.get(name, 1))
             target = labels.get(operands[-1])
             if target is None:
                 target = number(operands[-1], depth - 1)
             if not 0 <= target < depth:
                 raise ValueError(f"line {line_number}: branch target outside bank")
-            word = {"JMP": 0x9000, "JBIT": 0xD000, "LOOP": 0xF200}[name] | target
+            word = {"JMP": 0x9000, "JBIT": 0xD000, "LOOP": 0xF200, "JIF": 0xF440, "JNOT": 0xF400}[name]
+            if name in ("JIF", "JNOT"):
+                if operands[0].upper() not in CONDITIONS:
+                    raise ValueError(f"line {line_number}: unknown condition {operands[0]}")
+                word |= CONDITIONS.index(operands[0].upper()) << 7
+            # JBIT keeps its sixth target bit in bit 11.
+            word |= target if name != "JBIT" else (target & 31) | ((target >> 5) << 11)
             if name == "JBIT":
                 word |= (number(operands[0], 31) << 6) | (number(operands[1], 1) << 5)
         else:
@@ -108,7 +126,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("--out-dir", type=Path, required=True)
-    parser.add_argument("--depth", type=int, choices=(16, 32), default=16)
+    parser.add_argument("--depth", type=int, choices=(16, 32, 64), default=16)
     parser.add_argument("--channel", type=int, choices=(0, 1), required=True)
     parser.add_argument("--bank", type=int, choices=(0, 1), required=True)
     parser.add_argument("--tag", type=lambda value: int(value, 0), required=True)

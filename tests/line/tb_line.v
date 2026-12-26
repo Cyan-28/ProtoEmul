@@ -8,10 +8,19 @@ module tb_line;
     reg valid, last; reg [7:0] data;
     wire ready, busy, underrun, pos, neg, oe, rx_valid, active, done, ok;
     wire [7:0] rx_data;
-    pe_line_tx tx (.clk_i(clk),.reset_n_i(rst_n),.step_i(step),.code_i(code),.stuff_i(stuff),
+    // The tests mark the last byte; the encoder wants an end level after it.
+    reg ended, saw_gap; wire gap;
+    assign underrun = saw_gap;
+    always @(posedge clk or negedge rst_n)
+        if (!rst_n) begin ended <= 0; saw_gap <= 0; end
+        else begin
+            if (valid && ready) begin ended <= last; if (!busy) saw_gap <= 0; end
+            if (gap) saw_gap <= 1;
+        end
+    pe_line_tx tx (.clk_i(clk),.reset_n_i(rst_n),.enable_i(1'b1),.step_i(step),.code_i(code),.stuff_i(stuff),
         .idle_level_i(idle_level),.eop_zero_i(eop_zero),.eop_drive_i(eop_drive),.eop_level_i(eop_level),
-        .crc_poly_i(poly),.crc_init_i(init),.crc_bits_i(crc_bits),.crc_skip_i(tx_skip),
-        .valid_i(valid),.data_i(data),.last_i(last),.ready_o(ready),.busy_o(busy),.underrun_o(underrun),
+        .crc_poly_i(poly),.crc_init_i(init),.crc_invert_i(1'b1),.crc_bits_i(crc_bits),.crc_skip_i(tx_skip),
+        .valid_i(valid),.data_i(data),.end_i(ended),.ready_o(ready),.busy_o(busy),.underrun_o(gap),
         .pos_o(pos),.neg_o(neg),.oe_o(oe));
     pe_line_rx rx (.clk_i(clk),.reset_n_i(rst_n),.enable_i(rx_enable),
         .pos_i(loop ? (oe ? pos : idle_level) : ext_pos),.neg_i(loop ? (oe ? neg : !idle_level) : ext_neg),
