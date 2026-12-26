@@ -23,12 +23,13 @@ jobs:
         if: failure()
         shell: bash
         run: |
+          set +e +o pipefail  # a missing log must not stop the rest
           note() { # title, then text on stdin; newlines must be escaped
             text=$(tail -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
             [ -z "$text" ] || echo "::error title=$1::$text"
           }
           cd runs/wokwi 2>/dev/null || { ls -la | note "No run directory"; exit 0; }
-          ls | tail -n 5 | note "Last steps"
+          ls -d [0-9]*/ | tail -n 5 | note "Last steps"
           cat error.log 2>/dev/null | note "error.log"
           cat warning.log 2>/dev/null | note "warning.log"
           grep -hE -A4 "^%Error|%Warning-(LATCH|MULTIDRIVEN)" *-verilator-lint/*.log 2>/dev/null | note "Lint"
