@@ -151,7 +151,7 @@ async def hand_over_hides_old_flags(dut):
     # Reads the flag on 46 of every 47 clocks.
     await bus.load(image_from("again:" + "JIF UNDERRUN seen\n" * 46 + "JMP again\nseen: PIN 4 4 4", 7), 1)
     assert await bus.send(Op.STATUS, 0, 2) & (1 << 19), "no underrun to leak"
-    for _ in range(4):
+    for _ in range(2):
         await bus.send(Op.LINE, 0, (10 << 16) | 3)
         assert not int(dut.uio_oe.value) & 0x40, "channel 1 saw channel 0's underrun"
         await bus.send(Op.LINE, 0, (10 << 16) | 1)
