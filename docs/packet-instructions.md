@@ -77,7 +77,7 @@ words and the control word.
 
 | Program | Size | Tested in simulation |
 |---|---|---|
-| `usb_low_speed_device.asm` | 50 of 64 | Enumeration by an independent host model at -1.5%, 0 and +1.5% bit rate, with a damaged packet, a lost acknowledgement, a bus reset, an abandoned request, a live program swap and a UART on the other channel |
+| `usb_low_speed_device.asm` | 48 of 64 | Enumeration by an independent host model at -1.5%, 0 and +1.5% bit rate, with a damaged packet, a lost acknowledgement, a bus reset, an abandoned request, a live program swap and a UART on the other channel |
 | `ethernet_10base_t_tx.asm` | 35 of 64 | Frames with valid CRC-32, link pulses, and a live program swap requested during a frame |
 
 Neither has been tested against real USB or Ethernet equipment yet.
