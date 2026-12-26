@@ -1,0 +1,52 @@
+name: gds
+
+on:
+  push:
+  workflow_dispatch:
+
+jobs:
+  gds:
+    runs-on: ubuntu-26.04
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: Build GDS
+        uses: TinyTapeout/tt-gds-action@ttihp27a
+        with:
+          pdk: ihp-sg13cmos5l
+
+      # The action uploads its logs only after hardening succeeds. Keep the
+      # evidence from a failed or interrupted run too.
+      - name: Keep logs of a failed build
+        if: failure() || cancelled()
+        uses: actions/upload-artifact@v7
+        with:
+          name: failed_run_logs
+          path: |
+            runs/wokwi/**/*.log
+            runs/wokwi/**/*.rpt
+            runs/wokwi/**/*.drc
+            runs/wokwi/**/state_out.json
+            runs/wokwi/resolved.json
+
+  precheck:
+    needs: gds
+    runs-on: ubuntu-26.04
+    steps:
+      - name: Run Tiny Tapeout Precheck
+        uses: TinyTapeout/tt-gds-action/precheck@ttihp27a
+
+  gl_test:
+    needs: gds
+    runs-on: ubuntu-26.04
+    steps:
+      - name: checkout repo
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+
+      - name: GL test
+        uses: TinyTapeout/tt-gds-action/gl_test@ttihp27a

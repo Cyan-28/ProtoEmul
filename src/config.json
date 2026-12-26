@@ -1,0 +1,42 @@
+{
+  "//": "Tiny Tapeout ttihp27a defaults, plus the project-specific settings in this first block.",
+
+  "//": "10 MHz, matching clock_hz in info.yaml.",
+  "CLOCK_PERIOD": 100,
+
+  "//": "The design fills under a quarter of 8x4. Spreading cells out eases detailed routing.",
+  "PL_TARGET_DENSITY_PCT": 40,
+
+  "//": "Program storage is deliberately latch-based; this waives two reviewed source lines only.",
+  "LINTER_VLTS": ["dir::cmos5l_intentional_storage.vlt"],
+
+  "//": "Repair slew after global routing, at every corner. The slow corner had violations without it.",
+  "RUN_POST_GRT_DESIGN_REPAIR": true,
+  "PNR_CORNERS": ["nom_fast_1p32V_m40C", "nom_slow_1p08V_125C", "nom_typ_1p20V_25C"],
+  "RSZ_CORNERS": ["nom_fast_1p32V_m40C", "nom_slow_1p08V_125C", "nom_typ_1p20V_25C"],
+
+  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
+  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
+  "RUN_LINTER": 1,
+  "LINTER_INCLUDE_PDK_MODELS": 1,
+  "CLOCK_PORT": "clk",
+
+  "//": "Template settings below this point are unchanged.",
+  "RUN_KLAYOUT_XOR": 0,
+  "RUN_KLAYOUT_DRC": 0,
+  "DESIGN_REPAIR_BUFFER_OUTPUT_PORTS": 0,
+  "TOP_MARGIN_MULT": 1,
+  "BOTTOM_MARGIN_MULT": 1,
+  "LEFT_MARGIN_MULT": 6,
+  "RIGHT_MARGIN_MULT": 6,
+  "FP_SIZING": "absolute",
+  "GRT_ALLOW_CONGESTION": 1,
+  "IO_PIN_H_LENGTH": 2,
+  "IO_PIN_V_LENGTH": 2,
+  "PDN_VPITCH": 50.0,
+  "PDN_VWIDTH": 2.1,
+  "RUN_CTS": 1,
+  "PDN_MULTILAYER": 0,
+  "MAGIC_DEF_LABELS": 0,
+  "MAGIC_WRITE_LEF_PINONLY": 1
+}

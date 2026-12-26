@@ -3,7 +3,7 @@
 A programmable protocol engine (UART, SPI, I2C) for the IHP 130 nm CMOS5L
 process via Tiny Tapeout, built for the
 [Jane Street protocol emulator competition](https://blog.janestreet.com/protocol-emulator-asic-competition/).
-The target is a 6×4-tile design with two independent channels. The open-source
+The target is an 8×4-tile design with two independent channels. The open-source
 submission is due 18 January 2027.
 
 ## The idea: swap one channel while the other keeps running
@@ -76,11 +76,11 @@ and [info.yaml](info.yaml). Design decisions and proof obligations are in
 
 ## Status
 
-Evidence includes simulation, formal component checks, CMOS5L synthesis and
-partial physical implementation. The first full-chip routing pass reached zero
-violations; routing after antenna repair is still running. Estimated latch timing
-passes at three corners, with electrical violations still open. Final extracted
-timing, physical signoff and a board demonstration remain pending.
+Evidence includes simulation, formal component checks and CMOS5L synthesis. There
+is no completed physical layout yet. A local 6×4 routing run stopped unfinished in
+October 2026, with 36 violations when last reported. The design now targets 8×4 and builds
+with the Tiny Tapeout `ttihp27a` flow in the `gds` workflow. Final timing, precheck
+and a board demonstration remain pending.
 
 | Area | State |
 |---|---|
@@ -95,7 +95,7 @@ timing, physical signoff and a board demonstration remain pending.
 
 Open work:
 
-- Place and route the full 6×4 design on CMOS5L and close timing.
+- Place and route the full 8×4 design on CMOS5L, close timing and pass precheck.
 - A physical SPI adapter and board demonstration.
 - Independently establish the SPI device programs' rate limits and electrical
   contracts; the two-register variant needs a pull-up and has read-only image constants.
@@ -126,6 +126,7 @@ whose tools can't run on the host are reported as skipped, never as passed.
 | `formal/` | SymbiYosys and EQY properties |
 | `flow/` | Check, synthesis, area and mutation-test scripts |
 | `tools/host/` | Host client, image packer and UART checker |
+| `test/` | Chip-pin cocotb test, run on RTL and on the hardened netlist |
 | `docs/` | Design notes and per-milestone handoffs |
 | `reports/` | Verification status and deliverable manifests |
 
