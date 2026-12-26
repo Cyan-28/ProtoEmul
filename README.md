@@ -79,11 +79,11 @@ and [info.yaml](info.yaml). Design decisions and proof obligations are in
 
 ## Status
 
-Evidence includes simulation, formal component checks and CMOS5L synthesis. There
-is no completed physical layout yet. A local 6×4 routing run stopped unfinished in
-October 2026, with 36 violations when last reported. The design now targets 8×4 and builds
-with the Tiny Tapeout `ttihp27a` flow in the `gds` workflow. Final timing, precheck
-and a board demonstration remain pending.
+Evidence includes simulation, formal component checks and CMOS5L synthesis. The
+baseline without the packet hardware (commit `9560224`, 10 MHz) passes the Tiny Tapeout
+`ttihp27a` 8×4 layout build, precheck and gate-level test. The current version, with
+packet hardware and a 25 MHz target, is still being built. A board demonstration
+remains pending.
 
 | Area | State |
 |---|---|

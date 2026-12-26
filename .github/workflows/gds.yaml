@@ -36,6 +36,22 @@ jobs:
           last=$(ls -d [0-9]*/ | tail -n 1)
           for log in $(ls "$last"*.log 2>/dev/null | head -n 2); do tail -n 40 "$log" | note "$log"; done
 
+      - name: Report timing and size
+        if: success()
+        shell: bash
+        run: |
+          python3 - <<'EOF' || true
+          import glob, json
+          files = glob.glob("runs/wokwi/final/metrics.json")
+          data = json.load(open(files[0])) if files else {}
+          keep = ("timing__setup__ws", "timing__hold__ws", "timing__setup_vio__count", "timing__hold_vio__count",
+                  "design__max_slew_violation__count", "design__max_cap_violation__count",
+                  "design__instance__utilization", "design__instance__area", "route__drc_errors", "clock__skew__worst")
+          rows = [f"{k} = {v}" for k, v in sorted(data.items()) if k.startswith(keep)]
+          text = "%0A".join(rows)[:3500] or "no metrics file"
+          print(f"::notice title=Timing and size::{text}")
+          EOF
+
       # The action uploads its own logs unless the run is cancelled or times out.
       - name: Keep logs of an interrupted build
         if: cancelled()

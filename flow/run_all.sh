@@ -342,11 +342,8 @@ grep -E "^MUTANT|^PASS uart-mutation|^FAIL uart-mutation" build/claude/g14.log
 [ "$UM_RC" -eq 0 ] || fail "uart mutation"
 
 echo "================ GROUP 15: assembled channel formal ================"
-# A missing INPUT is not a verification result. formal/channel_fv.sv was destroyed by a
-# cleanup glob of mine (see GROUP 1b) and, until it is restored, sby would abort with a
-# FileNotFoundError that reads like a proof failure. Group 1b is where that loss is
-# reported red; here it is a SKIP with the reason named, so nothing is claimed either
-# way about channel launch atomicity.
+# formal/channel_fv.sv was lost in October and rewritten on 26 December 2026. A missing
+# INPUT is still reported as a skip, not as a verification result.
 if [ ! -f formal/channel_fv.sv ]; then
   echo "  INPUT MISSING: formal/channel_fv.sv is absent, so no channel result is claimed."
   skip_formal "assembled channel formal (harness file missing, see GROUP 1b)"
@@ -355,8 +352,15 @@ elif [ "$FORMAL_OK" -eq 1 ]; then
   SBY4_RC=$?
   grep -E "DONE \(PASS|DONE \(FAIL" build/claude/sby_channel.log
   P4=$(grep -c "DONE (PASS" build/claude/sby_channel.log)
-  if [ "$SBY4_RC" -ne 0 ] || [ "$P4" -ne 2 ]; then
-    fail "channel formal (expected 2 DONE(PASS), got $P4, rc=$SBY4_RC)"
+  if [ "$SBY4_RC" -ne 0 ] || [ "$P4" -ne 4 ]; then
+    fail "channel formal (expected 4 DONE(PASS), got $P4, rc=$SBY4_RC)"
+  fi
+  run_sby packet_fifo.sby packet_fifo build/claude/sby_packet_fifo.log
+  SBYPF_RC=$?
+  grep -E "DONE \(PASS|DONE \(FAIL" build/claude/sby_packet_fifo.log
+  PPF=$(grep -c "DONE (PASS" build/claude/sby_packet_fifo.log)
+  if [ "$SBYPF_RC" -ne 0 ] || [ "$PPF" -ne 3 ]; then
+    fail "packet queue formal (expected 3 DONE(PASS), got $PPF, rc=$SBYPF_RC)"
   fi
 else
   skip_formal "assembled channel formal"

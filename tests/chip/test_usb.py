@@ -17,7 +17,7 @@ from proto_asm import make_image  # noqa: E402
 from spi_client import SpiClient  # noqa: E402
 import line_config  # noqa: E402
 from usb_firmware import UsbFirmware  # noqa: E402
-from usb_host import UsbHost, IN, crc5  # noqa: E402
+from usb_host import UsbHost, IN, crc5, crc16  # noqa: E402
 
 CLOCK_HZ = 24_000_000
 CLOCK_PS = 41_666
@@ -182,7 +182,15 @@ async def scenario(dut, rate_error, jitter_ps):
     await usb.give(0x2D, 0xC3, bytes.fromhex("8006000100001200"))
     assert await usb.take(0x4B) == DEVICE[:8]
     assert await usb.control_read(bytes.fromhex("8006000200001200")) == CONFIG
+    # Too long for the queue: no acknowledgement, and nothing reaches the host software.
+    await Timer(600, unit="us")  # let the software empty the queue, or it answers NAK
+    seen = len(firmware.log)
+    await usb.token(0xE1)
+    await usb.send(b"\xc3" + bytes(range(24)) + crc16(bytes(range(24))))
+    answer = await usb.receive()
+    assert answer is None, f"answered {answer} to a packet it could not store"
     await usb.control_write(bytes.fromhex("0009010000000000"))
+    assert [p[0] for p in firmware.log[seen:]] == [0x2D], "part of the long packet got through"
     assert firmware.configuration == 1
     await usb.reset()
     await Timer(300, unit="us")

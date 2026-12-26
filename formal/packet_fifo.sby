@@ -1,0 +1,26 @@
+[tasks]
+pf_bmc
+pf_prove
+pf_cover
+
+[options]
+pf_bmc: mode bmc
+pf_bmc: depth 14
+pf_prove: mode prove
+pf_cover: mode cover
+pf_cover: depth 20
+
+[engines]
+pf_bmc: smtbmc bitwuzla
+pf_cover: smtbmc bitwuzla
+pf_prove: abc pdr
+
+[script]
+read -formal pe_packet_fifo.v
+read -formal packet_fifo_fv.sv
+prep -top packet_fifo_fv
+check -assert
+
+[files]
+../src/pe_packet_fifo.v
+packet_fifo_fv.sv

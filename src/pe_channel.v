@@ -160,7 +160,8 @@ module pe_channel #(
         .program_rx_push_i(rx_push_i && single_action),.program_rx_data_i(rx_push_data_i),.program_rx_ready_o(rx_ready),
         .program_rx_accept_o(rx_push_accept_o),.tx_empty_o(),.tx_full_o(),.rx_empty_o(rx_empty_o),.rx_full_o(),
         .tx_count_o(tx_count_o),.rx_count_o(rx_count_o),
-        .host_tx_clear_i(host_tx_clear_i),.program_tx_tentative_i(tx_tentative_i),.program_tx_keep_i(tx_keep_i),.program_tx_rewind_i(tx_rewind_i),
+        .host_tx_clear_i(host_tx_clear_i),.program_running_i(execution_allowed_o && execution_enable_i),
+        .program_tx_tentative_i(tx_tentative_i),.program_tx_keep_i(tx_keep_i),.program_tx_rewind_i(tx_rewind_i),
         .program_rx_tentative_i(rx_tentative_i),.program_rx_keep_i(rx_keep_i),.program_rx_drop_i(rx_drop_i),
         .tx_any_o(tx_any_o),.tx_packet_o(tx_packet_o),.rx_lost_o(rx_lost_o)
     );

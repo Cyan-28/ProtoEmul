@@ -1,4 +1,4 @@
-"""Each planted bug must fail the chip tests: python tests/chip/mutate.py OUT_DIR"""
+"""Each planted bug must fail the chip tests: python tests/chip/mutate.py OUT_DIR [NAME...]"""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import shutil
@@ -15,6 +15,7 @@ MUTANTS = {
     "tentative_push_visible": (USB, "pe_packet_fifo.v", "(push_accept_o && !push_tentative_i)", "push_accept_o"),
     "drop_does_nothing": (USB, "pe_packet_fifo.v", "if (push_drop_i) write_q <= shown_q;", "if (1'b0) write_q <= shown_q;"),
     "packet_seen_one_byte_early": (USB, "pe_channel_queues.v", "tx_unread} > {1'b0, tx_head}", "tx_unread} >= {1'b0, tx_head}"),
+    "overflow_not_flagged": (USB, "pe_channel_queues.v", "program_rx_push_i && program_running_i", "program_rx_push_i && program_allow_i"),
     "hears_own_packet": (OWN, "pe_line_unit.v", ".enable_i(run_q && !busy_o)", ".enable_i(run_q)"),
     "damage_reported_good": (USB, "pe_line_unit.v", "assign good_o = done_q && ok_q", "assign good_o = done_q"),
     "reset_never_reported": (USB, "pe_line_unit.v", "if (low_q[4]) long_low_o <= 1;", "if (1'b0) long_low_o <= 1;"),
@@ -41,8 +42,9 @@ def attempt(item):
     return name, "SURVIVED" if f"PASS {module}:" in run.stdout else "TOOL ERROR"
 
 
+chosen = {n: m for n, m in MUTANTS.items() if len(sys.argv) < 3 or n in sys.argv[2:]}
 with ThreadPoolExecutor(5) as pool:
-    results = list(pool.map(attempt, MUTANTS.items()))
+    results = list(pool.map(attempt, chosen.items()))
 for name, verdict in results:
     print(f"{verdict:10} {name}")
 bad = [name for name, verdict in results if verdict != "detected"]

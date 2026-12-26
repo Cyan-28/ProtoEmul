@@ -39,7 +39,9 @@ below.
 
 ### What I need from the lead
 
-1. **`formal/channel_fv.sv` is missing and I destroyed it**, with a cleanup glob on
+1. *Resolved 26 December 2026: the harness was rewritten, not recovered. It passes to
+   depth 18, and the text below is kept as the incident record.*
+   **`formal/channel_fv.sv` is missing and I destroyed it**, with a cleanup glob on
    2 October; no copy survived on disk. It is the harness behind the assembled-channel
    launch-atomicity result. Section 4g records the incident and section 4j is marked
    unreproducible until the file returns. Group 15 reports a missing input rather than a

@@ -30,6 +30,9 @@ module pe_channel_queues #(
     // are accepted instructions already cleared by the safety arbiter.
     input wire program_tx_tentative_i, input wire program_tx_keep_i, input wire program_tx_rewind_i,
     input wire host_tx_clear_i,
+    // program_allow_i stays low for a push that does not fit, because the arbiter
+    // only sees effects that can happen. This one says the attempt itself counted.
+    input wire program_running_i,
     input wire program_rx_tentative_i, input wire program_rx_keep_i, input wire program_rx_drop_i,
     output wire tx_any_o, output wire tx_packet_o, output wire rx_lost_o
 );
@@ -92,7 +95,7 @@ module pe_channel_queues #(
         always @(posedge clk_i or negedge reset_n_i) begin
             if (!reset_n_i) lost_q <= 0;
             else if (program_rx_keep_i || program_rx_drop_i || activation_consumed_o) lost_q <= 0;
-            else if (program_rx_push_i && program_allow_i && program_rx_tentative_i && !program_rx_accept_o)
+            else if (program_rx_push_i && program_running_i && program_rx_tentative_i && !program_rx_accept_o)
                 lost_q <= 1;
         end
     end else begin : byte_queues
