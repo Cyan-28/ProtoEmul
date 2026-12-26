@@ -9,13 +9,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: words64-density60, words: 64, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 60}'}
-          - {name: words64-density60-oct-margins, words: 64, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 60, "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10}'}
-          - {name: words64-density70-oct-margins, words: 64, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 70, "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10}'}
-          - {name: words48-density60-oct-margins, words: 48, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 60, "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10}'}
-          - {name: words48-density60, words: 48, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 60}'}
-          - {name: words64-fifo8-density60-oct-margins, words: 64, fifo: 8, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 60, "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10}'}
-          - {name: words32-density60-oct-margins, words: 32, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 60, "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10}'}
+          - {name: words32-density60-hold0.3, words: 32, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10, "PL_TARGET_DENSITY_PCT": 60, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.3}'}
+          - {name: words32-density60-late-hold, words: 32, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10, "PL_TARGET_DENSITY_PCT": 60, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.2, "RUN_POST_GRT_RESIZER_TIMING": true, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.15}'}
+          - {name: words48-density60-hold0.3, words: 48, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10, "PL_TARGET_DENSITY_PCT": 60, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.3}'}
+          - {name: words48-density70-hold0.3, words: 48, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10, "PL_TARGET_DENSITY_PCT": 70, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.3}'}
+          - {name: words64-density60-hold0.3, words: 64, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "RUN_POST_GRT_DESIGN_REPAIR": false, "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10, "PL_TARGET_DENSITY_PCT": 60, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.3}'}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v7
@@ -49,6 +47,9 @@ jobs:
             sed -n '/Final congestion report/,/^Total/p' "$log" | note "$(dirname "$log")"
           done
           grep -hE "Completed .* violations|Number of viol|Start .*optimization" *detailedrouting/*.log 2>/dev/null | tail -n 30 | note "Detailed routing"
+          for list in $(ls *stapostpnr/*/min.rpt 2>/dev/null); do
+            awk '/^Startpoint/{s=$2} /^Endpoint/{e=$2} /slack \(VIOLATED\)/{print $1, s, "->", e}' "$list" | head -n 12 | note "Hold $(basename "$(dirname "$list")")"
+          done
           cat > /tmp/metrics.py <<'EOF'
           import glob, json
           states = sorted(glob.glob("[0-9]*/state_out.json"), key=lambda p: int(p.split("-")[0]))
