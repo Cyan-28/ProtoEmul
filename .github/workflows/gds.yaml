@@ -18,13 +18,29 @@ jobs:
         with:
           pdk: ihp-sg13cmos5l
 
-      # The action uploads its logs only after hardening succeeds. Keep the
-      # evidence from a failed or interrupted run too.
-      - name: Keep logs of a failed build
-        if: failure() || cancelled()
+      # Annotations are readable without signing in, unlike logs and artifacts.
+      - name: Summarise a failed build
+        if: failure()
+        shell: bash
+        run: |
+          note() { # title, then text on stdin; newlines must be escaped
+            text=$(tail -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+            [ -z "$text" ] || echo "::error title=$1::$text"
+          }
+          cd runs/wokwi 2>/dev/null || { ls -la | note "No run directory"; exit 0; }
+          ls | tail -n 5 | note "Last steps"
+          cat error.log 2>/dev/null | note "error.log"
+          cat warning.log 2>/dev/null | note "warning.log"
+          grep -hE -A4 "^%Error|%Warning-(LATCH|MULTIDRIVEN)" *-verilator-lint/*.log 2>/dev/null | note "Lint"
+          last=$(ls -d [0-9]*/ | tail -n 1)
+          for log in $(ls "$last"*.log 2>/dev/null | head -n 2); do tail -n 40 "$log" | note "$log"; done
+
+      # The action uploads its own logs unless the run is cancelled or times out.
+      - name: Keep logs of an interrupted build
+        if: cancelled()
         uses: actions/upload-artifact@v7
         with:
-          name: failed_run_logs
+          name: interrupted_run_logs
           path: |
             runs/wokwi/**/*.log
             runs/wokwi/**/*.rpt
