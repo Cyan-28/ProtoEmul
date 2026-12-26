@@ -14,7 +14,7 @@ class AssemblerChecks(unittest.TestCase):
         self.assertEqual(used,32)
         self.assertEqual(words[18:24],[0xD4D8,0xC000,0xD03B,0x3000,0x51FE,0x9009])
         self.assertEqual(words[24:27],[0xE001,0xC000,0xD215])
-        self.assertEqual(words[-1],0x9001)
+        self.assertEqual(words[-1],0x9000)
         with self.assertRaisesRegex(ValueError,'does not fit'):asm.assemble(source,16)
 
     def test_i2c_read_fit_and_sample_shift(self):
@@ -25,7 +25,7 @@ class AssemblerChecks(unittest.TestCase):
         self.assertEqual(words[15],0xB110)
         self.assertEqual(words[18],0xD4D7)
         self.assertEqual(words[20:25],[0xD039,0x41FF,0x9009,0xE001,0xC000])
-        self.assertEqual(words[29:],[0x9001,0xF000,0xF000])
+        self.assertEqual(words[29:],[0x9000,0xF000,0xF000])
         with self.assertRaisesRegex(ValueError,'does not fit'):asm.assemble(source,16)
         self.assertEqual(asm.assemble('SAMPLESHIFT 0\nSAMPLESHIFT 3',16)[0][:2],[0xB110,0xB113])
         for source in ('SAMPLESHIFT -1','SAMPLESHIFT 4','SAMPLESHIFT','SAMPLESHIFT 0,1'):
@@ -34,10 +34,10 @@ class AssemblerChecks(unittest.TestCase):
     def test_i2c_write_fit_and_sample(self):
         source=(ROOT/'programs/i2c_write_proto.asm').read_text()
         words,used=asm.assemble(source,32)
-        self.assertEqual(used,32)
-        self.assertEqual(words[19],0xB108)
-        self.assertEqual(words[22:27],[0xD03B,0x3000,0xD01B,0x3000,0x9007])
-        self.assertEqual(words[-1],0x9001)
+        self.assertEqual(used,30)
+        self.assertEqual(words[17],0xB108)
+        self.assertEqual(words[20:25],[0xD039,0x3000,0xD019,0x3000,0x9007])
+        self.assertEqual(words[29:],[0x9000,0xF000,0xF000])
         with self.assertRaisesRegex(ValueError,'does not fit'):asm.assemble(source,16)
         self.assertEqual(asm.assemble('SAMPLE 0\nSAMPLE 3',16)[0][:2],[0xB108,0xB10B])
         for source in ('SAMPLE -1','SAMPLE 4','SAMPLE','SAMPLE 0,1'):

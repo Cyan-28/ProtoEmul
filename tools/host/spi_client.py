@@ -28,8 +28,8 @@ class ActivationFailed(RuntimeError):
 
 class SpiClient:
     def __init__(self, exchange, depth=32):
-        if not callable(exchange) or depth not in (16, 32, 64):
-            raise ValueError('need an exchange callable and depth 16, 32 or 64')
+        if not callable(exchange) or depth not in (16, 32, 48, 64):
+            raise ValueError('need an exchange callable and depth 16, 32, 48 or 64')
         self.exchange, self.depth, self.sequence = exchange, depth, 0
 
     def command(self, operation, channel, argument=0, bank=0):
@@ -50,7 +50,7 @@ class SpiClient:
         self.command(Op.CONTROL, channel, int(released) | (int(enabled) << 1))
 
     def status(self, channel):
-        return decode_lifecycle(self.command(Op.STATUS, channel, 1), 16 if self.depth == 64 else 4)
+        return decode_lifecycle(self.command(Op.STATUS, channel, 1), 16 if self.depth > 32 else 4)
 
     def basic_status(self, channel):
         return decode_status(self.command(Op.STATUS, channel))

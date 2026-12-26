@@ -279,7 +279,7 @@ module tb_i2c_read;
         // Complete responses still do not establish STOP completion.
         load_image(2);ack_before=received;request(86,2,8'hAA,0);while(received==ack_before)tick;data_byte(0);
         ack_before=read_bytes;token(1,0);while(read_bytes==ack_before)tick;stuck=1;
-        while(pc[5:0]!=29 || oes[1])tick;
+        while(pc[5:0]!=30 || oes[1])tick;
         check(received==acknowledged && transaction && !scl,"full response can precede a stuck STOP");
         timeout_value[15:0]=32;commit=1;#1;check(ca[0] && !capture[0],"unfinished STOP enters unsafe drain");tick;commit=0;
         for(deadline=1;deadline<=32;deadline++)begin

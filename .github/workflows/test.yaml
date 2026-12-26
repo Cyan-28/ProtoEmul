@@ -31,12 +31,14 @@ jobs:
           # make will return success even if the tests fail, so check results.xml for failed tests
           python -m cocotb_tools.check_results results.xml
 
-      - name: Line engine, USB, Ethernet and SPI mode tests
+      - name: Line engine, USB, Ethernet, SPI mode and I2C timing tests
         run: |
           python tests/line/run.py out/line
           pids=()
           python tests/chip/run.py out/ethernet test_ethernet & pids+=($!)
           python tests/chip/run.py out/spi test_spi_modes & pids+=($!)
+          python tests/chip/run.py out/i2c-standard test_i2c_speed name=standard & pids+=($!)
+          python tests/chip/run.py out/i2c-fast test_i2c_speed name=fast & pids+=($!)
           for case in own_packet rate_error=-0.015 'rate_error=0.0$' rate_error=0.015; do
             python tests/chip/run.py "out/usb-$case" test_usb "$case" & pids+=($!)
           done

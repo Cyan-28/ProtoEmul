@@ -46,7 +46,7 @@ comparison with PIO and verification plan are in the
                  │                 │
         ┌────────┴───────┐ ┌───────┴────────┐
         │   Channel 0    │ │   Channel 1    │
-        │ active │staging│ │ active │staging│   64-word image banks
+        │ active │staging│ │ active │staging│   48-word image banks
         │ sequencer      │ │ sequencer      │
         │ DIV CNT EDGE   │ │ DIV CNT EDGE   │   timing / counting / input
         │ SHIFT  FIFOs   │ │ SHIFT  FIFOs   │   autonomous bit movement
@@ -55,7 +55,7 @@ comparison with PIO and verification plan are in the
           4 pins (UIO 0–3)    4 pins (UIO 4–7)
 ```
 
-- **Two channels**, each with an active and a staging bank of 64 words, so
+- **Two channels**, each with an active and a staging bank of 48 words, so
   four private banks in total. Program storage is latch-based, and being
   measured against flip-flops.
 - **Sequencer** executing uploaded programs, with generic primitives for clock
@@ -88,15 +88,15 @@ remains pending.
 | Area | State |
 |---|---|
 | UART TX/RX programs | Pass, including back-to-back RX and live baud-rate swap with an unchanged peer stream |
-| SPI controller programs | Mode 0, full-duplex, fixed bursts of 1–255 bytes in 13 words |
+| SPI controller programs | Mode 0 with fixed bursts of 1–255 bytes in 13 words; modes 1, 2 and 3 one byte at a time in 19 or 20 words. Full-duplex |
 | SPI device programs | Fixed-byte push-pull reply and [two-register open-drain ID/status device](docs/gpt-spi-register-pair-handoff.md), each 31 words; wire tests and Python-host swaps pass; electrical constraints apply |
-| I2C programs (32 words) | Write, multi-byte read, combined write + repeated-START read, bounded bus clear |
-| Low-speed USB device | Enumerates against an independent host model in simulation, 48 of 64 words, endpoint 0 only. Not yet tried on real hardware |
-| 10BASE-T transmit | Valid frames and link pulses in simulation at 20 MHz, 33 of 64 words. Transmit only. Not yet tried on real hardware |
+| I2C programs (up to 32 words) | Write, multi-byte read, combined write + repeated-START read, bounded bus clear. In simulation with worst-case rise times, write and single-byte read meet the Standard and Fast mode limits checked by `tests/chip/test_i2c_speed.py`, at 97 and 333 kHz |
+| Low-speed USB device | Enumerates against an independent host model in simulation, 48 of 48 words, endpoint 0 only. Not yet tried on real hardware |
+| 10BASE-T transmit | Valid frames and link pulses in simulation at 20 MHz, 33 of 48 words. Transmit only. Not yet tried on real hardware |
 | Live swap | Peer pin timing checked through load, activation, timeout and reset |
 | Host path | Python client → pin-level SPI → RTL: UART regression (seven uploads, 26 frames) and [SPI-device scenario](docs/gpt-spi-device-client-handoff.md) (five uploads, seven peer frames), swap, timeout and recovery |
 | Formal | Isolation, guard, sequencer and storage properties; limits listed in [judge readiness](docs/gpt-judge-readiness.md) |
-| Area | The Tiny Tapeout 6×4 wrapper mapped to 202,874 µm² in the CMOS5L library before the packet hardware and 64-word banks. The current design maps to 368,393 µm² in the similar SG13G2 library. Both are cell area only, not routed fit or timing |
+| Area | The Tiny Tapeout 6×4 wrapper mapped to 202,874 µm² in the CMOS5L library before the packet hardware and larger banks. The current design maps to 368,393 µm² in the similar SG13G2 library. Both are cell area only, not routed fit or timing |
 
 Open work:
 

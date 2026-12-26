@@ -231,7 +231,7 @@ module tb_i2c_read1;
         // Force SCL low during STOP after both host response bytes arrived.
         load_image(0);ack_before=read_bytes;request(90,8'hAA,0);
         while(read_bytes==ack_before)tick;stuck=1;
-        while(pc[5:0]!=27 || oes[1])tick;
+        while(pc[5:0]!=28 || oes[1])tick;
         check(received==acknowledged && transaction && !scl,"read response can precede a stuck STOP");
         held_pads=pads;held_oes=oes;timeout_value[15:0]=32;commit=1;#1;check(ca[0] && !capture[0],"unfinished STOP enters unsafe drain");tick;commit=0;
         for(deadline=1;deadline<=32;deadline++)begin

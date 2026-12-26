@@ -14,8 +14,8 @@ CONDITIONS = ("END", "GOOD", "PACKET", "RXEMPTY", "TXDATA", "UNDERRUN", "MATCH0"
 
 
 def assemble(text, depth):
-    if depth not in (16, 32, 64):
-        raise ValueError("depth must be 16, 32 or 64")
+    if depth not in (16, 32, 48, 64):
+        raise ValueError("depth must be 16, 32, 48 or 64")
     labels, records = {}, []
     for line_number, line in enumerate(text.splitlines(), 1):
         line = line.split(";", 1)[0].strip()
@@ -126,7 +126,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("--out-dir", type=Path, required=True)
-    parser.add_argument("--depth", type=int, choices=(16, 32, 64), default=16)
+    parser.add_argument("--depth", type=int, choices=(16, 32, 48, 64), default=16)
     parser.add_argument("--channel", type=int, choices=(0, 1), required=True)
     parser.add_argument("--bank", type=int, choices=(0, 1), required=True)
     parser.add_argument("--tag", type=lambda value: int(value, 0), required=True)

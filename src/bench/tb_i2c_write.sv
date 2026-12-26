@@ -181,15 +181,15 @@ module tb_i2c_write;
         // Stretch on the first data clock with update pending: catches unsafe
         // SAFE, ignored clock stretching, and use of internal timing as bus truth.
         load_image(2);stuck=1;nack_at=-1;token(8'hA0,1);
-        while(pc[5:0]!=12 || !target_scl || oes[1])tick;
+        while(pc[5:0]!=14 || !target_scl || oes[1])tick;
         captured=0;peer_before=decoded;commit=1;#1;check(ca[0] && !capture[0],"stretched write cannot capture update");tick;commit=0;
         repeat(200)tick;
-        check(pc[5:0]==12 && !captured && !error[0] && !scl && decoded>peer_before,"stretch waits for actual SCL high");
+        check(pc[5:0]==14 && !captured && !error[0] && !scl && decoded>peer_before,"stretch waits for actual SCL high");
         stuck=0;while(received==0)tick;
-        while(pc[5:0]!=23)tick;
+        while(pc[5:0]!=21)tick;
         peer_before=decoded;repeat(200)tick;
         check(transaction && !scl && !captured && decoded>peer_before,"host continuation starvation holds unsafe bus and peer runs");
-        token(1,0);while(pc[5:0]!=25)tick;repeat(200)tick;
+        token(1,0);while(pc[5:0]!=23)tick;repeat(200)tick;
         check(transaction && !scl && !captured,"payload starvation after continuation stays unsafe");
         byte_response(8'h5A);token(0,0);
         while(!captured)tick;half_period=13;while(!valid[0])tick;drain;
@@ -208,15 +208,15 @@ module tb_i2c_write;
         // then prove a blocked response cannot release STOP or accept an update.
         host_pop=0;nack_at=-1;
         for(integer q=0;q<4;q++)begin
-            token(8'hA0,1);while(pc[5:0]!=23)tick;token(0,0);
+            token(8'hA0,1);while(pc[5:0]!=21)tick;token(0,0);
             while(transaction || pc[5:0]!=4)tick;
         end
-        nack_at=0;token(8'hA2,1);while(pc[5:0]!=21)tick;
+        nack_at=0;token(8'hA2,1);while(pc[5:0]!=19)tick;
         load_image(2);captured=0;peer_before=decoded;commit=1;#1;check(ca[0] && !capture[0],"RX-full transaction cannot capture");tick;commit=0;
-        repeat(200)tick;check(pc[5:0]==21 && transaction && !scl && !captured && decoded>peer_before,"RX backpressure holds unfinished transaction");
+        repeat(200)tick;check(pc[5:0]==19 && transaction && !scl && !captured && decoded>peer_before,"RX backpressure holds unfinished transaction");
         host_pop=1;while(!captured)tick;half_period=13;while(!valid[0])tick;drain;
         // ACK delivery followed by host starvation is not completion.
-        load_image(0);nack_at=-1;byte_response(8'hA4);while(pc[5:0]!=23)tick;
+        load_image(0);nack_at=-1;byte_response(8'hA4);while(pc[5:0]!=21)tick;
         timeout_value[15:0]=32;held_pads=pads;held_oes=oes;commit=1;#1;check(ca[0] && !capture[0],"starved host enters unsafe drain");tick;commit=0;
         for(deadline=1;deadline<=32;deadline++)begin
             #1;check(!retire[0] && expired[0]==(deadline==32),"host starvation timeout counts system clocks");tick;

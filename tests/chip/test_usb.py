@@ -110,12 +110,12 @@ async def boot(dut):
     @resume
     async def exchange(frame):
         return await spi(dut, pins, frame)
-    return pins, SpiClient(exchange, depth=64)
+    return pins, SpiClient(exchange, depth=48)
 
 
 def load(client, channel, program, tag, period, enable=True):
     bank = int(not client.status(channel)["bank"])
-    client.upload(make_image(program, 64, channel, bank, tag, period)[0])
+    client.upload(make_image(program, 48, channel, bank, tag, period)[0])
     client.commit(channel, 60000, enable=enable)
     client.wait_active(channel, bank, tag, max_polls=200)
     cocotb.log.info(f"channel {channel} runs image {tag:#x}")

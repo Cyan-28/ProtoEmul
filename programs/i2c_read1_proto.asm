@@ -3,7 +3,7 @@
 ; Response: ((request << 1) & 0xfe) | nack; then one data byte only if ACK.
 ; Response may precede STOP. No repeated START or multi-byte read.
 ; SDA=0, SCL=1, synchronized inputs, period H>=8 (tested H=8/13).
-PIN 15, 0, 0
+start: PIN 15, 0, 0
 idle: WAITPIN 1, 1
 QUALIFY 0, 1, 1
 SAFE
@@ -20,7 +20,7 @@ PIN 2, 0, 0
 QUALIFY 1, 1, 1
 SAMPLESHIFT 0
 LOOP bit
-PIN 3, 0, 3
+PIN 2, 0, 2             ; clock first: SDA may be high and must not fall with it
 JBIT 19, 0, read_done
 PUSH
 JBIT 0, 1, stop
@@ -28,8 +28,8 @@ MOVI 0x1ff
 JMP transfer
 read_done: SHR 1
 PUSH
-stop: QUALIFY 1, 0, 1
+stop: PIN 1, 0, 1
+QUALIFY 1, 0, 1
 PIN 2, 0, 0
 QUALIFY 1, 1, 1
-PIN 1, 0, 0
-JMP idle
+JMP start               ; releasing SDA is the STOP

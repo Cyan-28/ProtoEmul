@@ -6,13 +6,13 @@ from proto_asm import make_image, dev_image
 
 ROOT=Path(__file__).resolve().parents[2]
 MUTATIONS={
-    'drive_high':('ODBIT 0, 7','PIN 1, 1, 1'),
+    'drive_high':('ODBIT 0, 8','PIN 1, 1, 1'),
     'ignore_nack':('JBIT 0, 1, stop','NOP'),
-    'wrong_bit':('ODBIT 0, 7','ODBIT 0, 0'),
-    'early_safe':('SHL 1','SAFE'),
+    'wrong_bit':('ODBIT 0, 8','ODBIT 0, 0'),
+    'early_safe':('SAMPLESHIFT 0','SAFE'),
     'wrong_sample':('SAMPLE 0','SAMPLE 1'),
-    'ignore_stretch':('PIN 2, 0, 0\nQUALIFY 1, 1, 1\nSHL 1',
-                      'PIN 2, 0, 0\nNOP\nSHL 1')}
+    'ignore_stretch':('PIN 2, 0, 0\nQUALIFY 1, 1, 1\nSAMPLESHIFT 0',
+                      'PIN 2, 0, 0\nNOP\nSAMPLESHIFT 0')}
 
 def generate(folder,mutation=None):
     folder.mkdir(parents=True,exist_ok=True)
@@ -27,7 +27,7 @@ def generate(folder,mutation=None):
         (source,0,1,0x411,8,1,8,False),(uart,1,1,0x412,11,10,16,True),
         (source,0,0,0x413,13,1,8,False)):
         _,packed,used=make_image(text,32,ch,bank,tag,period,count,width,lsb)
-        assert used==(32 if ch==0 else 12)
+        assert used==(30 if ch==0 else 12)
         images.append(packed)
     (folder/'32.mem').write_bytes(''.join(f'{word:04x}\n' for image in images
         for word in dev_image.vector_words(image)).encode('ascii'))
