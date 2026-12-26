@@ -1,6 +1,6 @@
 # Protocol Emulator ASIC
 
-A programmable protocol engine (UART, SPI, I2C) for the IHP 130 nm CMOS5L
+A programmable protocol engine (UART, SPI, I2C, low-speed USB, 10BASE-T transmit) for the IHP 130 nm CMOS5L
 process via Tiny Tapeout, built for the
 [Jane Street protocol emulator competition](https://blog.janestreet.com/protocol-emulator-asic-competition/).
 The target is an 8×4-tile design with two independent channels. The open-source
@@ -58,7 +58,7 @@ comparison with PIO and verification plan are in the
 - **Two channels**, each with an active and a staging bank of 48 words, so
   four private banks in total. Program storage is latch-based, and being
   measured against flip-flops.
-- **Sequencer** executing uploaded programs, with generic primitives for clock
+- **Sequencer** executing uploaded programs ([instruction set](docs/instruction-set.md)), with generic primitives for clock
   division, event counting, synchronized input observation and shifting.
 - **Packet line engine**, shared, for NRZ, NRZI and Manchester lines with bit
   stuffing and CRC, all set by the host. See

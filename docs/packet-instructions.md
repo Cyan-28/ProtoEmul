@@ -1,6 +1,6 @@
 # Packet instructions and the line engine
 
-This extends the base instruction set for packet protocols. It is present when the
+This extends the base [instruction set](instruction-set.md) for packet protocols. It is present when the
 core is built with `EXTENDED=1`, as the chip is. The assembler, `tools/assembler/proto_asm.py`,
 is the reference for encodings.
 

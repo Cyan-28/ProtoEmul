@@ -28,7 +28,7 @@ markers. All of these are host settings, so USB and Ethernet use the same hardwa
 Packet contents, replies and retries stay in the program.
 `docs/packet-instructions.md` has the details.
 
-Instruction encodings are in `tools/assembler/proto_asm.py`, example programs are
+The instruction set is in `docs/instruction-set.md`, example programs are
 in `programs/`, and the design is described in `docs/architecture.md`.
 
 ## How to test

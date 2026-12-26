@@ -33,6 +33,7 @@ jobs:
 
       - name: Line engine, USB, Ethernet, SPI mode and I2C timing tests
         run: |
+          (cd tools/assembler && python -m unittest test_proto_asm test_instruction_set_doc)
           python tests/line/run.py out/line
           pids=()
           python tests/chip/run.py out/ethernet test_ethernet & pids+=($!)
