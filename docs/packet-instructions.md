@@ -81,7 +81,7 @@ words and the control word.
 | `ethernet_10base_t_tx.asm` | 35 of 64 | Frames with valid CRC-32, link pulses, and a live program swap requested during a frame |
 
 SPI modes 1, 2 and 3 (`spi_master_mode1_proto.asm` and so on, 19 or 20 words each) were
-added after the hardware was finished, using only the original instructions. A test loads
+added without changing the hardware, using only the original instructions. A test loads
 all three in turn into one running chip.
 
 Neither packet example has been tested against real USB or Ethernet equipment yet.
