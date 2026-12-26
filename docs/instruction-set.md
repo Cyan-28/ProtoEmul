@@ -23,6 +23,7 @@ checked against the assembler by `tools/assembler/test_instruction_set_doc.py`.
 | `PIN mask, data, drive` | For each pin in `mask`, set its level and whether it is driven | `PIN 3, 1, 3` | `1313` |
 | `ODBIT p, n` | Open drain: pull the pin low if bit `n` of `A` is 0, release it if 1 | `ODBIT 0, 8` | `0820` |
 | `WAITPIN p, v` | Wait until the pin is at the level | `WAITPIN 1, 1` | `b105` |
+| `WAITPINT p, v` | Wait until the pin is at the level or the timer has finished, whichever is first | `WAITPINT 1, 0` | `b119` |
 | `QUALIFY p, v, n` | Wait until the pin has stayed at the level for `n` whole periods, 1 to 127 | `QUALIFY 1, 1, 1` | `b40d` |
 | `SAMPLE p` | `A` = the pin's level | `SAMPLE 0` | `b108` |
 | `SAMPLESHIFT p` | Shift `A` left by one and put the pin's level in bit 0 | `SAMPLESHIFT 2` | `b112` |
@@ -40,6 +41,7 @@ timer events; 0 uses the count loaded with the program.
 | `RXFER n` | Shift pin 0 in, leaving the pins alone. Also useful as a plain timer | `RXFER 9` | `a009` |
 | `PXFER n` | Clocked full duplex: data out on 0, clock on 1, data in on 2. `n` counts half cycles and must be even | `PXFER 16` | `7050` |
 | `WAIT` | Wait for the transfer to finish | `WAIT` | `8000` |
+| `STOP` | End a running transfer early. The pins stay as they are; `READRX` gives the bits so far | `STOP` | `040a` |
 | `READRX` | Wait for the transfer to finish, then `A` = the received bits | `READRX` | `b000` |
 
 ## Accumulator and branches
@@ -51,6 +53,7 @@ timer events; 0 uses the count loaded with the program.
 | `SHL n` / `SHR n` | Shift `A` left / right by 0 to 31, filling with 0 | `SHR 2` | `e002` |
 | `JMP t` | Go to `t` | `JMP 7` | `9007` |
 | `JBIT n, v, t` | Go to `t` if bit `n` of `A` is `v` | `JBIT 0, 1, 40` | `d828` |
+| `JPIN p, v, t` | Go to `t` if the pin is at the level; `A` is left alone | `JPIN 2, 1, 7` | `f947` |
 | `SETLOOP n` | Loop counter = 1 to 255 | `SETLOOP 8` | `f108` |
 | `SETLOOPA` | Loop counter = the low byte of `A` | `SETLOOPA` | `0409` |
 | `LOOP t` | Count down; go to `t` unless that was the last pass | `LOOP 10` | `f20a` |
@@ -67,6 +70,7 @@ The eight conditions are listed in [Packet instructions](packet-instructions.md#
 |---|---|---|---|
 | `SAFE` | Declare that the program may be replaced here. Waits until its own transfers and packets are done | `SAFE` | `2000` |
 | `POP` | Wait for a byte from the host; `A` = that byte | `POP` | `3000` |
+| `POPS` | Wait for a byte from the host and shift it into the low end of `A` | `POPS` | `3002` |
 | `PUSH` | Give the host the low byte of `A`, waiting for space | `PUSH` | `c000` |
 | `TRYPUSH` | The same, but if there is no space drop the byte and flag it | `TRYPUSH` | `c001` |
 | `POPT` | Take a byte from the host, undoably | `POPT` | `3001` |

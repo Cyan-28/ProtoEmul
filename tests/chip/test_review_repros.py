@@ -200,7 +200,7 @@ async def usb_reset_discards_old_setup(dut):
         client.control(0)
         client.line_setup(usb_chip.line_config.usb_low_speed(usb_chip.CLOCK_HZ), owner=0)
         usb_chip.load(client, 0, usb_chip.PROGRAM, 1, 16)
-        return usb_chip.UsbFirmware(client, 0, {0x0100: usb_chip.DEVICE})
+        return usb_chip.UsbFirmware(client, 0, {0x0100: usb_chip.DEVICE}, clock=usb_chip.seconds)
 
     firmware = await configure()
     usb = UsbHost(pins)

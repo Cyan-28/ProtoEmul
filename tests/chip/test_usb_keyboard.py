@@ -7,7 +7,7 @@ import cocotb
 from cocotb.task import bridge
 from cocotb.triggers import Timer
 
-from test_usb import CLOCK_HZ, PROGRAM, boot, line_config, load
+from test_usb import CLOCK_HZ, PROGRAM, boot, line_config, load, seconds
 from usb_keyboard import UsbKeyboard
 from usb_host import DATA0, DATA1, IN, NAK, UsbHost, crc5
 
@@ -42,7 +42,7 @@ async def plug_in(dut, rate_error=0.0):
         client.control(0)
         client.line_setup(line_config.usb_low_speed(CLOCK_HZ), owner=0)
         load(client, 0, PROGRAM, 0x10, 13)
-        control["board"] = board = UsbKeyboard(client, 0)
+        control["board"] = board = UsbKeyboard(client, 0, clock=seconds)
         while control["run"]:
             if control["text"]:
                 words, control["text"] = control["text"], ""

@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Experimental instruction encoding, not the final ISA. No protocol FSM here.
-// EXTENDED adds compare-and-skip, condition branches, tentative queue access and
+// EXTENDED adds compare-and-skip, condition and pin branches, timed pin waits, tentative queue access and
 // the packet line instructions. With EXTENDED=0 all of those remain illegal.
 module pe_seq_proto #(
     parameter integer PROGRAM_WORDS=16, EXTENDED=0,
@@ -31,7 +31,7 @@ module pe_seq_proto #(
     output wire [5:0] pc_o,
     // Extended operations. Every strobe below is one accepted instruction.
     output wire pop_tentative_o, push_tentative_o,
-    output wire tx_keep_o, tx_rewind_o, rx_keep_o, rx_drop_o,
+    output wire tx_keep_o, tx_rewind_o, rx_keep_o, rx_drop_o, timer_stop_o,
     input wire tx_packet_i, tx_any_i, rx_empty_i, rx_lost_i,
     input wire line_present_i, line_busy_i,
     output wire line_put_o, line_end_o, line_next_o, line_get_o,
@@ -77,12 +77,13 @@ module pe_seq_proto #(
     wire misc=ext && instruction_i[15:4]==12'h040;
     wire [3:0] sub=instruction_i[3:0];
     localparam [3:0] LNEXT=0, LGET=1, LPUTA=2, LEND=3, LENDCRC=4,
-                     KEEPTX=5, REWIND=6, KEEPRX=7, DROPRX=8, SETLOOPA=9;
+                     KEEPTX=5, REWIND=6, KEEPRX=7, DROPRX=8, SETLOOPA=9, STOP=10;
     wire line_op=put_imm || (misc && sub<=LENDCRC);
-    wire extended=skip_eq || skip_ne || put_imm || (misc && sub<=SETLOOPA);
+    wire extended=skip_eq || skip_ne || put_imm || (misc && sub<=STOP);
     wire extended_ready=!line_op || ((put_imm || sub==LPUTA) ? line_put_ready_i :
         (sub==LNEXT) ? line_next_ready_i : (sub==LGET) ? line_get_ready_i : line_end_ready_i);
     wire jump_if=ext && instruction_i[15:10]==6'b111101;
+    wire jump_pin=ext && instruction_i[15:9]==7'b1111100;
     reg condition;
     always @* case(instruction_i[9:7])
         3'd0: condition=line_get_end_i;
@@ -99,11 +100,13 @@ module pe_seq_proto #(
     // JBIT keeps its sixth target bit in bit 11; the others use bit 5.
     wire [5:0] target=(opcode==4'hd) ? {instruction_i[11],instruction_i[4:0]} : instruction_i[5:0];
     assign pop_tentative_o=(instruction_i==16'h3001);
+    wire pop_shift=ext && instruction_i==16'h3002;
     assign push_tentative_o=(instruction_i==16'hc002);
     assign tx_keep_o=retire_o && misc && sub==KEEPTX;
     assign tx_rewind_o=retire_o && misc && sub==REWIND;
     assign rx_keep_o=retire_o && misc && sub==KEEPRX;
     assign rx_drop_o=retire_o && misc && sub==DROPRX;
+    assign timer_stop_o=retire_o && misc && sub==STOP;
     assign line_put_o=retire_o && (put_imm || (misc && sub==LPUTA));
     assign line_put_data_o=put_imm ? instruction_i[7:0] : accumulator_q[7:0];
     assign line_end_o=retire_o && misc && (sub==LEND || sub==LENDCRC);
@@ -113,28 +116,30 @@ module pe_seq_proto #(
     wire qualify=(instruction_i[15:10]==6'b101101);
     wire sample_pin=(instruction_i[15:2]==14'h2c42);
     wire sample_shift=(instruction_i[15:2]==14'h2c44);
+    wire timed_wait=ext && instruction_i[15:3]==13'h1623;  // ends at the level or with the timer
     wire level_match=input_ready_i && (input_levels_i[instruction_i[1:0]]==instruction_i[2]);
     wire qualified=(period_i!=0 && qualify_periods_q>=instruction_i[9:3]);
     wire branch_taken=(opcode==4'h9) ||
         (opcode==4'hd && accumulator_q[instruction_i[10:6]]==instruction_i[5]) ||
-        (instruction_i[15:6]==10'h3c8 && loop_remaining_q>8'd1) || (jump_if && condition==instruction_i[6]);
+        (instruction_i[15:6]==10'h3c8 && loop_remaining_q>8'd1) || (jump_if && condition==instruction_i[6]) ||
+        (jump_pin && input_levels_i[instruction_i[8:7]]==instruction_i[6]);
     always @* begin
         legal=0; safe_o=0; pop_o=0; pin_o=0; launch_o=0; push_o=0; retire_o=0;
         if(pc_q<PROGRAM_WORDS) case(opcode)
             4'h0: legal=(instruction_i==0 || odbit || (extended && (!line_op || line_present_i)));
             4'h2,4'h8: legal=(instruction_i[11:0]==0);
-            4'h3: legal=(instruction_i[11:0]==0) || (ext && pop_tentative_o);
+            4'h3: legal=(instruction_i[11:0]==0) || (ext && pop_tentative_o) || pop_shift;
             4'hc: legal=(instruction_i[11:1]==0) || (ext && push_tentative_o);
             4'h1,4'h4,4'h5: legal=1;
             4'h6,4'he: legal=(instruction_i[11:5]==0);
             4'h7: legal=(instruction_i[11:7]==0 && (!instruction_i[6] || !instruction_i[0]));
             4'ha: legal=(instruction_i[11:6]==0);
             4'h9: legal=(instruction_i[11:6]==0 && target<PROGRAM_WORDS);
-            4'hb: legal=(instruction_i==16'hb000 || sample_pin || sample_shift || instruction_i[11:3]==9'h020 ||
+            4'hb: legal=(instruction_i==16'hb000 || sample_pin || sample_shift || timed_wait || instruction_i[11:3]==9'h020 ||
                         (qualify && instruction_i[9:3]!=0));
             4'hd: legal=(target<PROGRAM_WORDS);
             4'hf: legal=(instruction_i[11:8]==4'h1 && instruction_i[7:0]!=0) ||
-                        ((instruction_i[11:6]==6'h08 || jump_if) && target<PROGRAM_WORDS);
+                        ((instruction_i[11:6]==6'h08 || jump_if || jump_pin) && target<PROGRAM_WORDS);
             default: legal=0;
         endcase
         if(offer && legal) begin
@@ -156,7 +161,9 @@ module pe_seq_proto #(
                 4'h8: retire_o=!runtime_active_i;
                 4'hb: retire_o=(instruction_i==16'hb000) ? !runtime_active_i :
                     (sample_pin || sample_shift) ? input_ready_i :
+                    timed_wait ? (level_match || !runtime_active_i) :
                     (level_match && (!qualify || qualified));
+                4'hf: retire_o=!jump_pin || input_ready_i;
                 4'hc: retire_o=(instruction_i[1:0]!=0) || push_accept_i;
                 default: retire_o=1;
             endcase
@@ -173,7 +180,7 @@ module pe_seq_proto #(
                         if(line_get_byte_i) accumulator_q<={accumulator_q[23:0],line_get_data_i};
                       end else if(line_next_o) accumulator_q<=0;
                       else if(misc && sub==SETLOOPA) loop_remaining_q<=accumulator_q[7:0];
-                4'h3: accumulator_q<={24'b0,pop_data_i};
+                4'h3: accumulator_q<=pop_shift ? {accumulator_q[23:0],pop_data_i} : {24'b0,pop_data_i};
                 4'h4: accumulator_q<={20'b0,instruction_i[11:0]};
                 4'h5: accumulator_q<=accumulator_q | {20'b0,instruction_i[11:0]};
                 4'h6: accumulator_q<=accumulator_q << instruction_i[4:0];
@@ -184,7 +191,7 @@ module pe_seq_proto #(
                 // SETLOOP replaces the one counter. LOOP saturates at zero;
                 // only a retired LOOP consumes an iteration, never a veto.
                 4'hf: if(instruction_i[11:8]==4'h1) loop_remaining_q<=instruction_i[7:0];
-                      else if(!instruction_i[10] && loop_remaining_q!=0) loop_remaining_q<=loop_remaining_q-1'b1;
+                      else if(instruction_i[11:10]==0 && loop_remaining_q!=0) loop_remaining_q<=loop_remaining_q-1'b1;
                 default: begin end
             endcase
         end

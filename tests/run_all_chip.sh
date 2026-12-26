@@ -1,0 +1,33 @@
+#!/bin/bash
+# Every fast test of the current design, several at a time: bash tests/run_all_chip.sh [JOBS]
+# Run from the repository root with Python (cocotb 2.1.0) and Icarus Verilog on PATH.
+# Each line below is a name and a command. Logs are in out/NAME.log.
+JOBS=${1:-4}; PYTHON=${PYTHON:-python}; export PYTHON; mkdir -p out; rm -f out/failed
+one() {
+  name=${1%% *}; command=${1#* }
+  if eval "$command" > "out/$name.log" 2>&1; then echo "pass $name ($SECONDS s)"; else
+    echo "FAIL $name"; echo "$name" >> out/failed
+    # GitHub shows these notes without signing in, unlike logs.
+    [ -z "$GITHUB_ACTIONS" ] || echo "::error title=$name::$(grep -E 'Error|error|FAIL|assert' "out/$name.log" | tail -n 25 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+  fi
+}
+export -f one
+{
+  echo 'assembler (cd tools/assembler && $PYTHON -m unittest test_proto_asm test_instruction_set_doc)'
+  echo 'usb-firmware $PYTHON tests/test_usb_firmware.py'
+  echo 'line $PYTHON tests/line/run.py out/line'
+  chip() { echo "$1 \$PYTHON tests/chip/run.py out/$1 $2 '${3:--}'"; }
+  chip usb-slow test_usb rate_error=-0.015
+  chip usb-exact test_usb 'rate_error=0.0$'
+  chip usb-fast test_usb rate_error=0.015
+  chip usb-own test_usb own_packet
+  chip keyboard-setup test_usb_keyboard set_up
+  chip keyboard-slow test_usb_keyboard rate_error=-0.015
+  chip keyboard-fast test_usb_keyboard rate_error=0.015
+  chip keyboard-wait test_usb_keyboard waiting_report
+  chip i2c-standard test_i2c_speed name=standard
+  chip i2c-fast test_i2c_speed name=fast
+  for name in timed_waits ethernet spi_modes review_repros random nec_ir can onewire ws2812 jtag swd ps2 mdio; do chip $name test_$name; done
+} | xargs -P "$JOBS" -d '\n' -I{} bash -c 'one "$1"' _ {}
+if [ -f out/failed ]; then echo "FAILED: $(tr '\n' ' ' < out/failed)"; exit 1; fi
+echo "PASS all"

@@ -5,17 +5,22 @@
 ; A second byte of 0x80 follows a sent byte; the first is then 0 if it was accepted.
 ; To send, the host gives two bytes: data bits 0-4, then bits 5-7, odd parity and 1,
 ; each from bit 7 down. Bit 2 is 1 in the first and 0 in the second.
+; Part of a frame is dropped without a reply. A command with no device attached waits:
+; the host should give up after 15 ms and replace the program with a deadline.
         PIN 15, 0, 0
 idle:   SAFE
         JIF TXDATA send
-        SAMPLE 1
-        JBIT 0, 1, idle
+        JPIN 1, 1, idle
         RXFER 1                 ; ignore anything shorter than this
         WAIT
-        SAMPLE 1
+        SAMPLE 1                ; clears A as well
         JBIT 0, 1, idle
         SETLOOP 11
-bit:    QUALIFY 1, 0, 1
+bit:    RXFER 63                ; a device that goes away mid-frame is given 315 us
+        WAITPINT 1, 0
+        STOP
+        JPIN 1, 1, idle
+        QUALIFY 1, 0, 1
         SAMPLESHIFT 0
         QUALIFY 1, 1, 1
         LOOP bit

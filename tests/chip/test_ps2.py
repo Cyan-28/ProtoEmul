@@ -49,12 +49,18 @@ class Keyboard:
                 await self.take()
             elif self.queue:
                 await Timer(50 * US, unit="ns")
-                if self.pads.level[CLK] and self.pads.level[DATA] and await self.give(self.queue[0]):
+                if self.pads.level[CLK] and self.pads.level[DATA] and await self.give(*self.next()):
                     self.queue.pop(0)
 
-    async def give(self, byte, parity_error=0):
+    def next(self):
+        """A queue entry is a byte, or (byte, bits) for one cut off after that many bits."""
+        return self.queue[0] if isinstance(self.queue[0], tuple) else (self.queue[0],)
+
+    async def give(self, byte, vanish_after=None):
         bits = [0] + [(byte >> i) & 1 for i in range(8)] + [1 ^ byte.bit_count() & 1, 1]
         for i, bit in enumerate(bits):
+            if i == vanish_after:
+                break
             if not self.pads.level[CLK]:
                 self.aborted += 1
                 self.pads.drive(DATA, None)
@@ -169,6 +175,13 @@ async def keyboard(dut):
     await Timer(100, unit="us")
     device.queue.append(0x76)
     assert await bridge(ps2.key)() == 0x76
+    # A keyboard unplugged part way through a byte, then plugged in again.
+    for bits in (1, 5, 10):
+        device.queue.append((0x33, bits))
+        await Timer(2, unit="ms")
+        device.queue.append(0x40 + bits)
+        assert await bridge(ps2.key)() == 0x40 + bits
+    assert (await bridge(client.queues)(1))["rx_count"] == 0
     device.check()
     cocotb.log.info(f"shortest hold of the clock {device.shortest_hold:.1f} us; {device.aborted} frames given way")
 
@@ -194,4 +207,19 @@ async def mistakes_are_noticed(dut):
     fails(device.check, "while the clock was high")
     await Timer(2, unit="ms")
     device.bad, device.accept = [], False
-    assert await send(3, good) == 1, "a refused byte was reported as accepted"
+    # Without a time limit, the start of the next byte would complete the lost one.
+    await send(3, mutate(good, "WAITPINT 1, 0", "WAITPIN 1, 0"))
+    await Timer(2, unit="ms")
+    drain = bridge(lambda: [client.get_byte(1) for _ in range(client.queues(1)["rx_count"])])
+    await drain()
+    frames = []
+    for text in (None, good):
+        if text:
+            await bridge(load)(client, 1, text, 4, PERIOD)
+        device.queue.append((0x33, 5))
+        await Timer(2, unit="ms")
+        device.queue.append(0x45)
+        await Timer(3, unit="ms")
+        frames.append(await drain())
+    assert len(frames[1]) == 2 and frames[0] != frames[1], f"the missing time limit was not noticed: {frames}"
+    assert await send(5, good) == 1, "a refused byte was reported as accepted"

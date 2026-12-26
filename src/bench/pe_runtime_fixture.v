@@ -57,7 +57,7 @@ module pe_runtime_fixture (
         .done_o(done_o), .quiescent_o(quiescent), .active_o(active_o), .serial_o(serial),
         .tx_data_o(shift_tx_o), .rx_data_o(shift_rx_o), .delay_remaining_o(), .count_remaining_o(),
         .levels_i(levels_i), .rising_o(rising_o), .falling_o(falling_o),
-        .paired_i(1'b0),.paired_o(),.phase_o()
+        .stop_i(1'b0),.paired_i(1'b0),.paired_o(),.phase_o()
     );
     pe_channel_queues queues (
         .clk_i(clk_i), .reset_n_i(reset_n_i), .commit_accept_i(commit_accept_o), .commit_flush_i(flush_i),

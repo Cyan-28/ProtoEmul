@@ -9,6 +9,7 @@ module pe_transfer_engine #(
 ) (
     input wire clk_i, input wire reset_n_i,
     input wire initialize_i,
+    input wire stop_i,                // end a running transfer early; takes effect one clock later
     // Registered lifecycle hold only, NOT combinational capture/timeout.
     input wire hold_i, input wire timer_enable_i,
     input wire launch_i, input wire instruction_allow_i,
@@ -33,6 +34,10 @@ module pe_transfer_engine #(
     reg [1:0] width_q;
     reg lsb_first_q;
     reg paired_q,phase_q;
+    // Registered, so a program's stop never feeds back into the event it races with.
+    reg stop_q;
+    always @(posedge clk_i or negedge reset_n_i)
+        if (!reset_n_i) stop_q <= 0; else stop_q <= stop_i && active_o;
     wire paired_request=(ALLOW_PAIRED!=0) ? paired_i : 1'b0;
     wire div_active, cnt_active, timer_valid;
     wire legal = (first_delay_i != 0) && (period_i != 0) &&
@@ -42,7 +47,7 @@ module pe_transfer_engine #(
     assign quiescent_o = !active_o;
     // Readiness is independent of final safety grants; the guard must see an
     // offered effect before deciding whether capture wins this edge.
-    assign launch_ready_o = reset_n_i && !initialize_i && !active_o && legal;
+    assign launch_ready_o = reset_n_i && !initialize_i && !active_o && legal;  // stop_q implies active_o
     assign launch_effect_o = launch_i && launch_ready_o;
     assign launch_invalid_o = reset_n_i && launch_i && !legal;
     assign launch_accept_o = launch_effect_o && instruction_allow_i && !hold_i;
@@ -66,7 +71,7 @@ module pe_transfer_engine #(
 
     pe_div #(.WIDTH(DIV_WIDTH)) divider (
         .clk_i(clk_i), .reset_n_i(reset_n_i), .start_i(launch_accept_o),
-        .stop_i(initialize_i), .first_delay_i(first_delay_i), .period_i(period_i),
+        .stop_i(initialize_i || stop_q), .first_delay_i(first_delay_i), .period_i(period_i),
         .periodic_i(1'b1), .enable_i(timer_enable_i && !hold_i),
         .event_ready_i(autonomous_allow_i && cnt_active && !hold_i),
         .last_event_i(count_remaining_o == 1), .start_accept_o(), .start_reject_o(),
@@ -75,7 +80,7 @@ module pe_transfer_engine #(
     );
     pe_cnt #(.WIDTH(CNT_WIDTH)) counter (
         .clk_i(clk_i), .reset_n_i(reset_n_i), .start_i(launch_accept_o),
-        .stop_i(initialize_i), .count_i(count_i), .event_i(event_accept_o),
+        .stop_i(initialize_i || stop_q), .count_i(count_i), .event_i(event_accept_o),
         .start_accept_o(), .start_reject_o(), .event_accept_o(), .done_o(),
         .active_o(cnt_active), .remaining_o(count_remaining_o)
     );

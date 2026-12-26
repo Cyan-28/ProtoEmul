@@ -23,7 +23,7 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
     wire safe, pop, pin, launch, push, retire, fault, drop_flag;
     wire [31:0] acc;
     wire [5:0] pc;
-    wire pop_t, push_t, tx_keep, tx_rewind, rx_keep, rx_drop, put, fin, next, get, fin_crc;
+    wire pop_t, push_t, tx_keep, tx_rewind, rx_keep, rx_drop, stop, put, fin, next, get, fin_crc;
     wire [7:0] put_data;
     pe_seq_proto #(.PROGRAM_WORDS(WORDS), .EXTENDED(1)) dut (
         .clk_i(clk), .reset_n_i(reset_n), .initialize_i(init), .active_valid_i(valid), .enable_i(enable),
@@ -35,7 +35,7 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
         .push_accept_i(push_ok), .input_ready_i(in_ready), .input_levels_i(levels), .receive_data_i(rx_data),
         .period_i(period), .retire_o(retire), .fault_o(fault), .push_drop_o(drop_flag), .push_overflow_o(), .pc_o(pc),
         .pop_tentative_o(pop_t), .push_tentative_o(push_t), .tx_keep_o(tx_keep), .tx_rewind_o(tx_rewind),
-        .rx_keep_o(rx_keep), .rx_drop_o(rx_drop), .tx_packet_i(packet), .tx_any_i(any), .rx_empty_i(rx_empty),
+        .rx_keep_o(rx_keep), .rx_drop_o(rx_drop), .timer_stop_o(stop), .tx_packet_i(packet), .tx_any_i(any), .rx_empty_i(rx_empty),
         .rx_lost_i(lost), .line_present_i(mine), .line_busy_i(busy),
         .line_put_o(put), .line_end_o(fin), .line_next_o(next), .line_get_o(get), .line_end_crc_o(fin_crc),
         .line_put_data_o(put_data), .line_put_ready_i(put_ok), .line_end_ready_i(end_ok),
@@ -53,8 +53,8 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
     reg [5:0] to;
     reg [31:0] n_acc;
     reg [7:0] n_loop;
-    // Strobe order: pop pop_t push push_t keep rewind keeprx droprx put end next get
-    reg [11:0] does;
+    // Strobe order: pop pop_t push push_t stop keep rewind keeprx droprx put end next get
+    reg [12:0] does;
     reg [7:0] conditions;
     wire matching = in_ready && levels[ins[1:0]] == ins[2] && period != 0;
     wire qualify = ins[15:10] == 6'b101101 && ins[9:3] != 0 && m_pc < WORDS;
@@ -79,10 +79,12 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             16'h0407: begin legal = 1; does = 12'h020; end                            // KEEPRX
             16'h0408: begin legal = 1; does = 12'h010; end                            // DROPRX
             16'h0409: begin legal = 1; n_loop = m_acc[7:0]; end                       // SETLOOPA
+            16'h040a: begin legal = 1; does = 13'h0100; end                           // STOP
             16'h1???: begin legal = 1; ready = pin_ok; end                            // PIN
             16'h2000: begin legal = 1; ready = safe_ok; end                           // SAFE
-            16'h3000: begin legal = 1; ready = pop_ok; does = 12'h800; n_acc = pop_data; end     // POP
-            16'h3001: begin legal = 1; ready = pop_ok; does = 12'hc00; n_acc = pop_data; end     // POPT
+            16'h3000: begin legal = 1; ready = pop_ok; does = 13'h1000; n_acc = pop_data; end     // POP
+            16'h3001: begin legal = 1; ready = pop_ok; does = 13'h1800; n_acc = pop_data; end     // POPT
+            16'h3002: begin legal = 1; ready = pop_ok; does = 13'h1000; n_acc = (m_acc << 8) | pop_data; end  // POPS
             16'h4???: begin legal = 1; n_acc = ins[11:0]; end                         // MOVI
             16'h5???: begin legal = 1; n_acc = m_acc | ins[11:0]; end                 // ORI
             16'b0110_0000_000?_????: begin legal = 1; n_acc = m_acc << ins[4:0]; end  // SHL
@@ -95,24 +97,28 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             16'b1011_0001_0000_10??: begin legal = 1; ready = in_ready; n_acc = levels[ins[1:0]]; end
             16'b1011_0001_0001_00??: begin legal = 1; ready = in_ready; n_acc = {m_acc[30:0], levels[ins[1:0]]}; end
             16'b1011_0001_0000_0???: begin legal = 1; ready = in_ready && levels[ins[1:0]] == ins[2]; end // WAITPIN
+            16'b1011_0001_0001_1???: begin legal = 1;                                 // WAITPINT
+                            ready = !running || (in_ready && levels[ins[1:0]] == ins[2]); end
             16'b1011_01??_????_????: begin legal = ins[9:3] != 0;                     // QUALIFY
                             ready = matching && m_seen >= ins[9:3] * period; end
-            16'hc000: begin legal = 1; ready = push_ok; does = 12'h200; end           // PUSH
-            16'hc001: begin legal = 1; does = 12'h200; end                            // TRYPUSH
-            16'hc002: begin legal = 1; does = 12'h300; end                            // PUSHT
+            16'hc000: begin legal = 1; ready = push_ok; does = 13'h0400; end          // PUSH
+            16'hc001: begin legal = 1; does = 13'h0400; end                           // TRYPUSH
+            16'hc002: begin legal = 1; does = 13'h0600; end                           // PUSHT
             16'hd???: begin to = {ins[11], ins[4:0]}; legal = to < WORDS;             // JBIT
                             taken = m_acc[ins[10:6]] == ins[5]; end
             16'b1111_0001_????_????: begin legal = ins[7:0] != 0; n_loop = ins[7:0]; end         // SETLOOP
             16'b1111_0010_00??_????: begin legal = ins[5:0] < WORDS; taken = m_loop > 1;         // LOOP
                             n_loop = (m_loop == 0) ? 0 : m_loop - 1; end
             16'b1111_01??_????_????: begin legal = ins[5:0] < WORDS; taken = conditions[ins[9:7]] == ins[6]; end
+            16'b1111_100?_????_????: begin legal = ins[5:0] < WORDS; ready = in_ready;           // JPIN
+                            taken = levels[ins[8:7]] == ins[6]; end
             default: legal = 0;
         endcase
         if (m_pc >= WORDS) legal = 0;
     end
     wire live = reset_n && valid && enable && !init && !m_fault;
     wire go = live && allowed && legal && ready;
-    wire [11:0] strobes = {pop, pop && pop_t, push, push && push_t, tx_keep, tx_rewind, rx_keep, rx_drop, put, fin, next, get};
+    wire [12:0] strobes = {pop, pop && pop_t, push, push && push_t, stop, tx_keep, tx_rewind, rx_keep, rx_drop, put, fin, next, get};
     always @(posedge clk or negedge reset_n)
         if (!reset_n) begin m_pc <= 0; m_acc <= 0; m_loop <= 0; m_fault <= 0; end
         else if (init) begin m_pc <= 0; m_acc <= 0; m_loop <= 0; m_fault <= 0; end
@@ -140,8 +146,8 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             same_fault: assert (fault == m_fault);
             same_retire: assert (retire == go);
             // Queue requests are offers, resolved elsewhere. The rest are accepted actions.
-            offers: assert (strobes[11:8] == ((live && legal) ? does[11:8] : 4'b0));
-            actions: assert (strobes[7:0] == (go ? does[7:0] : 8'b0));
+            offers: assert (strobes[12:9] == ((live && legal) ? does[12:9] : 4'b0));
+            actions: assert (strobes[8:0] == (go ? does[8:0] : 9'b0));
             safe_waits: assert (safe == (live && legal && ins == 16'h2000 && !busy));
             if (put) put_byte: assert (put_data == (ins[15:8] == 8'h03 ? ins[7:0] : m_acc[7:0]));
             if (fin) end_kind: assert (fin_crc == (ins == 16'h0404));
@@ -150,6 +156,8 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             c_high_jbit: cover (go && taken && ins[15:12] == 4'hd && to == WORDS - 1);
             c_match: cover (go && taken && ins[15:10] == 6'b111101 && ins[9:6] == 4'b1101 && m_acc[15:0] != 0);
             c_loopa: cover (go && taken && ins[15:8] == 8'hf2 && $past(ins == 16'h0409));
+            c_jpin: cover (go && taken && ins[15:9] == 7'b1111100 && ins[8:7] == 2);
+            c_timed_out: cover (go && ins[15:3] == 13'h1623 && in_ready && levels[ins[1:0]] != ins[2]);
             c_get: cover (get && got_byte && m_acc[7:0] != 0);
             c_not_mine: cover (live && allowed && ins == 16'h0401 && !mine);
             c_qualify: cover (go && qualify && ins[9:3] == 2 && period == 2);

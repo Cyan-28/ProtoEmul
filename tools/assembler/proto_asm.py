@@ -49,7 +49,8 @@ def assemble(text, depth):
                   # Extended core only: tentative queues, SETLOOPA, packet line.
                   "POPT": 0x3001, "PUSHT": 0xC002, "LNEXT": 0x0400, "LGET": 0x0401,
                   "LPUTA": 0x0402, "LEND": 0x0403, "LENDCRC": 0x0404, "KEEPTX": 0x0405,
-                  "REWIND": 0x0406, "KEEPRX": 0x0407, "DROPRX": 0x0408, "SETLOOPA": 0x0409}
+                  "REWIND": 0x0406, "KEEPRX": 0x0407, "DROPRX": 0x0408, "SETLOOPA": 0x0409,
+                  "STOP": 0x040A, "POPS": 0x3002}
         if name in simple:
             args(0); word = simple[name]
         elif name in ("SAMPLE", "SAMPLESHIFT"):
@@ -73,10 +74,10 @@ def assemble(text, depth):
             opcode, limit = {"MOVI": (4, 4095), "ORI": (5, 4095), "SHL": (6, 31),
                              "SHR": (14, 31), "XFER": (7, 63), "RXFER": (10, 63)}[name]
             word = (opcode << 12) | number(operands[0], limit)
-        elif name in ("WAITPIN", "QUALIFY"):
-            args(2 if name == "WAITPIN" else 3)
+        elif name in ("WAITPIN", "WAITPINT", "QUALIFY"):
+            args(3 if name == "QUALIFY" else 2)
             pin, level = number(operands[0], 3), number(operands[1], 1)
-            word = (0xB100 if name == "WAITPIN" else 0xB400) | (level << 2) | pin
+            word = {"WAITPIN": 0xB100, "WAITPINT": 0xB118, "QUALIFY": 0xB400}[name] | (level << 2) | pin
             if name == "QUALIFY":
                 periods = number(operands[2], 127)
                 if periods == 0:
@@ -91,14 +92,14 @@ def assemble(text, depth):
         elif name in ("SKEQ", "SKNE", "LPUT"):
             args(1)
             word = {"SKEQ": 0x0100, "SKNE": 0x0200, "LPUT": 0x0300}[name] | number(operands[0], 255)
-        elif name in ("JMP", "JBIT", "LOOP", "JIF", "JNOT"):
-            args({"JBIT": 3, "JIF": 2, "JNOT": 2}.get(name, 1))
+        elif name in ("JMP", "JBIT", "LOOP", "JIF", "JNOT", "JPIN"):
+            args({"JBIT": 3, "JPIN": 3, "JIF": 2, "JNOT": 2}.get(name, 1))
             target = labels.get(operands[-1])
             if target is None:
                 target = number(operands[-1], depth - 1)
             if not 0 <= target < depth:
                 raise ValueError(f"line {line_number}: branch target outside bank")
-            word = {"JMP": 0x9000, "JBIT": 0xD000, "LOOP": 0xF200, "JIF": 0xF440, "JNOT": 0xF400}[name]
+            word = {"JMP": 0x9000, "JBIT": 0xD000, "LOOP": 0xF200, "JIF": 0xF440, "JNOT": 0xF400, "JPIN": 0xF800}[name]
             if name in ("JIF", "JNOT"):
                 if operands[0].upper() not in CONDITIONS:
                     raise ValueError(f"line {line_number}: unknown condition {operands[0]}")
@@ -107,6 +108,8 @@ def assemble(text, depth):
             word |= target if name != "JBIT" else (target & 31) | ((target >> 5) << 11)
             if name == "JBIT":
                 word |= (number(operands[0], 31) << 6) | (number(operands[1], 1) << 5)
+            if name == "JPIN":
+                word |= (number(operands[0], 3) << 7) | (number(operands[1], 1) << 6)
         else:
             raise ValueError(f"line {line_number}: unknown instruction {name}")
         words.append(word)

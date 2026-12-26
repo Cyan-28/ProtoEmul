@@ -2,7 +2,9 @@
 
 Eight protocols added after the hardware was fixed, with programs and settings only
 (the last, CAN, only in part).
-Nothing in `src/` changed. Each has a chip-pin test in `tests/chip/` against a peer
+Nothing in `src/` changed for them. Three of the instructions they suggested (`JPIN`, a
+timed pin wait with `STOP`, and `POPS`) were added afterwards, and the PS/2 and infrared
+receivers now use the first two. Each has a chip-pin test in `tests/chip/` against a peer
 written from the published protocol. Everything here is simulation at 20 MHz with the
 RTL; nothing has been tried on real devices or on the hardened netlist.
 
@@ -16,8 +18,8 @@ RTL; nothing has been tried on real devices or on the hardened netlist.
 | JTAG controller | `jtag_controller.asm` | 29 | TCK 2.5 MHz at most; TMS and TDI setup 150 ns, hold 200 ns; works with TDO 90 ns late | Set by the target; no common figure |
 | SWD host | `swd_host.asm` | 47 | SWCLK up to 4 MHz, phases of 100 ns or more, setup and hold 100 ns; works with SWDIO 60 ns late; longest pause inside a transfer 330 us | Phases 10 ns to 500 us (ADIv5) |
 | NEC infrared, send | `nec_ir_tx.asm` | 45 | Carrier 37.88 kHz; every mark and space within 1.6% of nominal | 38 kHz; 9, 4.5, 2.25, 1.6875 and 0.5625 ms |
-| NEC infrared, receive | `nec_ir_rx.asm` | 25 | Accepts a remote 5% slow with marks 0.1 ms long, and 5% fast with marks 0.05 ms short | As above |
-| PS/2 host, both ways | `ps2_host.asm` | 42 | Clock held 107 us to ask for the bus; data changed only with the clock low; device clock 12.5 kHz | At least 100 us; only while the clock is low |
+| NEC infrared, receive | `nec_ir_rx.asm` | 34 | Accepts a remote 5% slow with marks 0.1 ms long, and 5% fast with marks 0.05 ms short | As above |
+| PS/2 host, both ways | `ps2_host.asm` | 45 | Clock held 107 us to ask for the bus; data changed only with the clock low; device clock 12.5 kHz | At least 100 us; only while the clock is low |
 | MDIO controller | `mdio_controller.asm` | 34 | MDC 1.18 MHz, low 400 ns, high 450 ns, setup 350 ns, hold 500 ns; works with a PHY 300 ns late | 2.5 MHz; 160; 160; 10; 10; 300 (802.3 clause 22) |
 | CAN 2.0A sender | `can_tx.asm` | 36 | 125 and 500 kbit/s, edges within 0.1% of a bit; sampled 76% / 65% into the bit by design | See below |
 | CAN 2.0A listener | `can_listen.asm` | 20 | Same rates | See below |
@@ -56,10 +58,10 @@ Run-Test/Idle. The host link, not TCK, limits throughput.
 checks parity and sends a write's data. That round trip is the 330 us pause. A slower host
 would pass ADIv5's 500 us.
 
-**PS/2 and infrared receive.** There is no wait with a time limit. If a device disappears in
-the middle of a frame, the program waits for ever. The host sees no reply, and must swap the
-program with a deadline, which resets the channel. By its design the infrared receiver
-recovers after losing one more frame, but that was not tested.
+**PS/2 and infrared receive.** A device that disappears in the middle of a frame no longer
+matters: both programs drop the part they had after a time limit and take the next frame
+correctly, which the tests check. A PS/2 command sent with no device attached still waits
+for ever. The host must give up and swap the program with a deadline.
 
 A keyboard giving way in the middle of a byte did not occur in the PS/2 test.
 
@@ -119,7 +121,8 @@ instructions a bit) attempt it. Whether that fits in 48 words has not been shown
 
 ## Hardware changes worth considering
 
-None is required: all of the above runs without them. They are ranked by how many protocols
+Items 1, 2 and 5 have since been added; the rest have not. None was required: all of the
+above first ran without them. They are ranked by how many protocols
 they help for their cost. Flip-flop counts are estimates from reading the RTL; nothing was
 synthesised. "0" means decode logic only.
 

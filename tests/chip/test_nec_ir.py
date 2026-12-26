@@ -71,7 +71,7 @@ class Receiver:
         return frames
 
 
-async def remote(pads, data, scale=1.0, stretch=0, leader=16):
+async def remote(pads, data, scale=1.0, stretch=0, leader=16, bits=None):
     """What a demodulator gives: scale is the remote's clock, stretch lengthens each mark."""
     async def pulse(level, units):
         extra = -stretch if level else stretch
@@ -82,8 +82,11 @@ async def remote(pads, data, scale=1.0, stretch=0, leader=16):
         await pulse(1, 4)
     else:
         await pulse(1, 8)
-        for byte in data:
+        for n, byte in enumerate(data):
             for i in range(8):
+                if bits == 8 * n + i:
+                    pads.drive(INPUT, 1)
+                    return
                 await pulse(0, 1)
                 await pulse(1, 3 if (byte >> i) & 1 else 1)
     await pulse(0, 1)
@@ -163,3 +166,28 @@ async def mistakes_are_noticed(dut):
     data = await drain()
     assert len(data) < 2 or reverse(data[1]) != 0xA6, "late sampling was not noticed"
     fails(receiver.decode, "not 38")
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def cut_off_frame(dut):
+    """Everything runs four times faster than NEC here, only to keep the test short."""
+    pads, client = await boot(dut)
+    short = mutate(program("nec_ir_rx"), "SETLOOP 32", "SETLOOP 8")
+    drain = bridge(lambda: [client.get_byte(0) for _ in range(client.queues(0)["rx_count"])])
+
+    async def lose_one_then_hear(tag, text):
+        await bridge(load)(client, 0, text, tag, RX_PERIOD // 4, first=tag == 1)
+        for bits in (0, 5):
+            await remote(pads, [0x35], scale=0.25, bits=bits)
+            await Timer(1, unit="ms")
+            part = await drain()
+            assert not part or tag > 1, f"part of a frame reached the host: {part}"
+            await remote(pads, [0xC5], scale=0.25)
+            await Timer(300, unit="us")
+            data = await drain()
+            if len(data) < 2 or reverse(data[1]) != 0xC5:
+                return False
+        return True
+    assert await lose_one_then_hear(1, short)
+    assert not await lose_one_then_hear(2, mutate(short, "WAITPINT 0, 0", "WAITPIN 0, 0")), \
+        "a missing time limit was not noticed"

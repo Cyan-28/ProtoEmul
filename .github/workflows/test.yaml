@@ -31,25 +31,8 @@ jobs:
           # make will return success even if the tests fail, so check results.xml for failed tests
           python -m cocotb_tools.check_results results.xml
 
-      - name: Line engine, USB, Ethernet, SPI mode and I2C timing tests
-        run: |
-          (cd tools/assembler && python -m unittest test_proto_asm test_instruction_set_doc)
-          python tests/test_usb_firmware.py
-          python tests/line/run.py out/line
-          pids=()
-          python tests/chip/run.py out/ethernet test_ethernet & pids+=($!)
-          python tests/chip/run.py out/spi test_spi_modes & pids+=($!)
-          python tests/chip/run.py out/i2c-standard test_i2c_speed name=standard & pids+=($!)
-          python tests/chip/run.py out/i2c-fast test_i2c_speed name=fast & pids+=($!)
-          for case in own_packet rate_error=-0.015 'rate_error=0.0$' rate_error=0.015; do
-            python tests/chip/run.py "out/usb-$case" test_usb "$case" & pids+=($!)
-          done
-          for case in set_up rate_error=-0.015 rate_error=0.015 waiting_report; do
-            python tests/chip/run.py "out/keyboard-$case" test_usb_keyboard "$case" & pids+=($!)
-          done
-          python tests/chip/run.py out/review test_review_repros & pids+=($!)
-          python tests/chip/run.py out/random test_random & pids+=($!)
-          for pid in "${pids[@]}"; do wait "$pid"; done
+      - name: Chip, protocol, line engine and assembler tests
+        run: bash tests/run_all_chip.sh $(nproc)
 
       - name: Test Summary
         uses: test-summary/action@v2.6
