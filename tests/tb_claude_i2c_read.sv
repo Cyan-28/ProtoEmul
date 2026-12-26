@@ -119,7 +119,10 @@ module tb_claude_i2c_read;
 
     // ---- host-side oracles ---------------------------------------------------
     integer read_n = 0;
-    reg [7:0] read_bytes [0:255];
+    // One entry per host response. The breadth sweeps produce 271; overflowing this
+    // buffer reads back as x and looks like a design fault, so the bound is checked.
+    localparam integer MAX_READS = 1024;
+    reg [7:0] read_bytes [0:MAX_READS-1];
     always @(posedge clk) if (reset_n && hracc[0] && pop[0]) begin
         read_bytes[read_n] = rxd[7:0];
         read_n = read_n + 1;
@@ -151,7 +154,7 @@ module tb_claude_i2c_read;
     // is what stalled the first version of this test after one successful byte.
     reg       sending = 1'b0;
     integer   premature_stops = 0;
-    reg [7:0] sent_data [0:255];
+    reg [7:0] sent_data [0:MAX_READS-1];
 
     always @(negedge sda) if (reset_n && scl) begin
         starts    = starts + 1;
@@ -461,7 +464,9 @@ module tb_claude_i2c_read;
               "R4: exactly one final NACK per completed read");
         $display("  breadth: %0d completed reads, %0d address NACKs, %0d data bytes",
                  completed_reads, nack_reads, total_data);
-        check(acks_seen  == 4, "R4: every intermediate data byte was ACKed");
+        check(acks_seen == total_data - completed_reads,
+              "R4: every intermediate data byte was ACKed");
+        check(read_n <= MAX_READS, "the testbench response buffer was large enough");
 
         $display({"  evidence: %0d starts, %0d stops, %0d address bytes, %0d data bytes, ",
                   "%0d intermediate ACKs, %0d final NACKs, %0d responses, %0d checks"},
