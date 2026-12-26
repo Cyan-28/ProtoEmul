@@ -123,7 +123,7 @@ run_mutant pop_without_grant \
   detect "POP retires without a queue grant"
 
 run_mutant jmp_unbounded \
-  "s|4'h9: legal=(instruction_i\[11:5\]==0 && instruction_i\[4:0\]<PROGRAM_WORDS);|4'h9: legal=(instruction_i[11:5]==0);|" \
+  "s|4'h9: legal=(instruction_i\[11:6\]==0 && target<PROGRAM_WORDS);|4'h9: legal=(instruction_i[11:6]==0);|" \
   detect "JMP target no longer bounded to the bank"
 
 run_mutant fault_not_latched \
@@ -144,13 +144,13 @@ run_mutant pc_free_runs \
 # inert. The sweep reported it undetected, which was correct -- that is what an
 # equivalent mutant looks like -- and it is replaced by two that reach real
 # reserved encodings.
-run_mutant opcode0_any_legal "s@4'h0: legal=(instruction_i==0 || odbit);@4'h0: legal=1;@" detect "every opcode-0 word becomes legal, not just NOP and ODBIT"
+run_mutant opcode0_any_legal "s@4'h0: legal=(instruction_i==0 .*;@4'h0: legal=1;@" detect "every opcode-0 word becomes legal, not just NOP and ODBIT"
 
 run_mutant setloop_zero_legal "s@instruction_i\[11:8\]==4'h1 && instruction_i\[7:0\]!=0@instruction_i[11:8]==4'h1@" detect "SETLOOP accepts a zero count, making the reserved f100 legal"
 
 # --- TRYPUSH streaming semantics, all must be caught --------------------------
 run_mutant trypush_blocks \
-  "s@4'hc: retire_o=instruction_i\[0\] || push_accept_i;@4'hc: retire_o=push_accept_i;@" \
+  "s@4'hc: retire_o=(instruction_i\[1:0\]!=0) || push_accept_i;@4'hc: retire_o=push_accept_i;@" \
   detect "TRYPUSH blocks on a full FIFO instead of discarding"
 
 run_mutant drop_never_flagged \
@@ -180,7 +180,7 @@ run_mutant odbit_wrong_polarity "s@? 4'b0 : bit_pin)@? bit_pin : 4'b0)@" detect 
 
 run_mutant odbit_wrong_pin_field "s@wire \[3:0\] bit_pin=4'b0001 << instruction_i\[1:0\];@wire [3:0] bit_pin=4'b0001 << instruction_i[3:2];@" detect "ODBIT selects the pin from the wrong instruction field"
 
-run_mutant odbit_retires_without_grant "s@4'h0: retire_o=odbit ? pin_accept_i : 1'b1;@4'h0: retire_o=1'b1;@" detect "ODBIT retires without the pin grant"
+run_mutant odbit_retires_without_grant "s@4'h0: retire_o=odbit ? .*;@4'h0: retire_o=1'b1;@" detect "ODBIT retires without the pin grant"
 
 run_mutant sample_ignores_ready "s@(sample_pin || sample_shift) ? input_ready_i :@(sample_pin || sample_shift) ? 1'b1 :@" detect "SAMPLE and SAMPLESHIFT retire before the synchronized input reports ready"
 

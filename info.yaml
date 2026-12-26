@@ -1,11 +1,11 @@
-# 24 MHz is what low-speed USB needs; see the gds workflow for achieved timing.
+# One clock for every example: low-speed USB and 10BASE-T transmit both run at 20 MHz.
 project:
   title: "Safely replaceable protocol channels"
   author: "hsyad"
   discord: ""
   description: "Two programmable channels with independently replaceable protocol programs"
   language: "Verilog"
-  clock_hz: 24000000
+  clock_hz: 20000000
   tiles: "8x4"
   top_module: "tt_um_hsyad_protocol_emulator"
   source_files:

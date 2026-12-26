@@ -141,22 +141,24 @@ async def usb_handshake_has_no_crc(dut):
 
 
 @cocotb.test()
-async def ethernet_transmit(dut):
-    await start(dut, **ETHERNET)
-    for size in (60, 61, 200):
+@cocotb.parametrize(cell=[1, 2])
+async def ethernet_transmit(dut, cell):
+    """cell is the clocks per half bit: 20 and 40 MHz system clocks."""
+    await start(dut, **{**ETHERNET, "step": min(2**24 // cell, 2**24 - 1)})
+    for size in (60, 61, 200, 1514):
         frame = random.randbytes(size)
         wire = []
         await send(dut, b"\x55" * 7 + b"\xd5" + frame, wire)
         levels = [w[0] for w in wire if w[2]]
         assert all(w[0] != w[1] for w in wire if w[2]), "pair must stay differential"
         nbits = 8 * (8 + size + 4)
-        assert len(levels) == nbits * 4 + 12, "four clocks per bit, then 300 ns of idle marker"
-        assert all(levels[nbits * 4:]), "end marker must be high"
+        assert len(levels) == (2 * nbits + 6) * cell, "steady half bits, then 300 ns of idle marker"
+        assert all(levels[2 * nbits * cell:]), "end marker must be high"
         bits = []
         for n in range(nbits):
-            a, b, c, d = levels[4 * n:4 * n + 4]
-            assert a == b and c == d and a != c, "no mid-bit transition"
-            bits.append(c)
+            first, second = (levels[k * cell:(k + 1) * cell] for k in (2 * n, 2 * n + 1))
+            assert len(set(first)) == len(set(second)) == 1 and first[0] != second[0], "no mid-bit transition"
+            bits.append(second[0])
         got = bytes_of(bits)
         assert got[:8] == b"\x55" * 7 + b"\xd5" and got[8:-4] == frame
         assert got[-4:] == binascii.crc32(frame).to_bytes(4, "little")
