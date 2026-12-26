@@ -47,6 +47,8 @@ jobs:
           for case in set_up rate_error=-0.015 rate_error=0.015 waiting_report; do
             python tests/chip/run.py "out/keyboard-$case" test_usb_keyboard "$case" & pids+=($!)
           done
+          python tests/chip/run.py out/review test_review_repros & pids+=($!)
+          python tests/chip/run.py out/random test_random & pids+=($!)
           for pid in "${pids[@]}"; do wait "$pid"; done
 
       - name: Test Summary
