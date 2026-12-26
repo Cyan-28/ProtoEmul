@@ -191,3 +191,7 @@ implementation, check identity, resume) comes from the author's MSc thesis on
 a reconfigurable accelerator slot. Wire protocols need these mechanisms
 re-derived, which the proposal does for drain completion, boundary isolation,
 identity and timeout.
+
+## Licence
+
+Copyright 2026 Sasank Yadavalli. Licensed under the [Apache License 2.0](LICENSE).
