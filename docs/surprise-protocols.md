@@ -1,0 +1,137 @@
+# Protocols the chip was not designed for
+
+Eight protocols added after the hardware was fixed, with programs and settings only
+(the last, CAN, only in part).
+Nothing in `src/` changed. Each has a chip-pin test in `tests/chip/` against a peer
+written from the published protocol. Everything here is simulation at 20 MHz with the
+RTL; nothing has been tried on real devices or on the hardened netlist.
+
+## Results
+
+| Protocol | Program | Words of 48 | Measured at the pins | Published limit |
+|---|---|---|---|---|
+| 1-Wire controller | `onewire_controller.asm` | 29 | Reset 500.2 us; write-0 low 65.5 us; write-1 low 5.2 us; read sampled about 10 us after the edge; shortest slot 70.7 us; recovery at least 5.2 us | 480-960; 60-120; 1-15; before 15; 60 or more; 1 or more (DS18B20) |
+| WS2812, 8-bit colour | `ws2812_24bit.asm` | 29 | High 350 / 700 ns, low 850 / 500 ns for 0 / 1, no jitter | High 250-500 / 650-850, low 700-950 / 450-600 (common to WS2812 and WS2812B) |
+| WS2812, 4-bit colour | `ws2812_12bit.asm` | 47 | High 350 / 700 ns, low 800-950 / 450-600 ns | As above; the lows reach both ends of the window |
+| JTAG controller | `jtag_controller.asm` | 29 | TCK 2.5 MHz at most; TMS and TDI setup 150 ns, hold 200 ns; works with TDO 90 ns late | Set by the target; no common figure |
+| SWD host | `swd_host.asm` | 47 | SWCLK up to 4 MHz, phases of 100 ns or more, setup and hold 100 ns; works with SWDIO 60 ns late; longest pause inside a transfer 330 us | Phases 10 ns to 500 us (ADIv5) |
+| NEC infrared, send | `nec_ir_tx.asm` | 45 | Carrier 37.88 kHz; every mark and space within 1.6% of nominal | 38 kHz; 9, 4.5, 2.25, 1.6875 and 0.5625 ms |
+| NEC infrared, receive | `nec_ir_rx.asm` | 25 | Accepts a remote 5% slow with marks 0.1 ms long, and 5% fast with marks 0.05 ms short | As above |
+| PS/2 host, both ways | `ps2_host.asm` | 42 | Clock held 107 us to ask for the bus; data changed only with the clock low; device clock 12.5 kHz | At least 100 us; only while the clock is low |
+| MDIO controller | `mdio_controller.asm` | 34 | MDC 1.18 MHz, low 400 ns, high 450 ns, setup 350 ns, hold 500 ns; works with a PHY 300 ns late | 2.5 MHz; 160; 160; 10; 10; 300 (802.3 clause 22) |
+| CAN 2.0A sender | `can_tx.asm` | 36 | 125 and 500 kbit/s, edges within 0.1% of a bit; sampled 76% / 65% into the bit by design | See below |
+| CAN 2.0A listener | `can_listen.asm` | 20 | Same rates | See below |
+
+What the tests also show, and what each one does to prove that it can fail:
+
+| Test | Also covered | Deliberate faults that it notices |
+|---|---|---|
+| `test_onewire` | ROM and scratchpad CRC, slots of 3 and 5 bits, early, late and missing presence, 2 us rise time | Short write-0, long write-1, short reset, late sampling |
+| `test_ws2812` | Several frames, a strip that latches after 50 us | A slow edge, half the bits missing, giving up when the host is late |
+| `test_jtag` | IDCODE, instruction scan, a 37-bit register, bypass, the whole TAP state machine | TMS never raised, TMS wired to TDI's bit, TDO later than half a cycle |
+| `test_swd` | JTAG-to-SWD switch, writes, WAIT, FAULT, bad parity both ways | No line reset, missing turnaround, host holding SWDIO during the reply |
+| `test_nec_ir` | Repeat code, interference, both directions at once | Short leader sent, short leader received, late sampling, wrong carrier |
+| `test_ps2` | Ten keys with nobody reading, a command during a key, clock interference | Bus asked for too quickly, data moved with the clock high, a refused byte |
+| `test_mdio` | An absent PHY, a write to another PHY | 31-bit preamble, short clock low, PHY too slow |
+| `test_can` | See below | Arbitration ignored, a clock 0.4% fast against the listener |
+
+## What did not fit, or needs care
+
+**WS2812.** The wire takes a byte every 10 us. The host link at its 2.5 MHz limit
+delivers one every 56 us. So:
+
+- With 8-bit colours, 5 LEDs (15 bytes) always go out with no pause. Six had one pause of
+  4.5 us. Eight, the length aimed for, had seven pauses of up to 47 us, and any longer strip
+  settles into the same pattern. A part that latches after 280 us does not care. For one that
+  latches after 50 us the margin is 3 us, which is too little to rely on.
+- With 4-bit colours, 10 LEDs always go out with no pause, and 14 did with the host refilling
+  the queue. At 30 LEDs there were pauses of up to 38 us.
+- If the host stops for more than about 100 us in a frame, the program ends it. The host must
+  then clear the send queue.
+
+**JTAG.** Commands cover four cycles or whole bytes, so odd lengths are padded in
+Run-Test/Idle. The host link, not TCK, limits throughput.
+
+**SWD.** The program decides whether to clock the data phase from the ACK, but the host
+checks parity and sends a write's data. That round trip is the 330 us pause. A slower host
+would pass ADIv5's 500 us.
+
+**PS/2 and infrared receive.** There is no wait with a time limit. If a device disappears in
+the middle of a frame, the program waits for ever. The host sees no reply, and must swap the
+program with a deadline, which resets the channel. By its design the infrared receiver
+recovers after losing one more frame, but that was not tested.
+
+A keyboard giving way in the middle of a byte did not occur in the PS/2 test.
+
+**1-Wire.** Standard speed only. No strong pull-up for parasite-powered conversions. A ROM
+search is possible with one-bit slots but was not tested.
+
+**CAN.** The listener cannot acknowledge.
+
+## CAN 2.0 in detail
+
+### What works today
+
+*Sending.* The host works out the CRC and stuffs the bits (`tools/host/can_frame.py`), and
+queues the frame as line bits. The program waits for the bus to be idle, sends, reads every bit
+back, and stops at the first that differs. A sender puts out recessive bits in the ACK slot
+and in the part of the identifier where it can lose, so that one rule gives both arbitration
+and ACK detection. The position it reports tells the host which it was. Bits are placed by the
+timer, so the program adds no jitter.
+
+*Listening.* The other channel passes on raw line bits. The host removes stuffing and checks
+the CRC.
+
+Tested at 125 and 500 kbit/s with two model controllers whose clocks were 0.1% fast and slow:
+frames of 0 to 8 bytes, one with 22 stuffed bits, losing and winning arbitration on the last
+identifier bit after a simultaneous start, and a frame nobody acknowledged.
+
+Limits of these two programs:
+
+- The listener aligns only to the start bit. It samples 68% (125 kbit/s) or 75% (500 kbit/s)
+  into a bit, so over the 130 bits of a long frame it tolerates about 0.2% of clock difference.
+  Crystals are far inside that; ceramic resonators are not.
+- At 500 kbit/s a frame is up to 18 queue bytes and arrives faster than the host can read.
+  One frame at a time is safe. Three back to back overflowed, and the chip reported it.
+- If another node starts first, the sender waits rather than joining arbitration late.
+- 11-bit identifiers only were tested. 29-bit frames are longer than the queue
+  scheme was checked for. Remote frames were not tested.
+
+### What a full CAN node would still need
+
+| Need | Today | Missing |
+|---|---|---|
+| Stuffing after five equal bits of either level | Host, when sending. The line engine inserts a 0 after 1s only | A run counter over equal bits, both ways |
+| Bit-by-bit arbitration | Works in the sender program | Nothing for sending. Taking over as receiver of the winning frame needs the second channel |
+| Seeing the ACK | Works | Nothing |
+| Giving the ACK | Impossible | CRC and stuffing removed on the chip: the answer is due about 1.25 bits after the last CRC bit is sampled, 2.5 us at 500 kbit/s, and one host command takes 56 us |
+| Resynchronisation | Start bit only | Realignment on later falling edges. The line engine has it, but see the next two rows |
+| CRC-15 | Host. Instructions have no exclusive-or, and can set but not clear a bit | Access to a CRC register. The line engine's CRC can be set to this polynomial |
+| Lengths | The line engine works in whole bytes | A CAN header is 19 bits and the CRC 15, so a frame is never whole bytes |
+| One-wire receive | The line engine reads a pair, and takes both-low as the end of a packet | A single-ended mode, with the end given by a run of 1s |
+| Listening while sending | The line engine ignores its input while it sends | Comparison of sent and received bits |
+| Error flags and counters | Not done. A sender only lets go of the bus | A program could send the six dominant bits; counters belong in host software |
+
+A receiver that acknowledges is therefore not a small change to the line engine: it needs
+the last four rows of hardware work together, and a one-bit start marker instead of eight.
+The cheaper route is changes 1 to 3 below, which would let a program at 125 kbit/s (160
+instructions a bit) attempt it. Whether that fits in 48 words has not been shown.
+
+## Hardware changes worth considering
+
+None is required: all of the above runs without them. They are ranked by how many protocols
+they help for their cost. Flip-flop counts are estimates from reading the RTL; nothing was
+synthesised. "0" means decode logic only.
+
+| Rank | Change | Helps | Flip-flops |
+|---|---|---|---|
+| 1 | Branch on a pin's level without using `A` (`JPIN p, v, t`). The space under opcode `f` with bit 11 set is free and large enough | PS/2, NEC receive, CAN | 0 |
+| 2 | A wait that ends at the pin level or when the timer runs out, using a free code next to `SAMPLESHIFT`, plus a way to stop the timer. With 1, the program can tell which happened | PS/2, NEC receive, 1-Wire, I2C clock stretching, CAN resynchronisation | 0 |
+| 3 | An instruction that feeds one bit of `A` into a CRC register, and a condition for zero, sharing the line engine's polynomial setting and its idle sending register | CAN, 1-Wire (CRC-8), SWD and PS/2 (parity is a one-bit CRC), and any other protocol with a CRC | About 2 shared, but then not while the other channel runs a packet protocol; about 64 with a 32-bit register in each channel |
+| 4 | A host command that queues up to four bytes | WS2812 (no pauses at any length with 4-bit colours, and up to about 17 LEDs with 8-bit), CAN at 500 kbit/s, JTAG and SWD throughput | About 3: a byte counter, as the request is already held |
+| 5 | A `POP` that shifts the byte into `A` instead of replacing it, as `LGET` does | WS2812, SWD writes, MDIO, CAN | 0 |
+| 6 | One level of call and return | WS2812 4-bit, SWD and NEC send, which are within three words of full and repeat code | 14 (a 6-bit address and a flag in each channel) |
+| 7 | Stuffing of either level in the line engine, and single-ended receive ended by a run of 1s | CAN and HDLC-like links | About 6, but CAN needs more than this |
+
+Items 1, 2 and 5 are the best value. Item 4 is the only one that removes a limit seen in
+these tests on a protocol that otherwise works. Item 7 is not worth doing on its own.
