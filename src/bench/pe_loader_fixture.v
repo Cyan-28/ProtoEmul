@@ -29,7 +29,7 @@ module pe_loader_fixture #(
     assign retry_o=command_retry[command_channel_i];
     assign reject_o=command_reject[command_channel_i] ||
         (reset_n_i && command_i && !channel_reset_n_i[command_channel_i]);
-    pe_program_store_local #(.DEPTH(DEPTH),.USE_LATCHES(USE_LATCHES)) store (
+    pe_program_store_local #(.DEPTH(DEPTH),.USE_LATCHES(USE_LATCHES)) store (.fetch_second_i(2'b0), 
         .clk_i(clk_i), .reset_n_i(reset_n_i), .channel_reset_n_i(channel_reset_n_i),
         .write_valid_i((|word_valid) && !write_block_i), .write_channel_i(command_channel_i),
         .write_addr_i(index_i[4:0]), .write_data_i(data_i), .write_accept_o(write_accept),
@@ -43,7 +43,7 @@ module pe_loader_fixture #(
         wire resident_valid;
         wire [15:0] ready_tag, resident_tag, crc;
         wire [IW-1:0] count;
-        pe_image_loader #(.CHANNEL_ID(g), .IMAGE_WORDS(DEPTH)) loader (
+        pe_image_loader #(.CHANNEL_ID(g), .IMAGE_WORDS(DEPTH)) loader (.second_running_i(1'b0), .halves_match_o(), 
             .clk_i(clk_i), .reset_n_i(live[g]), .active_bank_i(bank_o[g]), .staging_locked_i(locked[g]),
             .commit_accept_i(commit_accept_o[g]), .store_pending_i(pending && pending_channel==g),
             .command_i(command_i && command_channel_i==g), .operation_i(operation_i),

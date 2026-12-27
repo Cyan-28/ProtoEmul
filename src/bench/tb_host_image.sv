@@ -20,7 +20,7 @@ module tb_host_image;
     always #5 clk=~clk;
     genvar g;
     generate for(g=0;g<2;g=g+1) begin: loaders
-        pe_image_loader #(.CHANNEL_ID(g),.IMAGE_WORDS(N)) loader (
+        pe_image_loader #(.CHANNEL_ID(g),.IMAGE_WORDS(N)) loader (.second_running_i(1'b0), .halves_match_o(), 
             .clk_i(clk),.reset_n_i(reset_n),.active_bank_i(active_bank),
             .staging_locked_i(1'b0),.commit_accept_i(1'b0),.store_pending_i(pending),
             .command_i(command && channel==g),.operation_i(op),.command_bank_i(bank),

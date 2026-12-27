@@ -16,7 +16,7 @@ module tb_store_local;
     reg compare_enabled=0;
     reg [31:0] rng=SEED;
 
-    pe_program_store_local #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) dut (
+    pe_program_store_local #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) dut (.fetch_second_i(2'b0), 
         .clk_i(clk), .reset_n_i(reset_n), .channel_reset_n_i(local_n),
         .write_valid_i(wr), .write_channel_i(channel), .write_addr_i(addr), .write_data_i(data),
         .write_accept_o(accept), .write_reject_o(reject), .write_pending_o(pending), .pending_channel_o(owner),

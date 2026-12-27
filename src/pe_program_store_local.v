@@ -15,6 +15,9 @@ module pe_program_store_local #(
     output wire write_pending_o, output wire pending_channel_o,
     input wire [1:0] staging_locked_i, input wire [1:0] promote_i,
     output wire [1:0] promote_accept_o, output wire [1:0] active_bank_o,
+    // Fetch from the inactive bank instead: the second half of a long program.
+    // The caller keeps staging_locked_i set for as long as it does this.
+    input wire [1:0] fetch_second_i,
     input wire [AW-1:0] fetch_addr_0_i, input wire [AW-1:0] fetch_addr_1_i,
     output wire [15:0] fetch_data_0_o, output wire [15:0] fetch_data_1_o
 );
@@ -39,6 +42,7 @@ module pe_program_store_local #(
         wire local_reset_n = channel_live[channel];
         wire [AW-1:0] fetch_addr = (channel==0) ? fetch_addr_0_i : fetch_addr_1_i;
         wire [15:0] data_0, data_1;
+        wire fetch_bank = active_bank_q[channel] ^ fetch_second_i[channel];
         assign promote_accept_o[channel] = local_reset_n && promote_i[channel] &&
             staging_locked_i[channel] && !pending_q[channel];
 
@@ -62,9 +66,9 @@ module pe_program_store_local #(
             .read_addr_i(fetch_addr), .read_data_o(data_1)
         );
         if (channel==0) begin : g_fetch_0
-            assign fetch_data_0_o = !local_reset_n ? 16'b0 : (active_bank_q[channel] ? data_1 : data_0);
+            assign fetch_data_0_o = !local_reset_n ? 16'b0 : (fetch_bank ? data_1 : data_0);
         end else begin : g_fetch_1
-            assign fetch_data_1_o = !local_reset_n ? 16'b0 : (active_bank_q[channel] ? data_1 : data_0);
+            assign fetch_data_1_o = !local_reset_n ? 16'b0 : (fetch_bank ? data_1 : data_0);
         end
     end endgenerate
 

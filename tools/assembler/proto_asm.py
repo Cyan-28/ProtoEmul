@@ -14,9 +14,18 @@ CONDITIONS = ("END", "GOOD", "PACKET", "RXEMPTY", "TXDATA", "UNDERRUN", "MATCH0"
 
 
 def assemble(text, depth):
+    halves = assemble_halves(text, depth)
+    if len(halves) != 1:
+        raise ValueError("this program has a second half; use make_images")
+    return halves[0]
+
+
+def assemble_halves(text, depth):
+    """Words and used length of each half. A line saying SECOND starts the second half,
+    which the chip keeps in the channel's other bank. Only FJMP crosses between them."""
     if depth not in (16, 32, 48, 64):
         raise ValueError("depth must be 16, 32, 48 or 64")
-    labels, records = {}, []
+    labels, halves = {}, [[]]
     for line_number, line in enumerate(text.splitlines(), 1):
         line = line.split(";", 1)[0].strip()
         if not line:
@@ -25,11 +34,20 @@ def assemble(text, depth):
             label, line = (part.strip() for part in line.split(":", 1))
             if not label.isidentifier() or label in labels:
                 raise ValueError(f"line {line_number}: invalid or duplicate label")
-            labels[label] = len(records)
-        if line:
-            records.append((line_number, line.replace(",", " ").split()))
-    if not records or len(records) > depth:
-        raise ValueError(f"program length {len(records)} does not fit depth {depth}")
+            labels[label] = (len(halves) - 1, len(halves[-1]))
+        if line.upper() == "SECOND":
+            if len(halves) == 2:
+                raise ValueError(f"line {line_number}: a program has at most two halves")
+            halves.append([])
+        elif line:
+            halves[-1].append((line_number, line.replace(",", " ").split()))
+    for records in halves:
+        if not records or len(records) > depth:
+            raise ValueError(f"program length {len(records)} does not fit depth {depth}")
+    return [encode(records, half, labels, depth) for half, records in enumerate(halves)]
+
+
+def encode(records, half, labels, depth):
     words = []
     for line_number, tokens in records:
         name, operands = tokens[0].upper(), tokens[1:]
@@ -92,14 +110,19 @@ def assemble(text, depth):
         elif name in ("SKEQ", "SKNE", "LPUT"):
             args(1)
             word = {"SKEQ": 0x0100, "SKNE": 0x0200, "LPUT": 0x0300}[name] | number(operands[0], 255)
-        elif name in ("JMP", "JBIT", "LOOP", "JIF", "JNOT", "JPIN"):
+        elif name in ("JMP", "JBIT", "LOOP", "JIF", "JNOT", "JPIN", "FJMP"):
             args({"JBIT": 3, "JPIN": 3, "JIF": 2, "JNOT": 2}.get(name, 1))
             target = labels.get(operands[-1])
             if target is None:
                 target = number(operands[-1], depth - 1)
+            else:
+                if (target[0] != half) != (name == "FJMP"):
+                    raise ValueError(f"line {line_number}: FJMP goes to the other half, and nothing else does")
+                target = target[1]
             if not 0 <= target < depth:
                 raise ValueError(f"line {line_number}: branch target outside bank")
-            word = {"JMP": 0x9000, "JBIT": 0xD000, "LOOP": 0xF200, "JIF": 0xF440, "JNOT": 0xF400, "JPIN": 0xF800}[name]
+            word = {"JMP": 0x9000, "JBIT": 0xD000, "LOOP": 0xF200, "JIF": 0xF440, "JNOT": 0xF400, "JPIN": 0xF800,
+                    "FJMP": 0xFA00}[name]
             if name in ("JIF", "JNOT"):
                 if operands[0].upper() not in CONDITIONS:
                     raise ValueError(f"line {line_number}: unknown condition {operands[0]}")
@@ -116,13 +139,24 @@ def assemble(text, depth):
     return words + [0xF000] * (depth - len(words)), len(words)
 
 
+def make_images(text, depth, channel, bank, tag, period, **settings):
+    """One image, or two for a program with a second half: load and start the first, then
+    load the second. They share a tag, which is how the chip knows they belong together."""
+    return [_image(words, depth, channel, bank ^ half, tag, period, **settings)
+            for half, (words, _) in enumerate(assemble_halves(text, depth))]
+
+
 def make_image(text, depth, channel, bank, tag, period, count=10, width=16, lsb_first=True, first_delay=None):
     words, used = assemble(text, depth)
-    source = {"profile": dev_image.PROFILE, "channel": channel, "bank": bank, "tag": tag,
+    source = _image(words, depth, channel, bank, tag, period, count, width, lsb_first, first_delay)
+    return source, dev_image.pack(source), used
+
+
+def _image(words, depth, channel, bank, tag, period, count=10, width=16, lsb_first=True, first_delay=None):
+    return {"profile": dev_image.PROFILE, "channel": channel, "bank": bank, "tag": tag,
               "program_words": depth, "program": words,
               "config": {"startup": 0, "first_delay": period if first_delay is None else first_delay, "period": period,
                          "count": count, "width": width, "lsb_first": lsb_first}}
-    return source, dev_image.pack(source), used
 
 
 def main():

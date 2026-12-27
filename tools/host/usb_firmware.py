@@ -10,6 +10,7 @@ import time
 from line_config import usb_token
 
 SETUP, DATA = 0x2D, (0xC3, 0x4B)
+STALL_REPEATS_FOR = 0.02  # seconds; a PC that missed a STALL asks again within a few ms
 ABANDONED_AFTER = 5.0  # seconds; a PC gives up on a control transfer no later than this
 
 
@@ -26,6 +27,7 @@ class UsbFirmware:
         self.address = self.configuration = 0
         self.reply, self.toggle, self.new_address = [], 1, None
         self.in_control = self.status_sent = False
+        self.stalling, self.stall_ends = False, None
         self.setup, self.expected, self.written = b"", 0, b""
         self.reports, self.sending_report, self.report_toggle = [], False, 0
 
@@ -69,13 +71,25 @@ class UsbFirmware:
             self.acknowledged()
         if not queues["rx_count"] and self.in_control and self.clock() - self.progress > ABANDONED_AFTER:
             self.client.clear_tx(self.channel)  # nobody is coming for this reply
-            self.in_control = self.status_sent = False
+            self.in_control = self.status_sent = self.stalling = False
             self.reply, self.new_address = [], None
             return
         if queues["rx_count"]:
             self.receive(queues["rx_count"])
+        elif self.stalling:
+            self.hold_stall(queues["tx_used"])
         elif queues["tx_used"] == 0:
             self.send_next()
+
+    def hold_stall(self, waiting):
+        """A PC does not confirm a STALL, so repeat it for a while in case it was lost."""
+        if not waiting:
+            if self.stall_ends is None:
+                self.stall_ends = self.clock() + STALL_REPEATS_FOR
+            self.client.put_byte(self.channel, 0)
+        elif self.stall_ends is not None and self.clock() > self.stall_ends:
+            self.client.clear_tx(self.channel)
+            self.stalling = self.in_control = False
 
     def acknowledged(self):
         """Whatever was queued has reached the PC."""
@@ -98,6 +112,7 @@ class UsbFirmware:
         count = 12 if first == SETUP else count - 12 if count > 12 else count
         if first == SETUP:  # the rest stays unread until the old reply is gone
             self.client.clear_tx(self.channel)
+            self.stalling, self.stall_ends = False, None
             self.sending_report = self.status_sent = False  # a cancelled report is sent again
         packet = bytes([first]) + self.client.get_bytes(self.channel, count - 1)
         self.log.append(packet)
@@ -119,8 +134,7 @@ class UsbFirmware:
         # Anything else is a repeat of data already taken; its reply still stands.
 
     def answer(self, setup, written):
-        """The packets to send back. The chip program cannot send STALL, so an unknown
-        read gets an empty packet and an unknown write is accepted and ignored."""
+        """The packets to send back; None stands for STALL, the answer to an unknown request."""
         kind, request = setup[0], setup[1]
         value, index, length = (int.from_bytes(setup[n:n + 2], "little") for n in (2, 4, 6))
         if not kind & 0x80:
@@ -131,10 +145,15 @@ class UsbFirmware:
                 self.reports = self.reports if value else []
             elif (kind, request, value, index) == (0x02, 1, 0, 0x81):
                 self.report_toggle = 0  # clearing a halt restarts the toggle
-            else:
-                self.on_write(kind, request, value, written)
+            elif (kind, request, value, index) in ((0x02, 1, 0, 0), (0x01, 11, 0, 0)):
+                pass  # endpoint 0 never halts, and interface 0 has one setting
+            elif not self.on_write(kind, request, value, written):
+                return [None]
             return [b""]
-        data = self.read(kind, request, value)[:length]
+        data = self.read(kind, request, value)
+        if data is None:
+            return [None]
+        data = data[:length]
         if not length:
             return [b""]  # no data stage, only the empty packet that confirms it
         size = self.packet_size
@@ -145,15 +164,16 @@ class UsbFirmware:
 
     def read(self, kind, request, value):
         if kind in (0x80, 0x81) and request == 6:
-            return self.descriptors.get(value, b"")
+            return self.descriptors.get(value)
         if kind in (0x80, 0x81, 0x82) and request == 0:
             return b"\0\0"
         if (kind, request) == (0x80, 8):
             return bytes([self.configuration])
-        return b""
+        return None
 
     def on_write(self, kind, request, value, written):
-        """For subclasses: a class or vendor request from the PC."""
+        """For subclasses: a class or vendor request from the PC. Return True if it is known."""
+        return False
 
     def send_next(self):
         # A PC may stop reading reports during a control transfer, and a waiting
@@ -161,6 +181,9 @@ class UsbFirmware:
         if self.reply:
             self.route(0)
             data, toggle = self.reply.pop(0), self.toggle
+            if data is None:
+                self.stalling = True
+                return self.client.put_byte(self.channel, 0)
             self.toggle ^= 1
             self.status_sent = not (self.setup[0] & 0x80 and any(self.setup[6:8]))
             self.progress = self.clock()

@@ -14,7 +14,7 @@ from cocotb.utils import get_sim_time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tools/assembler"), str(ROOT / "tools/host"), str(ROOT / "tests/chip")]
-from proto_asm import make_image  # noqa: E402
+from proto_asm import make_images  # noqa: E402
 from spi_client import SpiClient  # noqa: E402
 import line_config  # noqa: E402
 from usb_firmware import UsbFirmware  # noqa: E402
@@ -123,9 +123,7 @@ async def boot(dut):
 
 def load(client, channel, program, tag, period, enable=True):
     bank = int(not client.status(channel)["bank"])
-    client.upload(make_image(program, 48, channel, bank, tag, period)[0])
-    client.commit(channel, 60000, enable=enable)
-    client.wait_active(channel, bank, tag, max_polls=200)
+    client.start(make_images(program, 48, channel, bank, tag, period), enable=enable, max_tries=200)
     cocotb.log.info(f"channel {channel} runs image {tag:#x}")
 
 

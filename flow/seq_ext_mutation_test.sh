@@ -30,5 +30,7 @@ mutant jpin_ignores_level "jump_pin && input_levels_i[instruction_i[8:7]]==instr
 mutant jpin_counts_loop "instruction_i[11:10]==0 && loop" "!instruction_i[10] && loop" &
 mutant timed_wait_never_ends "(level_match || !runtime_active_i)" "level_match" &
 mutant pops_replaces "pop_shift ? {accumulator_q[23:0],pop_data_i}" "pop_shift ? {24'b0,pop_data_i}" & wait
+mutant far_jump_ignores_missing_half "jump_far && (second_q || halves_match_i)" "jump_far" &
+mutant far_jump_cannot_return "jump_far && (second_q || halves_match_i)" "jump_far && halves_match_i" & wait
 N=$(grep -l "^detected" $OUT/*.result | wc -l)
-if [ "$N" -eq 14 ]; then echo "PASS seq-ext-mutation: 14/14 detected"; else echo "FAIL seq-ext-mutation: $N/14 detected"; exit 1; fi
+if [ "$N" -eq 16 ]; then echo "PASS seq-ext-mutation: 16/16 detected"; else echo "FAIL seq-ext-mutation: $N/16 detected"; exit 1; fi

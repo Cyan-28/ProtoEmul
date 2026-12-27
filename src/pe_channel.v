@@ -17,6 +17,7 @@ module pe_channel #(
     output wire store_write_o, output wire [INDEX_WIDTH-1:0] store_index_o,
     output wire [15:0] store_data_o, input wire store_accept_i, input wire store_pending_i,
     input wire active_bank_i, output wire promote_o, input wire promote_accept_i,
+    input wire second_running_i, output wire halves_match_o,  // see pe_image_loader
     output wire staging_locked_o, output wire image_ready_o, output wire [1:0] bank_valid_o,
     input wire commit_i, input wire [WATCHDOG_WIDTH-1:0] timeout_i, input wire [1:0] flush_i,
     output wire commit_accept_o, output wire commit_reject_o,
@@ -113,6 +114,7 @@ module pe_channel #(
     pe_image_loader #(.CHANNEL_ID(CHANNEL_ID),.IMAGE_WORDS(IMAGE_WORDS),.INDEX_WIDTH(INDEX_WIDTH)) loader (
         .clk_i(clk_i),.reset_n_i(reset_n_i),.active_bank_i(active_bank_i),.staging_locked_i(staging_locked_o),
         .commit_accept_i(commit_accept_o),.store_pending_i(store_pending_i),
+        .second_running_i(second_running_i),.halves_match_o(halves_match_o),
         .command_i(load_command_i),.operation_i(load_operation_i),.command_bank_i(load_bank_i),
         .word_index_i(load_index_i),.word_data_i(load_data_i),.image_tag_i(load_tag_i),.expected_crc_i(load_crc_i),
         .command_accept_o(load_accept_o),.command_reject_o(load_reject_o),.command_retry_o(load_retry_o),

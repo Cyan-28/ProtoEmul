@@ -38,7 +38,7 @@ module tb_activation;
     integer c, n, mask, baseline;
     reg [3:0] held_data[0:1], held_oe[0:1];
 
-    pe_program_store_local #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) store (
+    pe_program_store_local #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) store (.fetch_second_i(2'b0), 
         .clk_i(clk), .reset_n_i(reset_n), .channel_reset_n_i(channel_reset_n), .write_valid_i(write_valid),
         .write_channel_i(write_channel), .write_addr_i(write_addr), .write_data_i(write_data),
         .write_accept_o(write_accept), .write_reject_o(write_reject),

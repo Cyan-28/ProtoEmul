@@ -19,6 +19,8 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
     (* anyseq *) wire packet, any, rx_empty, lost, mine, busy;
     (* anyseq *) wire put_ok, end_ok, next_ok, get_ok, got_byte, got_end, good, underrun;
 
+    (* anyseq *) wire halves;
+    wire second;
     wire [AW-1:0] address;
     wire safe, pop, pin, launch, push, retire, fault, drop_flag;
     wire [31:0] acc;
@@ -41,13 +43,14 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
         .line_put_data_o(put_data), .line_put_ready_i(put_ok), .line_end_ready_i(end_ok),
         .line_next_ready_i(next_ok), .line_get_ready_i(get_ok), .line_get_byte_i(got_byte),
         .line_get_data_i(get_data), .line_get_end_i(got_end), .line_good_i(good), .line_underrun_i(underrun),
-        .match_i(match));
+        .match_i(match), .halves_match_i(halves), .second_o(second));
 
     // ---- reference model ----
     reg [6:0] m_pc = 0;
     reg [31:0] m_acc = 0;
     reg [7:0] m_loop = 0;
     reg m_fault = 0;
+    reg m_second = 0;                       // running the half in the other bank
     reg [23:0] m_seen = 0;                  // clocks this QUALIFY has already seen a match
     reg legal, ready, taken, skip;
     reg [5:0] to;
@@ -112,6 +115,7 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             16'b1111_01??_????_????: begin legal = ins[5:0] < WORDS; taken = conditions[ins[9:7]] == ins[6]; end
             16'b1111_100?_????_????: begin legal = ins[5:0] < WORDS; ready = in_ready;           // JPIN
                             taken = levels[ins[8:7]] == ins[6]; end
+            16'b1111_1010_00??_????: begin legal = ins[5:0] < WORDS; taken = m_second || halves; end    // FJMP
             default: legal = 0;
         endcase
         if (m_pc >= WORDS) legal = 0;
@@ -120,12 +124,13 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
     wire go = live && allowed && legal && ready;
     wire [12:0] strobes = {pop, pop && pop_t, push, push && push_t, stop, tx_keep, tx_rewind, rx_keep, rx_drop, put, fin, next, get};
     always @(posedge clk or negedge reset_n)
-        if (!reset_n) begin m_pc <= 0; m_acc <= 0; m_loop <= 0; m_fault <= 0; end
-        else if (init) begin m_pc <= 0; m_acc <= 0; m_loop <= 0; m_fault <= 0; end
+        if (!reset_n) begin m_pc <= 0; m_acc <= 0; m_loop <= 0; m_fault <= 0; m_second <= 0; end
+        else if (init) begin m_pc <= 0; m_acc <= 0; m_loop <= 0; m_fault <= 0; m_second <= 0; end
         else if (live && allowed && !legal) m_fault <= 1;
         else if (go) begin
             m_pc <= taken ? to : m_pc + (skip ? 2 : 1);
             m_acc <= n_acc; m_loop <= n_loop;
+            if (ins[15:6] == 10'h3e8 && taken) m_second <= !m_second;
         end
 
     // A QUALIFY waits for its own N complete periods, whatever ran before it.
@@ -144,6 +149,7 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             same_pc: assert (pc == m_pc[5:0] && address < WORDS && (m_pc >= WORDS || address == m_pc));
             same_acc: assert (acc == m_acc);
             same_fault: assert (fault == m_fault);
+            same_half: assert (second == m_second);
             same_retire: assert (retire == go);
             // Queue requests are offers, resolved elsewhere. The rest are accepted actions.
             offers: assert (strobes[12:9] == ((live && legal) ? does[12:9] : 4'b0));
@@ -162,6 +168,8 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             c_not_mine: cover (live && allowed && ins == 16'h0401 && !mine);
             c_qualify: cover (go && qualify && ins[9:3] == 2 && period == 2);
             c_qualify_pair: cover (go && qualify && $past(qualify && live, 2) && $past(go, 2));
+            c_there_and_back: cover (go && ins[15:6] == 10'h3e8 && m_second && !halves);
+            c_no_half: cover (go && ins[15:6] == 10'h3e8 && !taken);
             c_off_end: cover (m_fault && m_pc == WORDS);
         end
     end

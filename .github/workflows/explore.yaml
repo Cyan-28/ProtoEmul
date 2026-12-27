@@ -9,12 +9,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: latch-p40, set: '{"CLOCK_PERIOD": 40}'}
-          - {name: latch-p32, set: '{"CLOCK_PERIOD": 32}'}
-          - {name: latch-p26, set: '{"CLOCK_PERIOD": 26}'}
-          - {name: latch-p26-delay, set: '{"CLOCK_PERIOD": 26, "SYNTH_STRATEGY": "DELAY 0"}'}
-          - {name: latch-p21, set: '{"CLOCK_PERIOD": 20.8}'}
-          - {name: latch-p21-delay, set: '{"CLOCK_PERIOD": 20.8, "SYNTH_STRATEGY": "DELAY 0"}'}
+          - {name: reset-p28, set: '{"CLOCK_PERIOD": 28}'}
+          - {name: reset-p24, set: '{"CLOCK_PERIOD": 24}'}
+          - {name: reset-p24-delay, set: '{"CLOCK_PERIOD": 24, "SYNTH_STRATEGY": "DELAY 0"}'}
+          - {name: reset-p21, set: '{"CLOCK_PERIOD": 20.8}'}
+          - {name: reset-p21-delay, set: '{"CLOCK_PERIOD": 20.8, "SYNTH_STRATEGY": "DELAY 0"}'}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v7
@@ -65,7 +64,7 @@ jobs:
           note() { text=$(tail -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'); [ -z "$text" ] || echo "::notice title=$1::$text"; }
           cd runs/wokwi || exit 0
           grep -h "Program latches given" */*.log 2>/dev/null | sort | uniq -c | note "Exception"
-          for list in $(ls *stapostpnr/*slow*/max.rpt 2>/dev/null); do
+          for list in $(ls $(ls -d *stamidpnr*/ *stapostpnr*/ 2>/dev/null | sort -n | tail -n 1)*slow*/max.rpt 2>/dev/null); do
             awk '/^Startpoint/{s=$0} /^Endpoint/{print s; print $0} /slack \(/{print $1}' "$list" | cut -c1-110 | head -n 45 | note "Slow paths"
             awk '/^Startpoint/{n++} n==1' "$list" | grep -E "sg13cmos5l|Startpoint|Endpoint|clock |slack|arrival|setup|uncertainty|borrow" | awk '{ $1=$1; print }' | cut -c1-90 > /tmp/p; head -c 3400 /tmp/p | note "Slowest path A"; tail -c +3401 /tmp/p | head -c 3400 | note "Slowest path B"; tail -c +6801 /tmp/p | head -c 3400 | note "Slowest path C"
           done

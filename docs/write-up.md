@@ -5,7 +5,7 @@ do that on one channel while the other keeps talking.
 
 ## What it does
 
-The chip has two channels of four pins. Each runs a program of up to 48 instructions that a
+The chip has two channels of four pins. Each runs a program of up to 48 instructions, or 96 in two halves, that a
 host uploads over SPI. The program decides what the pins are: a UART, an I2C controller, a
 USB keyboard. Nothing in the hardware knows any of these protocols by name.
 
@@ -16,7 +16,7 @@ Everything runs from one 20 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
 | UART | Send, receive | 12 | Program |
 | SPI | Controller in all four modes, simple device | 11 to 31 | Program |
 | I2C | Controller: write, read, register read, bus recovery | 27 to 43 | Program |
-| USB, low speed | Device: enumeration, and a keyboard | 48 | Program and line engine |
+| USB, low speed | Device: enumeration, and a keyboard | 34 + 23 | Program and line engine |
 | 10BASE-T Ethernet | Send only | 33 | Program and line engine |
 | JTAG, SWD | Controller, host | 29, 47 | Program |
 | PS/2 | Host, both directions | 45 | Program |
@@ -106,6 +106,8 @@ flowchart TB
   a slow instruction path cannot add jitter to the wire.
 - **Programs are stored in latches.** They are smaller than flip-flops and make two banks
   per channel affordable. They are also harder to get right, which is why they have their own proofs.
+- **The spare bank has a second use.** A program too long for one bank can keep its second
+  half there. It can still be replaced while it runs: once loading starts, it carries on in its first half.
 - **One line engine is shared.** Only one channel can run a packet protocol at a time. Two would
   have cost area that program space and queues used better.
 - **USB is split three ways.** The line engine handles bits, the program answers within the
@@ -166,9 +168,8 @@ replacing running logic, comes from the author's MSc thesis on a reconfigurable 
 ## Known limits
 
 - Simulation only. No board, no real USB port, no real Ethernet link.
-- Ethernet cannot receive, CAN cannot acknowledge, and USB is low speed with two endpoints and no STALL.
+- Ethernet cannot receive, CAN cannot acknowledge, and USB is low speed with two endpoints.
 - I2C is controller only.
-- The USB program uses all 48 words.
 - Only one channel can use the packet engine at a time, and queues hold 16 bytes. An Ethernet frame
   carries at most 15 bytes from the host; the program fills the rest.
 - The test peers are our own models of the published standards. Real devices may differ.

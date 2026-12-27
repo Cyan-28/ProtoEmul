@@ -1,6 +1,7 @@
 # Instruction set
 
-Each channel runs one program of up to 48 instructions. Every instruction is one 16-bit
+Each channel runs one program of up to 48 instructions, or
+[two halves of 48](#long-programs). Every instruction is one 16-bit
 word and takes one clock unless it has to wait. An unknown word, a set reserved bit, a
 branch outside the program memory, or running off its end stops the program with a fault.
 The other channel is not affected.
@@ -59,6 +60,7 @@ timer events; 0 uses the count loaded with the program.
 | `LOOP t` | Count down; go to `t` unless that was the last pass | `LOOP 10` | `f20a` |
 | `SKEQ n` / `SKNE n` | Skip the next instruction if the low byte of `A` is / is not `n` | `SKEQ 0x2d` | `012d` |
 | `JIF c, t` / `JNOT c, t` | Go to `t` if condition `c` is true / false | `JIF GOOD, 12` | `f4cc` |
+| `FJMP t` | Go to `t` in the program's other half, if that half is loaded; otherwise carry on | `FJMP 5` | `fa05` |
 | `NOP` | Nothing | `NOP` | `0000` |
 | `TRAP` | Stop with a fault. Unused memory is filled with it | `TRAP` | `f000` |
 
@@ -81,6 +83,25 @@ The eight conditions are listed in [Packet instructions](packet-instructions.md#
 A `SAFE` declaration lasts until the program next affects anything outside itself, so a
 program that is waiting for work can still be replaced. How the hardware uses it is
 described in the [architecture notes](architecture.md).
+
+## Long programs
+
+A program that needs more than 48 words can put the rest in the channel's other bank, the one
+normally used to load a replacement. A line saying `SECOND` starts that half, and only `FJMP`
+crosses between the two. The settings loaded with the first half apply to both.
+
+- `FJMP` crosses only if both banks hold complete images with the same tag. Otherwise it does
+  nothing, and the program carries on with the next instruction. A program can use that
+  to wait (`FJMP` followed by a `JMP` back to it) or to do something simpler meanwhile.
+- The host loads and starts the first half, then loads the second.
+  `SpiClient.start(make_images(...))` does both.
+- While the second half runs, load commands for that bank are answered `RETRY_LOAD` and
+  change nothing. The program should therefore return to its first half to wait for work.
+- Replacing a long program: as soon as loading starts, `FJMP` stops crossing. The old program
+  runs in its first half until the new one takes over at a safe point.
+
+`formal/long_program.sby` proves, with no time limit, that a running second half is always complete, has
+the right tag and is never written. `tests/chip/test_long_programs.py` tests the same at the pins.
 
 ## Packets
 

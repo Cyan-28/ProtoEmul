@@ -55,11 +55,12 @@ class SpiClient:
     def basic_status(self, channel):
         return decode_status(self.command(Op.STATUS, channel))
 
-    def upload(self, source):
+    def upload(self, source, *, begin_tries=1):
         """Accept the assembler's SOURCE image object; stop at the first rejection.
 
         Does not reset, enable, commit, retry or abort on the caller's behalf.
         A failed upload can leave a partial staging image; inspect the exception.
+        begin_tries: how often to ask again while a program runs its second half there.
         """
         image = pack(source)
         if image['program_words'] != self.depth or image['config_words'] != 4:
@@ -68,11 +69,31 @@ class SpiClient:
         status = self.status(channel)
         if not status['reset_released'] or status['update_pending'] or status['bank'] == bool(bank):
             raise ValueError('upload requires a released channel and unlocked inactive bank')
-        self.command(Op.BEGIN, channel, (image['tag'] << 16) | image['expected_crc'], bank)
+        while True:
+            try:
+                self.command(Op.BEGIN, channel, (image['tag'] << 16) | image['expected_crc'], bank)
+                break
+            except CommandRejected as refusal:
+                begin_tries -= 1
+                if refusal.response.result != Result.RETRY_LOAD or begin_tries < 1:
+                    raise
         for index, word in enumerate(image['words']):
             self.command(Op.WORD, channel, (index << 16) | word, bank)
         self.command(Op.FINISH, channel, bank=bank)
         return image
+
+    def start(self, sources, *, timeout=60000, flush=0, enable=True, max_tries=1000):
+        """Swap in a program of one or two halves from proto_asm.make_images.
+
+        The old program keeps running until the first half takes over. The second half
+        follows. Until it arrives, FJMP does nothing and the program runs on past it.
+        """
+        first = sources[0]
+        self.upload(first, begin_tries=max_tries)
+        self.commit(first['channel'], timeout, flush=flush, enable=enable)
+        self.wait_active(first['channel'], first['bank'], first['tag'], max_polls=max_tries)
+        for second in sources[1:]:
+            self.upload(second)
 
     def commit(self, channel, timeout, *, flush=0, enable=False):
         timeout = integer(timeout, 1, 65535, 'timeout')

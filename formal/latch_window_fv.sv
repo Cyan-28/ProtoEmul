@@ -14,7 +14,7 @@ module latch_window_fv (
     (* anyseq *) wire [15:0] write_data;
     wire accept;
     wire [1:0] active_bank;
-    pe_program_store_local #(.DEPTH(48), .USE_LATCHES(0)) dut (
+    pe_program_store_local #(.DEPTH(48), .USE_LATCHES(0)) dut (.fetch_second_i(2'b0), 
         .clk_i(clk), .reset_n_i(reset_n), .channel_reset_n_i(channel_reset_n),
         .write_valid_i(write_valid), .write_channel_i(write_channel),
         .write_addr_i(write_addr), .write_data_i(write_data),

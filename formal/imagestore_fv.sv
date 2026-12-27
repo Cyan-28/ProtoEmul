@@ -33,7 +33,7 @@ module imagestore_fv #(
     wire [16*CONFIG_WORDS-1:0] config_0, config_1;
 
     pe_image_store #(.PROGRAM_WORDS(PROGRAM_WORDS), .CONFIG_WORDS(CONFIG_WORDS),
-                     .USE_LATCHES(USE_LATCHES)) dut (
+                     .USE_LATCHES(USE_LATCHES)) dut (.fetch_second_i(2'b0), 
         .clk_i(clk), .reset_n_i(reset_n), .channel_reset_n_i(channel_reset_n),
         .write_valid_i(write_valid), .write_channel_i(write_channel),
         .write_index_i(write_index), .write_data_i(write_data),

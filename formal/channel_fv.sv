@@ -40,7 +40,7 @@ module channel_fv #(parameter integer TENTATIVE = 0) (input wire clk, input wire
         if (!reset_n) bank <= 0; else if (promote) bank <= !bank;            // A2
 
     pe_channel #(.IMAGE_WORDS(1), .DIV_WIDTH(3), .WATCHDOG_WIDTH(3), .INPUT_SYNC(0),
-                 .ALLOW_RX_ONLY(1), .ALLOW_PAIRED(1), .FIFO_DEPTH(2), .TENTATIVE(TENTATIVE)) dut (
+                 .ALLOW_RX_ONLY(1), .ALLOW_PAIRED(1), .FIFO_DEPTH(2), .TENTATIVE(TENTATIVE)) dut (.second_running_i(1'b0), .halves_match_o(), 
         .clk_i(clk), .reset_n_i(reset_n),
         .load_command_i(load_command), .load_operation_i(load_operation), .load_bank_i(load_bank),
         .load_index_i(load_index), .load_data_i(load_data), .load_tag_i(load_tag), .load_crc_i(load_crc),
