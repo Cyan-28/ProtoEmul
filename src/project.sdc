@@ -11,3 +11,11 @@ set program_latches [all_registers -level_sensitive -clock_pins]
 puts "\[INFO] Program latches given one extra clock: [llength $program_latches]"
 set_multicycle_path -setup 2 -from $program_latches
 set_multicycle_path -hold 1 -from $program_latches
+
+# The word being written also stays still for a whole clock after its latches close, because
+# the store accepts no new word while one is pending. So the data need not be delayed to
+# outlast the closing edge, which would otherwise cost thousands of delay cells.
+# formal/latch_window.sby proves this claim too.
+set latch_data [all_registers -level_sensitive -data_pins]
+puts "\[INFO] Program latch inputs known to be still: [llength $latch_data]"
+set_multicycle_path -hold 1 -to $latch_data

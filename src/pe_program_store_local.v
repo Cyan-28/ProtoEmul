@@ -28,7 +28,10 @@ module pe_program_store_local #(
     reg [AW-1:0] write_addr_q;
     reg [15:0] write_data_q;
 
-    assign write_accept_o = channel_live[write_channel_i] && write_valid_i &&
+    // One word at a time: the payload must not change on the edge that closes the latches,
+    // so a write is refused while the last one is still settling. src/project.sdc relies on
+    // this, and formal/latch_window.sby proves it. The host link is far too slow to notice.
+    assign write_accept_o = channel_live[write_channel_i] && write_valid_i && !write_pending_o &&
         (write_addr_i < DEPTH) && !staging_locked_i[write_channel_i] &&
         !promote_i[write_channel_i];
     // No response during global reset; locally reset targets explicitly reject.
