@@ -68,6 +68,8 @@ enforces the rest:
 4. If no safe point comes in time, the channel stops and reports an error. It never swaps
    in the middle of something.
 
+![Pin recording: channel 1 changes from UART to I2C to an LED driver while channel 0 keeps sending](live-swap.svg)
+
 The other channel's timing does not change. The gate-level test measures this: a UART on
 channel 0 keeps exactly the same spacing between bytes while channel 1 is loaded and swapped.
 
@@ -165,7 +167,11 @@ replacing running logic, comes from the author's MSc thesis on a reconfigurable 
 
 - Simulation only. No board, no real USB port, no real Ethernet link.
 - Ethernet cannot receive, CAN cannot acknowledge, and USB is low speed with two endpoints and no STALL.
+- I2C is controller only.
 - The USB program uses all 48 words.
+- Only one channel can use the packet engine at a time, and queues hold 16 bytes. An Ethernet frame
+  carries at most 15 bytes from the host; the program fills the rest.
+- The test peers are our own models of the published standards. Real devices may differ.
 - Continuous UART reception at 32 clocks per bit tolerates 2% of speed difference, and
   3% at 115,200 baud.
 - The host link carries a byte every 14 us at best, about 70 kB/s.
@@ -177,5 +183,6 @@ With Python, `cocotb` 2.1.0 and Icarus Verilog:
 ```sh
 python tests/chip/run.py out/usb test_usb_keyboard      # the chip as a USB keyboard
 python tests/chip/run.py out/can test_can               # CAN arbitration
+python tests/chip/run.py out/demo demo_live_swap        # draws the picture above
 bash tests/run_all_chip.sh                              # every chip-level test
 ```

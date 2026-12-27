@@ -10,6 +10,10 @@ disturbing the other four.
 It uses 8×4 tiles and one 20 MHz clock. **[Read the write-up](docs/write-up.md)** for how it works, how it
 was checked and what it cannot do.
 
+![Pin recording: channel 1 changes from UART to I2C to an LED driver while channel 0 keeps sending](docs/live-swap.svg)
+
+This was recorded and checked by [tests/chip/demo_live_swap.py](tests/chip/demo_live_swap.py).
+
 ## The idea: swap one channel while the other keeps running
 
 Programmable I/O blocks such as the RP2040's PIO can already reload one state

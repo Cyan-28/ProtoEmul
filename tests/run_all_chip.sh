@@ -27,6 +27,7 @@ export -f one
   chip keyboard-slow test_usb_keyboard rate_error=-0.015
   chip keyboard-fast test_usb_keyboard rate_error=0.015
   chip keyboard-wait test_usb_keyboard waiting_report
+  chip demo demo_live_swap
   chip i2c-standard test_i2c_speed name=standard
   chip i2c-fast test_i2c_speed name=fast
   for name in i2c_hold timed_waits bursts packets_gate ethernet spi_modes review_repros review2_repros random line_random older_programs nec_ir can onewire ws2812 jtag swd ps2 mdio; do chip $name test_$name; done
