@@ -62,6 +62,8 @@ module pe_channel #(
     output wire update_pending_o,
     input wire host_tx_clear_i, tx_tentative_i, tx_keep_i, tx_rewind_i,
     input wire rx_tentative_i, rx_keep_i, rx_drop_i,
+    input wire timer_stop_i,          // accepted by the sequencer already
+    input wire line_busy_i,           // this channel's packet is still being sent
     output wire tx_any_o, tx_packet_o, rx_empty_o, rx_lost_o
 );
     wire [4:0] requests={pin_write_i,rx_push_i,tx_pop_i,launch_i,safe_i};
@@ -119,7 +121,7 @@ module pe_channel #(
         .bank_valid_o(bank_valid_o),.loading_o(),.failed_o(),.words_accepted_o(),.crc_o()
     );
     pe_activation #(.WATCHDOG_WIDTH(WATCHDOG_WIDTH)) control (
-        .clk_i(clk_i),.reset_n_i(reset_n_i),.execution_enable_i(execution_enable_i),.quiescent_i(quiescent),
+        .clk_i(clk_i),.reset_n_i(reset_n_i),.execution_enable_i(execution_enable_i),.quiescent_i(quiescent && !line_busy_i),
         .safe_request_i(safe_i && single_action),
         .instruction_effect_i(launch_effect || (tx_pop_i && single_action && tx_ready) ||
                              (rx_push_i && single_action && rx_ready) || pin_request),
@@ -134,7 +136,7 @@ module pe_channel #(
         .safe_o(),.drain_o(),.held_o(),.error_o(error_o),.target_bank_o(),.expected_tag_o()
     );
     pe_transfer_engine #(.DIV_WIDTH(DIV_WIDTH),.ALLOW_PAIRED(ALLOW_PAIRED)) runtime (
-        .clk_i(clk_i),.reset_n_i(reset_n_i),.initialize_i(initialize_o),.hold_i(!active_valid_o || !input_ready_o),.timer_enable_i(1'b1),
+        .clk_i(clk_i),.reset_n_i(reset_n_i),.initialize_i(initialize_o),.stop_i(timer_stop_i),.hold_i(!active_valid_o || !input_ready_o),.timer_enable_i(1'b1),
         .launch_i(launch_i && single_action && input_ready_o && (!launch_from_fifo_i || tx_ready)),.instruction_allow_i(instruction_allow),
         .first_delay_i(first_delay_i),.period_i(period_i),.count_i(count_i),.width_i(width_i),.lsb_first_i(lsb_first_i),
         .tx_data_i(offered_tx),.serial_i(observed_serial),

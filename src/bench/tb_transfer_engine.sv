@@ -27,7 +27,7 @@ module tb_transfer_engine;
         .quiescent_o(quiet), .active_o(active), .serial_o(serial_out), .tx_data_o(tx), .rx_data_o(rx),
         .delay_remaining_o(remaining_delay), .count_remaining_o(remaining_count),
         .levels_i(levels), .rising_o(rising), .falling_o(falling),
-        .paired_i(pair_mode),.paired_o(paired),.phase_o(phase)
+        .stop_i(1'b0),.paired_i(pair_mode),.paired_o(paired),.phase_o(phase)
     );
     task check(input bit ok,input string message);
         begin checks++; if(!ok) $fatal(1,"transfer_engine: %s at %0t",message,$time); end

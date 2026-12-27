@@ -28,8 +28,8 @@ class ActivationFailed(RuntimeError):
 
 class SpiClient:
     def __init__(self, exchange, depth=32):
-        if not callable(exchange) or depth not in (16, 32, 64):
-            raise ValueError('need an exchange callable and depth 16, 32 or 64')
+        if not callable(exchange) or depth not in (16, 32, 48, 64):
+            raise ValueError('need an exchange callable and depth 16, 32, 48 or 64')
         self.exchange, self.depth, self.sequence = exchange, depth, 0
 
     def command(self, operation, channel, argument=0, bank=0):
@@ -50,7 +50,7 @@ class SpiClient:
         self.command(Op.CONTROL, channel, int(released) | (int(enabled) << 1))
 
     def status(self, channel):
-        return decode_lifecycle(self.command(Op.STATUS, channel, 1), 16 if self.depth == 64 else 4)
+        return decode_lifecycle(self.command(Op.STATUS, channel, 1), 16 if self.depth > 32 else 4)
 
     def basic_status(self, channel):
         return decode_status(self.command(Op.STATUS, channel))
@@ -99,6 +99,35 @@ class SpiClient:
 
     def get_byte(self, channel):
         return self.command(Op.RX, channel)
+
+    def put_bytes(self, channel, data):
+        """Queue bytes that are known to fit, four to a command (extended core)."""
+        data = bytes(data)
+        for at in range(0, len(data), 4):
+            self._put_some(channel, data[at:at + 4])
+
+    def _put_some(self, channel, part):
+        self.command(Op.TX1 + len(part) - 1, channel, int.from_bytes(part, 'big'))
+
+    def get_bytes(self, channel, count):
+        """Read bytes that are known to be waiting, four to a command (extended core)."""
+        data = b''
+        while len(data) < count:
+            size = min(4, count - len(data))
+            data += self.command(Op.RX1 + size - 1, channel).to_bytes(size, 'big')
+        return data
+
+    def send(self, channel, data, *, max_tries=100000):
+        """Queue any number of bytes, waiting for the program to make space (extended core)."""
+        data, tries = bytes(data), 0
+        while data:
+            try:
+                self._put_some(channel, data[:4])
+                data = data[4:]
+            except CommandRejected as refusal:
+                tries += 1
+                if refusal.response.result != Result.WOULD_BLOCK or tries >= max_tries:
+                    raise
 
     def clear_tx(self, channel):
         self.command(Op.CLEAR_TX, channel)

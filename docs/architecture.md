@@ -157,6 +157,10 @@ automatic NACK-to-STOP path. Host/RX stalls may hold SCL high and remain unsafe.
 STOP-token acceptance and response completion do not establish bus completion.
 Combined multi-byte reads remain open.
 
+27 December: the write, read, combined and probe programs above were lengthened to 37-43
+words (banks now hold 48) so that SDA moves at least 300 ns after SCL falls. They need the
+48-word banks; the 31/32/30-word figures above describe the earlier versions.
+
 1 October: a separate [27-word bus-clear program](gpt-i2c-bus-clear-handoff.md)
 uses the existing ISA and watchdog. Host-controlled local reset abandons an unsafe
 old transaction while leaving the target and peer untouched. The host bootstraps

@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 module tb_i2c_combined1;
     parameter integer USE_LATCHES=1;
-    localparam integer WORDS=36,RECORD=40;
+    localparam integer WORDS=52,RECORD=56;
     reg clk=0,reset_n=0,command=0,channel=0,target=1;
     reg [1:0] local_n=3,ce=3,op=0,commit=0,stream=0;
     reg host_pop=1;
@@ -35,7 +35,7 @@ module tb_i2c_combined1;
     reg transaction=0,captured=0,peer_decoding=0;
     reg [7:0] observed,held_pads,held_oes;
     string vector_path;
-    pe_programmable_proto #(.DEPTH(32),.USE_LATCHES(USE_LATCHES)) dut (
+    pe_programmable_proto #(.DEPTH(48),.USE_LATCHES(USE_LATCHES)) dut (
         .clk_i(clk),.reset_n_i(reset_n),.channel_reset_n_i(local_n),.execution_enable_i(ce),
         .command_i(command),.command_channel_i(channel),.command_bank_i(target),.operation_i(op),
         .index_i(index),.data_i(data),.tag_i(tag),.crc_i(crc),.load_accept_o(accept),.load_reject_o(reject),.load_retry_o(retry),
@@ -257,7 +257,7 @@ module tb_i2c_combined1;
         // RX full: two transfers fill the queue; third is blocked after its ACK.
         begin_transaction(84,2,8'h33,8'h66,-1);host_pop=0;
         token(0);token(168);token(0);token(8'h33);token(0);token(8'h34);
-        while(pc[5:0]!=18 || acknowledged-received!=6)tick;
+        while(pc[5:0]!=23 || acknowledged-received!=6)tick;
         load_image(2);captured=0;commit=1;tick;commit=0;peer_before=decoded;repeat(200)tick;
         check(!captured && transaction && decoded>peer_before,"RX full preserves unsafe transaction and peer");
         host_pop=1;while(received<acknowledged)tick;
@@ -275,7 +275,7 @@ module tb_i2c_combined1;
         transaction_case(86,2,8'hff,0,-1);
         // STOP can stretch after all responses have been delivered.
         load_image(2);begin_transaction(87,1,8'h12,8'h34,-1);prefix_and_read;
-        stuck=1;token(2);while(pc[5:0]!=25 || oes[1])tick;
+        stuck=1;token(2);while(pc[5:0]!=32 || oes[1])tick;
         check(transaction && !scl && received==acknowledged,"responses do not establish STOP completion");
         timeout_value[15:0]=32;commit=1;tick;commit=0;
         for(deadline=1;deadline<=32;deadline++)begin

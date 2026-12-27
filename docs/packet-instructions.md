@@ -1,6 +1,6 @@
 # Packet instructions and the line engine
 
-This extends the base instruction set for packet protocols. It is present when the
+This extends the base [instruction set](instruction-set.md) for packet protocols. It is present when the
 core is built with `EXTENDED=1`, as the chip is. The assembler, `tools/assembler/proto_asm.py`,
 is the reference for encodings.
 
@@ -67,8 +67,15 @@ branch on a condition:
 | Command | Effect |
 |---|---|
 | `0x40` | Write line engine setting 0-10; see `tools/host/line_config.py` |
+| `0x34`-`0x37` | Queue 1 to 4 bytes. They fill the low end of the argument, first byte highest; the rest must be 0 |
+| `0x38`-`0x3b` | Read 1 to 4 bytes, returned in the same order |
 | `0x32` | Discard bytes waiting in a channel's send queue |
 | `0x00`, page 2 | Queue levels and line engine flags, including a long both-low condition (USB reset) |
+
+Reads and writes of several bytes do all or nothing: without enough space or data the
+answer is `WOULD_BLOCK` and nothing has moved. If a program change empties the queue during
+one, the result is as if the change came just before or just after it, never a mixture.
+At the 2.5 MHz limit they carry a byte every 14 us, against 56 us for the single-byte commands.
 
 Settings can change only while the engine is off. The exceptions are the two match
 words and the control word.
@@ -77,8 +84,14 @@ words and the control word.
 
 | Program | Size | Tested in simulation |
 |---|---|---|
-| `usb_low_speed_device.asm` | 48 of 64 | Enumeration by an independent host model at -1.5%, 0 and +1.5% bit rate, with a damaged packet, a lost acknowledgement, a bus reset, an abandoned request, a live program swap and a UART on the other channel |
-| `ethernet_10base_t_tx.asm` | 33 of 64 | Frames with valid CRC-32, link pulses, and a live program swap requested during a frame |
+| `usb_low_speed_device.asm` | 48 of 48 | Enumeration by an independent host model at -1.5%, 0 and +1.5% bit rate, with a damaged packet, a lost acknowledgement, a bus reset, an abandoned request, a live program swap and a UART on the other channel. The same program as a USB keyboard: see below |
+| `ethernet_10base_t_tx.asm` | 33 of 48 | Frames with valid CRC-32, link pulses, and a live program swap requested during a frame |
+
+`tools/host/usb_keyboard.py` turns the same USB program into a keyboard, with only host
+code added. The chip answers two endpoints: control, and one for reports to the PC. Tests
+cover set-up, typing with a lost acknowledgement, a control transfer while a key waits,
+the caps lock light, a program swap and replugging. `tests/test_usb_firmware.py` runs the
+host code against 2,000 random timings of a simple PC model.
 
 SPI modes 1, 2 and 3 (`spi_master_mode1_proto.asm` and so on, 19 or 20 words each) were
 added without changing the hardware, using only the original instructions. A test loads
@@ -99,5 +112,8 @@ another `QUALIFY` could finish without waiting.
 - A sent symbol takes exactly one system clock, or two or more. A received one needs at
   least two. All the USB and Ethernet tests use a 20 MHz clock.
 - Bytes are sent and received least significant bit first.
-- The USB example has endpoint 0 only.
+- The USB program has endpoint 0 and one endpoint to the PC. It cannot send STALL, so an
+  unknown request gets an empty answer.
+- If a PC misses the acknowledgement of a SETUP and repeats it before the host software has
+  read the first copy, the queue is full and the chip stays silent until it is read.
 - Queues hold 16 bytes. Longer packets need the program to generate the rest, as the Ethernet example does.

@@ -17,7 +17,8 @@ MUTATIONS = {
 }
 
 
-def generate(folder, mutation=None):
+def generate(folder, mutation=None, depth=48):
+    """Depth 32 holds the recovery program alone, which is all the SPI host bench needs."""
     folder.mkdir(parents=True, exist_ok=True)
     recovery = (ROOT/'programs/i2c_bus_clear_proto.asm').read_text(encoding='utf-8')
     if mutation:
@@ -29,27 +30,31 @@ def generate(folder, mutation=None):
     # Bench-only FIFO priming through real instructions, not forced internal state.
     fill = 'MOVI 0xaa\nPUSH\nPUSH\nPUSH\nPUSH\nSAFE\npark: JMP park\n'
     images = []
-    for text, ch, bank, tag, period, count, width, lsb, used_expected in (
+    plan = (
         (recovery, 0, 1, 0x451, 8, 1, 8, False, 27),
         (uart, 1, 1, 0x452, 11, 10, 16, True, 12),
-        (successor, 0, 0, 0x453, 8, 1, 8, False, 30),
+        (successor, 0, 0, 0x453, 8, 1, 8, False, 37),
         (recovery, 0, 1, 0x454, 13, 1, 8, False, 27),
-        (successor, 0, 0, 0x455, 13, 1, 8, False, 30),
+        (successor, 0, 0, 0x455, 13, 1, 8, False, 37),
         (fill, 0, 1, 0x456, 8, 1, 8, False, 7),
         (recovery, 0, 0, 0x457, 8, 1, 8, False, 27),
-        (successor, 0, 1, 0x458, 8, 1, 8, False, 30)):
-        _, packed, used = make_image(text, 32, ch, bank, tag, period, count, width, lsb)
+        (successor, 0, 1, 0x458, 8, 1, 8, False, 37))
+    if depth == 32:
+        plan = plan[:1]
+    for text, ch, bank, tag, period, count, width, lsb, used_expected in plan:
+        _, packed, used = make_image(text, depth, ch, bank, tag, period, count, width, lsb)
         assert used == used_expected
         images.append(packed)
-    (folder/'32.mem').write_bytes(''.join(f'{word:04x}\n' for packed in images
+    (folder/f'{depth}.mem').write_bytes(''.join(f'{word:04x}\n' for packed in images
         for word in dev_image.vector_words(packed)).encode('ascii'))
-    (folder/'32.json').write_text(json.dumps(images, indent=2)+'\n', encoding='utf-8')
-    print(f'Generated recovery/UART/read-successor: depth=32, H=8/13, mutation={mutation}')
+    (folder/f'{depth}.json').write_text(json.dumps(images, indent=2)+'\n', encoding='utf-8')
+    print(f'Generated recovery/UART/read-successor: depth={depth}, H=8/13, mutation={mutation}')
 
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--out-dir', type=Path, required=True)
     parser.add_argument('--mutation', choices=tuple(MUTATIONS))
+    parser.add_argument('--depth', type=int, choices=(32, 48), default=48)
     args = parser.parse_args()
-    generate(args.out_dir, args.mutation)
+    generate(args.out_dir, args.mutation, args.depth)

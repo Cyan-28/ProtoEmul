@@ -1,0 +1,127 @@
+# Instruction set
+
+Each channel runs one program of up to 48 instructions. Every instruction is one 16-bit
+word and takes one clock unless it has to wait. An unknown word, a set reserved bit, a
+branch outside the program memory, or running off its end stops the program with a fault.
+The other channel is not affected.
+
+Each program has:
+
+- a 32-bit accumulator, `A`, and one 8-bit loop counter
+- four pins, numbered 0 to 3, each driven high, driven low or released
+- a queue of 16 bytes from the host (send) and one to the host (receive)
+- a timer and 32-bit shift register that move bits without the program's help
+- settings loaded with it: first delay, period, bit count, width (8, 16 or 32) and bit order
+
+In the tables, `n`, `p` (pin), `v` (level) and `t` (target) are operands. The examples are
+checked against the assembler by `tools/assembler/test_instruction_set_doc.py`.
+
+## Pins and time
+
+| Instruction | Effect | Example | Word |
+|---|---|---|---|
+| `PIN mask, data, drive` | For each pin in `mask`, set its level and whether it is driven | `PIN 3, 1, 3` | `1313` |
+| `ODBIT p, n` | Open drain: pull the pin low if bit `n` of `A` is 0, release it if 1 | `ODBIT 0, 8` | `0820` |
+| `WAITPIN p, v` | Wait until the pin is at the level | `WAITPIN 1, 1` | `b105` |
+| `WAITPINT p, v` | Wait until the pin is at the level or the timer has finished, whichever is first | `WAITPINT 1, 0` | `b119` |
+| `QUALIFY p, v, n` | Wait until the pin has stayed at the level for `n` whole periods, 1 to 127 | `QUALIFY 1, 1, 1` | `b40d` |
+| `SAMPLE p` | `A` = the pin's level | `SAMPLE 0` | `b108` |
+| `SAMPLESHIFT p` | Shift `A` left by one and put the pin's level in bit 0 | `SAMPLESHIFT 2` | `b112` |
+
+Inputs pass through two synchronizing flip-flops, so a program sees a pin two clocks late.
+
+## Timed transfers
+
+These start the timer and shift register, then the program carries on. `n` is the number of
+timer events; 0 uses the count loaded with the program.
+
+| Instruction | Effect | Example | Word |
+|---|---|---|---|
+| `XFER n` | Shift `A` out on pin 0, one bit per period | `XFER 10` | `700a` |
+| `RXFER n` | Shift pin 0 in, leaving the pins alone. Also useful as a plain timer | `RXFER 9` | `a009` |
+| `PXFER n` | Clocked full duplex: data out on 0, clock on 1, data in on 2. `n` counts half cycles and must be even | `PXFER 16` | `7050` |
+| `WAIT` | Wait for the transfer to finish | `WAIT` | `8000` |
+| `STOP` | End a running transfer early. The pins stay as they are; `READRX` gives the bits so far | `STOP` | `040a` |
+| `READRX` | Wait for the transfer to finish, then `A` = the received bits | `READRX` | `b000` |
+
+## Accumulator and branches
+
+| Instruction | Effect | Example | Word |
+|---|---|---|---|
+| `MOVI n` | `A` = a 12-bit constant | `MOVI 0xa5` | `40a5` |
+| `ORI n` | `A` = `A` or a 12-bit constant | `ORI 0x401` | `5401` |
+| `SHL n` / `SHR n` | Shift `A` left / right by 0 to 31, filling with 0 | `SHR 2` | `e002` |
+| `JMP t` | Go to `t` | `JMP 7` | `9007` |
+| `JBIT n, v, t` | Go to `t` if bit `n` of `A` is `v` | `JBIT 0, 1, 40` | `d828` |
+| `JPIN p, v, t` | Go to `t` if the pin is at the level; `A` is left alone | `JPIN 2, 1, 7` | `f947` |
+| `SETLOOP n` | Loop counter = 1 to 255 | `SETLOOP 8` | `f108` |
+| `SETLOOPA` | Loop counter = the low byte of `A` | `SETLOOPA` | `0409` |
+| `LOOP t` | Count down; go to `t` unless that was the last pass | `LOOP 10` | `f20a` |
+| `SKEQ n` / `SKNE n` | Skip the next instruction if the low byte of `A` is / is not `n` | `SKEQ 0x2d` | `012d` |
+| `JIF c, t` / `JNOT c, t` | Go to `t` if condition `c` is true / false | `JIF GOOD, 12` | `f4cc` |
+| `NOP` | Nothing | `NOP` | `0000` |
+| `TRAP` | Stop with a fault. Unused memory is filled with it | `TRAP` | `f000` |
+
+The eight conditions are listed in [Packet instructions](packet-instructions.md#decisions).
+
+## Queues and swapping
+
+| Instruction | Effect | Example | Word |
+|---|---|---|---|
+| `SAFE` | Declare that the program may be replaced here. Waits until its own transfers and packets are done | `SAFE` | `2000` |
+| `POP` | Wait for a byte from the host; `A` = that byte | `POP` | `3000` |
+| `POPS` | Wait for a byte from the host and shift it into the low end of `A` | `POPS` | `3002` |
+| `PUSH` | Give the host the low byte of `A`, waiting for space | `PUSH` | `c000` |
+| `TRYPUSH` | The same, but if there is no space drop the byte and flag it | `TRYPUSH` | `c001` |
+| `POPT` | Take a byte from the host, undoably | `POPT` | `3001` |
+| `KEEPTX` / `REWIND` | Confirm / undo every `POPT` since the last one | `KEEPTX` | `0405` |
+| `PUSHT` | Store a byte the host cannot see yet | `PUSHT` | `c002` |
+| `KEEPRX` / `DROPRX` | Show / discard every `PUSHT` since the last one | `DROPRX` | `0408` |
+
+A `SAFE` declaration lasts until the program next affects anything outside itself, so a
+program that is waiting for work can still be replaced. How the hardware uses it is
+described in the [architecture notes](architecture.md).
+
+## Packets
+
+Only the channel that owns the shared line engine may use these.
+[Packet instructions](packet-instructions.md) describes them in full.
+
+| Instruction | Effect | Example | Word |
+|---|---|---|---|
+| `LNEXT` | Get ready for a new packet and clear `A` | `LNEXT` | `0400` |
+| `LGET` | Wait for a received byte and shift it into `A`, or for the packet's end | `LGET` | `0401` |
+| `LPUT n` | Send a constant byte | `LPUT 0x55` | `0355` |
+| `LPUTA` | Send the low byte of `A` | `LPUTA` | `0402` |
+| `LEND` / `LENDCRC` | End the packet without / with its CRC | `LENDCRC` | `0404` |
+
+## Example
+
+The whole of `programs/uart_tx_8n1_proto.asm`, which sends bytes from the host as UART:
+
+```
+; Prototype only. Tail: delay=period=bit clocks, width=16, LSB-first, count=10.
+; Build the complete frame using generic integer and transfer operations.
+    PIN 1, 1, 1
+    SAFE
+next:
+    POP
+    SHL 1
+    ORI 0x200
+    XFER 0       ; count from loaded configuration: start + 8 data + stop
+    WAIT
+    MOVI 1
+    XFER 1       ; keep stop high for at least one whole bit before SAFE
+    WAIT
+    SAFE
+    JMP next
+```
+
+To assemble a program into an image the host can load:
+
+```
+python tools/assembler/proto_asm.py programs/uart_tx_8n1_proto.asm --out-dir out \
+    --depth 48 --channel 0 --bank 1 --tag 1 --period 174
+```
+
+At 20 MHz a period of 174 clocks gives 115,200 baud.

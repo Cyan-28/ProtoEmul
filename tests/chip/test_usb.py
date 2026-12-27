@@ -10,6 +10,7 @@ import cocotb
 from cocotb.clock import Clock
 from cocotb.task import bridge, resume
 from cocotb.triggers import FallingEdge, First, Timer
+from cocotb.utils import get_sim_time
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path[:0] = [str(ROOT / "tools/assembler"), str(ROOT / "tools/host"), str(ROOT / "tests/chip")]
@@ -20,6 +21,13 @@ from usb_firmware import UsbFirmware  # noqa: E402
 from usb_host import UsbHost, IN, crc5, crc16  # noqa: E402
 
 CLOCK_HZ = 20_000_000
+
+
+def seconds():
+    """Simulated time, for the host software's own time limits."""
+    return get_sim_time("ns") / 1e9
+
+
 CLOCK_PS = 50_000
 PROGRAM = (ROOT / "programs/usb_low_speed_device.asm").read_text(encoding="utf-8")
 UART = (ROOT / "programs/uart_tx_8n1_proto.asm").read_text(encoding="utf-8")
@@ -110,12 +118,12 @@ async def boot(dut):
     @resume
     async def exchange(frame):
         return await spi(dut, pins, frame)
-    return pins, SpiClient(exchange, depth=64)
+    return pins, SpiClient(exchange, depth=48)
 
 
 def load(client, channel, program, tag, period, enable=True):
     bank = int(not client.status(channel)["bank"])
-    client.upload(make_image(program, 64, channel, bank, tag, period)[0])
+    client.upload(make_image(program, 48, channel, bank, tag, period)[0])
     client.commit(channel, 60000, enable=enable)
     client.wait_active(channel, bank, tag, max_polls=200)
     cocotb.log.info(f"channel {channel} runs image {tag:#x}")
@@ -132,7 +140,7 @@ async def scenario(dut, rate_error, jitter_ps):
         client.line_setup(line_config.usb_low_speed(CLOCK_HZ), owner=0)
         load(client, 0, PROGRAM, 0x10, 16)
         load(client, 1, UART, 0x20, 208)
-        firmware = UsbFirmware(client, 0, {0x0100: DEVICE, 0x0200: CONFIG, 0x0302: TEXT})
+        firmware = UsbFirmware(client, 0, {0x0100: DEVICE, 0x0200: CONFIG, 0x0302: TEXT}, clock=seconds)
         control["ready"] = firmware
         queue = list(uart_text)
         while control["run"]:

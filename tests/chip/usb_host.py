@@ -34,7 +34,7 @@ class UsbHost:
         """bus.drive(None or (dp, dm)) and bus.sample() -> (dp, dm, device_drives)."""
         self.bus, self.bit, self.jitter = bus, BIT_PS * (1 + rate_error), jitter_ps
         self.rng, self.address, self.turnaround = random.Random(seed), 0, []
-        self.naks = 0
+        self.naks, self.kept_alive = 0, 0.0
 
     async def bits(self, count):
         await Timer(round(count * self.bit), unit="ps")
@@ -116,8 +116,21 @@ class UsbHost:
         self.address = 0
         await self.bits(20)
 
-    async def token(self, pid, address=None):
-        value = self.address if address is None else address
+    async def keep_alive(self):
+        """Low-speed hosts send a bare end of packet every millisecond."""
+        if get_sim_time("ps") - self.kept_alive < 1e9:
+            return
+        self.kept_alive = get_sim_time("ps")
+        self.bus.drive((0, 0))
+        await self.bits(2)
+        self.bus.drive((0, 1))
+        await self.bits(1)
+        self.bus.drive(None)
+        await self.bits(4)
+
+    async def token(self, pid, address=None, endpoint=0):
+        await self.keep_alive()
+        value = (self.address if address is None else address) | (endpoint << 7)
         await self.send(bytes([pid]) + (value | (crc5(value) << 11)).to_bytes(2, "little"))
         await self.bits(2)
 
@@ -143,10 +156,13 @@ class UsbHost:
             await self.bits(20)
         raise AssertionError("device never accepted the packet")
 
-    async def take(self, toggle, attempts=400, lose_first_ack=False):
+    async def take(self, toggle, attempts=400, lose_first_ack=False, endpoint=0):
+        silent = 0
         for _ in range(attempts):
-            await self.token(IN)
+            await self.token(IN, endpoint=endpoint)
             answer = await self.receive()
+            silent = silent + 1 if answer is None else 0
+            assert silent < 3, "three unanswered tries: a real host gives up here"
             if answer is None or answer == bytes([NAK]):
                 self.naks += answer is not None
                 await self.bits(20)
@@ -156,15 +172,15 @@ class UsbHost:
             if lose_first_ack:
                 lose_first_ack, first = False, answer
                 await self.bits(20)
-                assert await self._again() == first, "a lost ACK must repeat the same packet"
+                assert await self._again(endpoint) == first, "a lost ACK must repeat the same packet"
             await self.bits(2)
             await self.send(bytes([ACK]))
             await self.bits(4)
             return answer[1:-2]
         raise AssertionError(f"device never had data, last answer {answer}")
 
-    async def _again(self):
-        await self.token(IN)
+    async def _again(self, endpoint):
+        await self.token(IN, endpoint=endpoint)
         return await self.receive()
 
     async def control_read(self, setup, size=8, **faults):
@@ -181,6 +197,12 @@ class UsbHost:
         await self.give(OUT, DATA1, b"")
         return data
 
-    async def control_write(self, setup):
+    async def control_write(self, setup, data=b"", size=8, repeat=False):
+        """repeat sends the first data packet twice, as after a lost acknowledgement."""
         await self.give(SETUP, DATA0, setup)
+        toggle = DATA1
+        for start in range(0, len(data), size):
+            for _ in range(2 if repeat and start == 0 else 1):
+                await self.give(OUT, toggle, data[start:start + size])
+            toggle ^= DATA0 ^ DATA1
         assert await self.take(DATA1) == b"", "status stage must be empty"

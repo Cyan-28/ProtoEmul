@@ -22,7 +22,7 @@
 #               NACK and the checks MUST notice. If that run passed, the bus loop
 #               would not be load-bearing and the normal run would prove nothing.
 #
-# The write program is 32 words and exactly fills a 32-word bank.
+# The write program is 38 words and needs a 48-word bank.
 #
 # Run from the repository root after: . flow/env.sh
 set -u
@@ -53,10 +53,10 @@ build_images() {
   # active bank, so images stage in bank 1 and are promoted by commit.
   # I2C configuration per the program header: width 8, MSB first, count 1,
   # first delay = period = H.
-  python "$ASM" programs/i2c_write_proto.asm --out-dir "$DIR/i2c" --depth 32 --channel 0 --bank 1 --tag 0x500 --period "$H" --count 1 --width 8 --msb-first > "$DIR/gen.log" 2>&1 || return 1
+  python "$ASM" programs/i2c_write_proto.asm --out-dir "$DIR/i2c" --depth 48 --channel 0 --bank 1 --tag 0x500 --period "$H" --count 1 --width 8 --msb-first > "$DIR/gen.log" 2>&1 || return 1
   # The peer runs an ordinary UART TX program, so the I2C channel is never the only
   # thing executing.
-  python "$ASM" programs/uart_tx_8n1_proto.asm --out-dir "$DIR/peer" --depth 32 --channel 1 --bank 1 --tag 0x501 --period 8 --count 10 >> "$DIR/gen.log" 2>&1 || return 1
+  python "$ASM" programs/uart_tx_8n1_proto.asm --out-dir "$DIR/peer" --depth 48 --channel 1 --bank 1 --tag 0x501 --period 8 --count 10 >> "$DIR/gen.log" 2>&1 || return 1
   return 0
 }
 
@@ -69,7 +69,7 @@ run_combo() {
 
   rm -f "$VVP"
   sim iverilog.exe -g2012 -s tb_claude_i2c_write \
-      -Ptb_claude_i2c_write.DEPTH=32 \
+      -Ptb_claude_i2c_write.DEPTH=48 \
       -Ptb_claude_i2c_write.USE_LATCHES="$LATCH" \
       -Ptb_claude_i2c_write.HALF="$H" \
       -o "$VVP" -c programmable-proto.f tests/tb_claude_i2c_write.sv \

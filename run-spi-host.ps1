@@ -35,7 +35,7 @@ try {
         }
     }
     $env:PATH=(Split-Path -Parent $python)+';'+$oldPath
-    Run $python @('tools/assembler/generate_i2c_bus_clear.py','--out-dir',"$relative/recovery") 'generate_recovery.log'
+    Run $python @('tools/assembler/generate_i2c_bus_clear.py','--depth','32','--out-dir',"$relative/recovery") 'generate_recovery.log'
     if(!$OnlyMutations){Run $python @('-m','unittest','discover','-s','tools/host','-p','test_spi_host.py','-v') 'codec.log'}
     $compiler=Join-Path (Resolve-Path $IcarusBin).Path 'iverilog.exe'
     $runtime=Join-Path (Resolve-Path $IcarusBin).Path 'vvp.exe'

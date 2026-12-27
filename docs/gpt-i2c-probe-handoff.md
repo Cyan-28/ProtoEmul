@@ -1,5 +1,9 @@
 # Programmable I2C write-address probe
 
+> **27 December 2026.** Historical record. The program now has 43 words instead of 31 and needs
+> the 48-word banks: SDA moves 350 ns after SCL falls, where this version gave 100 ns
+> ([review finding 5](review-findings.md)). Sizes, depths and timings below are for the earlier version.
+
 29 September 2026. An uploaded **31-word write-address probe** now performs
 START, eight address bits, ACK/NACK and STOP while a peer executes UART TX.
 The resolved-bus test exercises clock stretching, backpressure, live replacement

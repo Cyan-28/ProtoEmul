@@ -94,7 +94,8 @@ module pe_channel_queues #(
         assign rx_lost_o = lost_q;
         always @(posedge clk_i or negedge reset_n_i) begin
             if (!reset_n_i) lost_q <= 0;
-            else if (program_rx_keep_i || program_rx_drop_i || activation_consumed_o) lost_q <= 0;
+            else if (program_rx_keep_i || program_rx_drop_i || activation_consumed_o ||
+                     (program_rx_accept_o && !program_rx_tentative_i)) lost_q <= 0;
             else if (program_rx_push_i && program_running_i && program_rx_tentative_i && !program_rx_accept_o)
                 lost_q <= 1;
         end

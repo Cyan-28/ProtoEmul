@@ -29,7 +29,7 @@
 # zero clocks held past the release. The bench now measures clocks held while the
 # controller has let go, and fails if that is zero when stretching was requested.
 #
-# The probe program is 31 words and only builds at depth 32.
+# The probe program is 43 words and only builds at depth 48.
 #
 # Run from the repository root after: . flow/env.sh
 set -u
@@ -60,10 +60,10 @@ build_images() {
   # active bank, so images stage in bank 1 and are promoted by commit.
   # I2C configuration per the program header: width 8, MSB first, count 1,
   # first delay = period = H.
-  python "$ASM" programs/i2c_probe_proto.asm --out-dir "$DIR/i2c" --depth 32 --channel 0 --bank 1 --tag 0x400 --period "$H" --count 1 --width 8 --msb-first > "$DIR/gen.log" 2>&1 || return 1
+  python "$ASM" programs/i2c_probe_proto.asm --out-dir "$DIR/i2c" --depth 48 --channel 0 --bank 1 --tag 0x400 --period "$H" --count 1 --width 8 --msb-first > "$DIR/gen.log" 2>&1 || return 1
   # The peer runs an ordinary UART TX program, so the I2C channel is never the only
   # thing executing.
-  python "$ASM" programs/uart_tx_8n1_proto.asm --out-dir "$DIR/peer" --depth 32 --channel 1 --bank 1 --tag 0x401 --period 8 --count 10 >> "$DIR/gen.log" 2>&1 || return 1
+  python "$ASM" programs/uart_tx_8n1_proto.asm --out-dir "$DIR/peer" --depth 48 --channel 1 --bank 1 --tag 0x401 --period 8 --count 10 >> "$DIR/gen.log" 2>&1 || return 1
   return 0
 }
 
@@ -76,7 +76,7 @@ run_combo() {
 
   rm -f "$VVP"
   sim iverilog.exe -g2012 -s tb_claude_i2c_probe \
-      -Ptb_claude_i2c_probe.DEPTH=32 \
+      -Ptb_claude_i2c_probe.DEPTH=48 \
       -Ptb_claude_i2c_probe.USE_LATCHES="$LATCH" \
       -Ptb_claude_i2c_probe.HALF="$H" \
       -Ptb_claude_i2c_probe.PROBES=4 \

@@ -188,7 +188,7 @@ def encode(instrs, labels, depth):
                     raise ValueError("JMP takes one operand")
                 words.append(0x9000 | target)
             elif name == "LOOP":
-                # f200..f21f. The target must sit inside the bank even when the
+                # f200..f22f at depth 48. The target must sit inside the bank even when the
                 # branch would not be taken.
                 if len(ops) != 1:
                     raise ValueError("LOOP takes one operand")
@@ -197,7 +197,9 @@ def encode(instrs, labels, depth):
                 if len(ops) != 3:
                     raise ValueError("JBIT takes three operands")
                 bit, level = _num(ops[0], 31), _num(ops[1], 1)
-                words.append(0xD000 | (bit << 6) | (level << 5) | target)
+                # docs/instruction-set.md: "JBIT 0, 1, 40" is d828, so the target's sixth
+                # bit sits in bit 11, above the five bits that select the accumulator bit.
+                words.append(0xD000 | (bit << 6) | (level << 5) | (target & 31) | ((target >> 5) << 11))
             continue
         if name not in ENCODERS:
             raise ValueError("unknown instruction %s" % name)
@@ -309,7 +311,7 @@ def main():
         mine = len(instrs)
         # Encode at the smallest depth that can hold the program, since branch
         # targets are bounded by depth.
-        depth_for_enc = 16 if mine <= 16 else 32
+        depth_for_enc = 16 if mine <= 16 else 32 if mine <= 32 else 48
         try:
             my_words = encode(instrs, labels, depth_for_enc)
         except ValueError as exc:
@@ -345,17 +347,18 @@ def main():
 
         fit16 = "fits" if mine <= 16 else "NO"
         fit32 = "fits" if mine <= 32 else "NO"
-        rows.append((label, mine, fit16, fit32))
+        fit48 = "fits" if mine <= 48 else "NO"
+        rows.append((label, mine, fit16, fit32, fit48))
         status = "; ".join(note) if note else "encoding and count agree"
-        print("  %-24s %2d words   16w:%-5s 32w:%-5s  %s" % (label, mine, fit16, fit32, status))
+        print("  %-24s %2d words   16w:%-5s 32w:%-5s 48w:%-5s  %s" % (label, mine, fit16, fit32, fit48, status))
 
     print()
-    print("  %-24s %5s  %-6s %-6s" % ("program", "words", "16-word", "32-word"))
-    for label, n, f16, f32 in rows:
-        print("  %-24s %5d  %-6s %-6s" % (label, n, f16, f32))
+    print("  %-24s %5s  %-8s %-8s %-8s" % ("program", "words", "16-word", "32-word", "48-word"))
+    for label, n, f16, f32, f48 in rows:
+        print("  %-24s %5d  %-8s %-8s %-8s" % (label, n, f16, f32, f48))
 
     # The depth consequence, stated as arithmetic rather than opinion.
-    over16 = [(l, n) for l, n, f16, _ in rows if f16 == "NO"]
+    over16 = [(l, n) for l, n, f16, _, _ in rows if f16 == "NO"]
     print()
     if over16:
         print("  DEPTH CONSEQUENCE: %d supplied program(s) do NOT fit a 16-word bank:"
@@ -365,6 +368,8 @@ def main():
         print("  A 16-word bank cannot hold these programs, so program fit alone")
         print("  rules out the 16-word candidate for them. This is a fit result only;")
         print("  it does not select a storage technology or discharge any area gate.")
+        over32 = [l for l, _, _, f32, _ in rows if f32 == "NO"]
+        print("  %d of them do not fit a 32-word bank either: %s" % (len(over32), ", ".join(over32)))
     else:
         print("  every supplied program fits a 16-word bank")
 

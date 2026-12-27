@@ -9,10 +9,12 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: words48-p48-hold0.3, words: 48, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10, "PL_TARGET_DENSITY_PCT": 60, "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.3}'}
-          - {name: words48-p48-hold0.3-repair, words: 48, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10, "PL_TARGET_DENSITY_PCT": 60, "RUN_POST_GRT_DESIGN_REPAIR": true, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.3}'}
-          - {name: words48-p48-hold0.45-repair, words: 48, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10, "PL_TARGET_DENSITY_PCT": 60, "RUN_POST_GRT_DESIGN_REPAIR": true, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.45}'}
-          - {name: words48-p48-late-hold-repair, words: 48, fifo: 16, set: '{"CTS_APPLY_NDR": "none", "DESIGN_REPAIR_MAX_SLEW_PCT": 20, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10, "PL_TARGET_DENSITY_PCT": 60, "RUN_POST_GRT_DESIGN_REPAIR": true, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.3, "RUN_POST_GRT_RESIZER_TIMING": true, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.2}'}
+          - {name: latch-p40, set: '{"CLOCK_PERIOD": 40}'}
+          - {name: latch-p32, set: '{"CLOCK_PERIOD": 32}'}
+          - {name: latch-p26, set: '{"CLOCK_PERIOD": 26}'}
+          - {name: latch-p26-delay, set: '{"CLOCK_PERIOD": 26, "SYNTH_STRATEGY": "DELAY 0"}'}
+          - {name: latch-p21, set: '{"CLOCK_PERIOD": 20.8}'}
+          - {name: latch-p21-delay, set: '{"CLOCK_PERIOD": 20.8, "SYNTH_STRATEGY": "DELAY 0"}'}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v7
@@ -20,8 +22,6 @@ jobs:
         env:
           CHANGES: ${{ matrix.set }}
         run: |
-          sed -i 's/\.DEPTH(64)/.DEPTH(${{ matrix.words }})/; s/\.FIFO_DEPTH(16)/.FIFO_DEPTH(${{ matrix.fifo }})/' src/tt_um_hsyad_protocol_emulator.v
-          grep -n 'DEPTH(' src/tt_um_hsyad_protocol_emulator.v
           python3 - <<'EOF'
           import json, os
           path = "src/config.json"
@@ -46,10 +46,6 @@ jobs:
             sed -n '/Final congestion report/,/^Total/p' "$log" | note "$(dirname "$log")"
           done
           grep -hE "Completed .* violations|Number of viol|Start .*optimization" *detailedrouting/*.log 2>/dev/null | tail -n 30 | note "Detailed routing"
-          for list in $(ls *stapostpnr/*slow*/max.rpt 2>/dev/null); do head -n 90 "$list" | cut -c1-100 | note "Slowest path"; done
-          for list in $(ls *stapostpnr/*/min.rpt 2>/dev/null); do
-            awk '/^Startpoint/{s=$2} /^Endpoint/{e=$2} /slack \(VIOLATED\)/{print $1, s, "->", e}' "$list" | head -n 12 | note "Hold $(basename "$(dirname "$list")")"
-          done
           cat > /tmp/metrics.py <<'EOF'
           import glob, json
           states = sorted(glob.glob("[0-9]*/state_out.json"), key=lambda p: int(p.split("-")[0]))
@@ -61,3 +57,18 @@ jobs:
               if k.startswith(keep) and not any(x in k for x in ("class", "fastroute", "area__", "utilization__")): print(k, data[k])
           EOF
           python3 /tmp/metrics.py | note "Metrics"
+      - name: Report paths
+        if: always()
+        shell: bash
+        run: |
+          set +e +o pipefail
+          note() { text=$(tail -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'); [ -z "$text" ] || echo "::notice title=$1::$text"; }
+          cd runs/wokwi || exit 0
+          grep -h "Program latches given" */*.log 2>/dev/null | sort | uniq -c | note "Exception"
+          for list in $(ls *stapostpnr/*slow*/max.rpt 2>/dev/null); do
+            awk '/^Startpoint/{s=$0} /^Endpoint/{print s; print $0} /slack \(/{print $1}' "$list" | cut -c1-110 | head -n 45 | note "Slow paths"
+            awk '/^Startpoint/{n++} n==1' "$list" | grep -E "sg13cmos5l|Startpoint|Endpoint|clock |slack|arrival|setup|uncertainty|borrow" | awk '{ $1=$1; print }' | cut -c1-90 > /tmp/p; head -c 3400 /tmp/p | note "Slowest path A"; tail -c +3401 /tmp/p | head -c 3400 | note "Slowest path B"; tail -c +6801 /tmp/p | head -c 3400 | note "Slowest path C"
+          done
+          for list in $(ls *stapostpnr/*/min.rpt 2>/dev/null); do
+            awk '/^Startpoint/{s=$2} /^Endpoint/{e=$2} /slack \(VIOLATED\)/{print $1, s, "->", e}' "$list" | head -n 12 | note "Hold $(basename "$(dirname "$list")")"
+          done

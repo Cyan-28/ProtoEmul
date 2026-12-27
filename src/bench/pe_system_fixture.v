@@ -86,6 +86,7 @@ module pe_system_fixture #(
             else if(init_o[g]) startup_q<=config_words[15:0];
         assign startup_words_o[g*16 +: 16]=startup_q;
         pe_channel #(.CHANNEL_ID(g),.IMAGE_WORDS(DEPTH+CONFIG_WORDS),.DIV_WIDTH(RUNTIME_DIV_WIDTH),.WATCHDOG_WIDTH(8),.INPUT_SYNC(INPUT_SYNC)) channel (
+            .line_busy_i(1'b0),.timer_stop_i(1'b0),
             .clk_i(clk_i),.reset_n_i(live[g]),
             .load_command_i(command_i && command_channel_i==g),.load_operation_i(operation_i),.load_bank_i(command_bank_i),
             .load_index_i(index_i),.load_data_i(data_i),.load_tag_i(tag_i),.load_crc_i(crc_i),

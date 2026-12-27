@@ -1,5 +1,9 @@
 # GPT handoff: combined I2C write / repeated START / one-byte read
 
+> **27 December 2026.** Historical record. The program now has 39 words instead of 32 and needs
+> the 48-word banks: SDA moves 350 ns after SCL falls, where this version gave 50 ns
+> ([review finding 5](review-findings.md)). Sizes, depths and timings below are for the earlier version.
+
 30 September 2026. Local implementation, no publication or board programming.
 
 ## Latest Claude handoffs reviewed

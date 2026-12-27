@@ -19,7 +19,7 @@ module pe_line_rx #(
     input wire [3:0] crc_skip_i,
     output reg valid_o, output reg [7:0] data_o,
     output reg active_o,
-    // One pulse per packet. ok_o covers the CRC, stuffing and whole bytes.
+    // One pulse per packet. ok_o covers the CRC, stuffing (also after the last bit) and whole bytes.
     output reg done_o, output reg ok_o,
     output wire low_sample_o          // one pulse per cell while both wires are low
 );
@@ -55,7 +55,7 @@ module pe_line_rx #(
             end else if (sample && both_low) begin
                 if (active_o) begin
                     done_o <= 1;
-                    ok_o <= !stuff_error_q && count_q == 0 && crc_q == crc_residue_i;
+                    ok_o <= !stuff_error_q && !drop && count_q == 0 && crc_q == crc_residue_i;
                 end
                 active_o <= 0; seen_q <= 0;
             end else if (sample) begin

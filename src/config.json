@@ -4,8 +4,8 @@
   "//": "Slightly faster than clock_hz in info.yaml.",
   "CLOCK_PERIOD": 48,
 
-  "//": "The design fills about a third of 8x4. Spreading cells out eases detailed routing.",
-  "PL_TARGET_DENSITY_PCT": 40,
+  "//": "A 48-word layout with these settings met timing and routed cleanly, with some slew and load warnings.",
+  "PL_TARGET_DENSITY_PCT": 60,
 
   "//": "Program storage is deliberately latch-based; this waives two reviewed source lines only.",
   "LINTER_VLTS": ["dir::cmos5l_intentional_storage.vlt"],
@@ -14,14 +14,17 @@
   "//": "Leave PNR_CORNERS unset: several corners there fail with STA-0103 in LibreLane 3.1.0.",
   "//": "The resizer steps already use every STA corner by default.",
   "RUN_POST_GRT_DESIGN_REPAIR": true,
-  "DESIGN_REPAIR_MAX_SLEW_PCT": 30,
-  "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 30,
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 20,
+  "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10,
 
-  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
+  "CTS_APPLY_NDR": "none",
+  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.45,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
   "RUN_LINTER": 1,
   "LINTER_INCLUDE_PDK_MODELS": 1,
   "CLOCK_PORT": "clk",
+  "PNR_SDC_FILE": "dir::project.sdc",
+  "SIGNOFF_SDC_FILE": "dir::project.sdc",
 
   "//": "Template settings below this point are unchanged.",
   "RUN_KLAYOUT_XOR": 0,

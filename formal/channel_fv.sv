@@ -26,6 +26,7 @@ module channel_fv #(parameter integer TENTATIVE = 0) (input wire clk, input wire
     (* anyseq *) wire [5:0] count;
     (* anyseq *) wire [7:0] push_data, host_data;
     (* anyseq *) wire [3:0] mask, data, oe, od, levels;
+    (* anyseq *) wire line_busy, stop;
     (* anyseq *) wire host_push, host_pop, host_clear;
     (* anyseq *) wire pop_tent, push_tent, tx_keep, tx_rewind, rx_keep, rx_drop;
 
@@ -71,7 +72,7 @@ module channel_fv #(parameter integer TENTATIVE = 0) (input wire clk, input wire
         .safe_accept_o(safe_accept), .execution_allowed_o(allowed), .input_levels_o(),
         .receive_only_i(rx_only), .paired_i(paired), .resident_tag_o(), .update_pending_o(pending),
         .host_tx_clear_i(host_clear), .tx_tentative_i(pop_tent), .tx_keep_i(tx_keep), .tx_rewind_i(tx_rewind),
-        .rx_tentative_i(push_tent), .rx_keep_i(rx_keep), .rx_drop_i(rx_drop),
+        .rx_tentative_i(push_tent), .rx_keep_i(rx_keep), .rx_drop_i(rx_drop), .line_busy_i(line_busy), .timer_stop_i(stop),
         .tx_any_o(any), .tx_packet_o(packet), .rx_empty_o(rx_empty), .rx_lost_o(lost)
     );
 
@@ -130,10 +131,13 @@ module channel_fv #(parameter integer TENTATIVE = 0) (input wire clk, input wire
     reg lost_ref = 0;
     always @(posedge clk or negedge reset_n)
         if (!reset_n) lost_ref <= 0;
-        else if (rx_keep || rx_drop || consumed) lost_ref <= 0;
+        else if (rx_keep || rx_drop || consumed || (push_accept && !tentative_push)) lost_ref <= 0;
         else if (push && !multiple && enable && allowed && tentative_push && !push_accept) lost_ref <= 1;
 
     // ---- properties ----
+    reg [1:0] stopped = 0;
+    always @(posedge clk or negedge reset_n)
+        if (!reset_n) stopped <= 0; else stopped <= {stopped[0], stop && active};
     reg was_live = 0, was_frozen = 0, was_capture = 0;
     reg [7:0] pins_before = 0;
     always @(posedge clk) begin
@@ -158,6 +162,9 @@ module channel_fv #(parameter integer TENTATIVE = 0) (input wire clk, input wire
             // The swap edge vetoes every old effect, and swaps only an idle channel.
             swap_veto: assert (!(capture || timed_out) || !effect);
             swap_idle: assert (!(capture && valid) || !active);
+            // A stopped transfer is over two clocks later, before anything new can start.
+            if (stopped[1]) stop_ends: assert (!active);
+            swap_line: assert (!(capture && valid) || !line_busy);
             needs_program: assert (!effect || valid);
             needs_enable: assert (enable || !(launch_accept || pop_accept || push_accept || pin_accept));
             if (was_live && was_capture) swap_stops: assert (!valid);
@@ -176,6 +183,7 @@ module channel_fv #(parameter integer TENTATIVE = 0) (input wire clk, input wire
         if (!reset_n) was_run <= 0; else if (effect) was_run <= 1;
     always @(posedge clk) if (past && reset_n) begin
         c_fifo_launch: cover (fifo_launch);
+        c_stop: cover (stopped[1] && launch_accept);
         c_event: cover (event_accept && !rx_only);
         c_push: cover (push_accept);
         c_pin: cover (pin_accept && pin_oe != 0);

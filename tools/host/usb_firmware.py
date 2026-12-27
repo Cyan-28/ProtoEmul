@@ -1,80 +1,173 @@
-"""Host side of programs/usb_low_speed_device.asm: endpoint 0 of a USB device.
+"""Host side of programs/usb_low_speed_device.asm: endpoint 0 of a USB device, and
+optionally endpoint 1 for reports to the PC (a keyboard, mouse or sensor).
 
 The chip meets the bus deadlines; this decides what the replies say. Call poll()
-repeatedly. It has no timing requirement beyond USB's own multi-millisecond limits.
+repeatedly, with no more than about 5 ms between calls: a PC may send its first request
+10 ms after resetting the bus, and one noticed together with the reset can be lost.
 """
+import time
+
 from line_config import usb_token
 
 SETUP, DATA = 0x2D, (0xC3, 0x4B)
+ABANDONED_AFTER = 5.0  # seconds; a PC gives up on a control transfer no later than this
 
 
 class UsbFirmware:
-    def __init__(self, client, channel, descriptors):
-        """descriptors maps wValue of GET_DESCRIPTOR to bytes."""
+    def __init__(self, client, channel, descriptors, reports=False, clock=time.monotonic):
+        """descriptors maps wValue of GET_DESCRIPTOR to bytes; reports enables endpoint 1."""
         self.client, self.channel, self.descriptors = client, channel, descriptors
-        self.packet_size = descriptors[0x0100][7]
-        self.address, self.configuration = 0, 0
-        self.reply, self.toggle, self.new_address = None, 1, None
-        self.log = []
-        client.line_word(8, usb_token(0, 0))
+        self.packet_size, self.has_reports = descriptors[0x0100][7], reports
+        self.match, self.log, self.clock, self.progress = {}, [], clock, 0.0
+        self.clear_state()
+        self.route(0)
 
-    def reset(self):
-        self.address, self.configuration, self.reply, self.new_address = 0, 0, None, None
+    def clear_state(self):
+        self.address = self.configuration = 0
+        self.reply, self.toggle, self.new_address = [], 1, None
+        self.in_control = self.status_sent = False
+        self.setup, self.expected, self.written = b"", 0, b""
+        self.reports, self.sending_report, self.report_toggle = [], False, 0
+
+    def reset(self, unread):
+        # With an address set, anything unread is from before the reset. At address 0 it
+        # may be the PC's next request, already acknowledged. Keeping an old one there
+        # is harmless: a PC starts with a SETUP, which cancels the reply.
+        for _ in range(unread if self.address else 0):
+            self.client.get_byte(self.channel)
+        self.clear_state()
         self.client.clear_tx(self.channel)
-        self.client.line_word(8, usb_token(0, 0))
+        self.route(0)
         self.client.line_word(10, 1 | (self.channel << 1) | 4)  # clear the reset flag
+
+    def route(self, endpoint):
+        """Say which endpoint the next queued packet belongs to. The queue must be empty.
+
+        Two registers cannot change at once, so endpoint 1 goes unanswered for a moment.
+        It is polled milliseconds apart; endpoint 0 may be retried at once, so it never does.
+        """
+        zero = usb_token(self.address, 0)
+        one = usb_token(self.address, 1) if self.has_reports and self.configuration else zero
+        first, second = (one, zero) if endpoint else (zero, one)
+        if self.match == {8: first, 9: second}:
+            return
+        for index, value in ((8, zero), (9, zero), (8, first), (9, second)):
+            if self.match.get(index) != value:
+                self.client.line_word(index, value)
+                self.match[index] = value
+
+    def report(self, data):
+        """Queue a report for the PC; ignored until the PC has configured the device."""
+        if self.configuration:
+            self.reports.append(bytes(data))
 
     def poll(self):
         queues = self.client.queues(self.channel)
         if queues["line_long_low"]:
-            self.reset()
+            return self.reset(queues["rx_count"])
+        if queues["tx_used"] == 0:
+            self.acknowledged()
+        if not queues["rx_count"] and self.in_control and self.clock() - self.progress > ABANDONED_AFTER:
+            self.client.clear_tx(self.channel)  # nobody is coming for this reply
+            self.in_control = self.status_sent = False
+            self.reply, self.new_address = [], None
+            return
         if queues["rx_count"]:
             self.receive(queues["rx_count"])
         elif queues["tx_used"] == 0:
-            # Whatever was queued has been acknowledged. The address changes only
-            # after the empty reply that confirms the request.
-            if self.new_address is not None and self.reply == []:
-                self.client.line_word(8, usb_token(self.new_address, 0))
-                self.address, self.new_address = self.new_address, None
             self.send_next()
 
+    def acknowledged(self):
+        """Whatever was queued has reached the PC."""
+        if self.sending_report:
+            self.sending_report = False
+            self.reports.pop(0)
+            self.report_toggle ^= 1
+        elif self.status_sent:
+            # A new address applies only after the empty reply that confirms it.
+            self.in_control = self.status_sent = False
+            if self.new_address is not None:
+                self.address, self.new_address = self.new_address, None
+                self.route(0)
+
     def receive(self, count):
+        self.progress = self.clock()
         first = self.client.get_byte(self.channel)
         # A SETUP is 12 bytes and can follow a waiting status packet. Nothing else
         # queues behind an unread packet, so the lengths are unambiguous.
         count = 12 if first == SETUP else count - 12 if count > 12 else count
         if first == SETUP:  # the rest stays unread until the old reply is gone
             self.client.clear_tx(self.channel)
-        packet = bytes([first] + [self.client.get_byte(self.channel) for _ in range(count - 1)])
+            self.sending_report = self.status_sent = False  # a cancelled report is sent again
+        packet = bytes([first]) + self.client.get_bytes(self.channel, count - 1)
         self.log.append(packet)
-        if first != SETUP:
-            self.reply = None  # the status stage ends a control read
-            return
-        self.toggle, self.new_address = 1, None
-        self.reply = self.answer(packet[2:10])
+        if first == SETUP:
+            self.setup = packet[2:10]
+            self.in_control, self.toggle, self.new_address, self.written = True, 1, None, b""
+            length = int.from_bytes(self.setup[6:8], "little")
+            self.expected = 0 if self.setup[0] & 0x80 else length
+            self.reply = [] if self.expected else self.answer(self.setup, b"")
+        elif self.expected:  # data the PC writes; a repeat has the old toggle
+            if packet[1] == DATA[self.toggle]:
+                self.toggle ^= 1
+                self.written += packet[2:-2]
+                if len(self.written) >= self.expected:
+                    self.expected, self.toggle = 0, 1
+                    self.reply = self.answer(self.setup, self.written)
+        elif self.setup[:1] >= b"\x80":
+            self.reply, self.in_control = [], False  # the status stage ends a control read
+        # Anything else is a repeat of data already taken; its reply still stands.
 
-    def answer(self, setup):
+    def answer(self, setup, written):
+        """The packets to send back. The chip program cannot send STALL, so an unknown
+        read gets an empty packet and an unknown write is accepted and ignored."""
         kind, request = setup[0], setup[1]
-        value, length = int.from_bytes(setup[2:4], "little"), int.from_bytes(setup[6:8], "little")
-        if (kind, request) == (0x80, 6) and value in self.descriptors:
-            data = self.descriptors[value][:length]
-            size = self.packet_size
-            parts = [data[i:i + size] for i in range(0, len(data), size)]
-            # A short answer must end with a short packet.
-            if len(data) < length and len(data) % size == 0:
-                parts.append(b"")
-            return parts
-        if (kind, request) == (0x00, 5):
-            self.new_address = value
+        value, index, length = (int.from_bytes(setup[n:n + 2], "little") for n in (2, 4, 6))
+        if not kind & 0x80:
+            if (kind, request) == (0x00, 5):
+                self.new_address = value
+            elif (kind, request) == (0x00, 9):
+                self.configuration, self.report_toggle = value, 0
+                self.reports = self.reports if value else []
+            elif (kind, request, value, index) == (0x02, 1, 0, 0x81):
+                self.report_toggle = 0  # clearing a halt restarts the toggle
+            else:
+                self.on_write(kind, request, value, written)
             return [b""]
-        if (kind, request) == (0x00, 9):
-            self.configuration = value
-            return [b""]
-        return None  # unsupported: the host sees NAK and times out
+        data = self.read(kind, request, value)[:length]
+        if not length:
+            return [b""]  # no data stage, only the empty packet that confirms it
+        size = self.packet_size
+        parts = [data[i:i + size] for i in range(0, len(data), size)]
+        if len(data) < length and len(data) % size == 0:
+            parts.append(b"")  # a short answer must end with a short packet
+        return parts
+
+    def read(self, kind, request, value):
+        if kind in (0x80, 0x81) and request == 6:
+            return self.descriptors.get(value, b"")
+        if kind in (0x80, 0x81, 0x82) and request == 0:
+            return b"\0\0"
+        if (kind, request) == (0x80, 8):
+            return bytes([self.configuration])
+        return b""
+
+    def on_write(self, kind, request, value, written):
+        """For subclasses: a class or vendor request from the PC."""
 
     def send_next(self):
+        # A PC may stop reading reports during a control transfer, and a waiting
+        # report would then block it, so reports wait for the transfer to end.
         if self.reply:
-            data = self.reply.pop(0)
-            for byte in bytes([len(data) + 1, DATA[self.toggle]]) + data:
-                self.client.put_byte(self.channel, byte)
+            self.route(0)
+            data, toggle = self.reply.pop(0), self.toggle
             self.toggle ^= 1
+            self.status_sent = not (self.setup[0] & 0x80 and any(self.setup[6:8]))
+            self.progress = self.clock()
+        elif self.reports and not self.in_control:
+            self.route(1)
+            data, toggle = self.reports[0], self.report_toggle
+            self.sending_report = True
+        else:
+            return self.route(0)
+        self.client.put_bytes(self.channel, bytes([len(data) + 2, 0x80, DATA[toggle]]) + data)

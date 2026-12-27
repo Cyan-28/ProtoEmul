@@ -26,5 +26,9 @@ mutant get_shifts_without_byte "if(line_get_byte_i) accum" "accum" &
 mutant match0_uses_match1 "3'd6: condition=(accumulator_q[15:0]==match_i[15:0])" "3'd6: condition=(accumulator_q[15:0]==match_i[31:16])" & wait
 mutant skne_always_skips "(skip_ne && !same_byte)" "skip_ne" &
 mutant end_always_sends_crc "assign line_end_crc_o=(sub==LENDCRC)" "assign line_end_crc_o=1" & wait
+mutant jpin_ignores_level "jump_pin && input_levels_i[instruction_i[8:7]]==instruction_i[6]" "jump_pin && input_levels_i[instruction_i[8:7]]" &
+mutant jpin_counts_loop "instruction_i[11:10]==0 && loop" "!instruction_i[10] && loop" &
+mutant timed_wait_never_ends "(level_match || !runtime_active_i)" "level_match" &
+mutant pops_replaces "pop_shift ? {accumulator_q[23:0],pop_data_i}" "pop_shift ? {24'b0,pop_data_i}" & wait
 N=$(grep -l "^detected" $OUT/*.result | wc -l)
-if [ "$N" -eq 10 ]; then echo "PASS seq-ext-mutation: 10/10 detected"; else echo "FAIL seq-ext-mutation: $N/10 detected"; exit 1; fi
+if [ "$N" -eq 14 ]; then echo "PASS seq-ext-mutation: 14/14 detected"; else echo "FAIL seq-ext-mutation: $N/14 detected"; exit 1; fi
