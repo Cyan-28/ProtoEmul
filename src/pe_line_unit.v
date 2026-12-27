@@ -10,13 +10,13 @@ module pe_line_unit (
     output reg long_low_o,            // both wires stayed low for 16 cells; host clears
     output reg [31:0] match_o,
     // Owning channel. Requests are held until accepted; accepts are same-cycle.
-    input wire owner_live_i,
+    input wire owner_live_i, input wire owner_init_i,  // the owner is starting a new program
     input wire put_i, input wire [7:0] put_data_i, output wire put_ready_o,
     input wire end_i, input wire end_crc_i, output wire end_ready_o,
     input wire next_i, output wire next_ready_o,
     input wire get_i, output wire get_ready_o, output wire get_byte_o, output wire [7:0] get_data_o,
-    output reg get_end_o,             // the latest get found the end, not a byte
-    output wire good_o, output reg underrun_o, output wire busy_o,
+    output wire get_end_o,            // the latest get found the end, not a byte
+    output wire good_o, output wire underrun_o, output wire busy_o,
     input wire pos_i, input wire neg_i,
     output wire pos_o, output wire neg_o, output wire oe_o
 );
@@ -60,32 +60,35 @@ module pe_line_unit (
         if (!reset_n_i) run_q <= 0; else run_q <= live;
 
     // Transmit: one waiting byte and one waiting end marker.
-    reg held_q, ending_q, ending_crc_q, spoiled_q;
+    reg held_q, ending_q, ending_crc_q, spoiled_q, underrun_q;
+    assign underrun_o = run_q && underrun_q;
     reg [7:0] held_data_q;
     wire tx_ready, tx_busy, tx_underrun, tx_oe;
     assign oe_o = tx_oe && run_q;
     wire tx_take = tx_ready && held_q;
-    assign busy_o = held_q || ending_q || tx_busy;
+    assign busy_o = run_q && (held_q || ending_q || tx_busy);
     assign put_ready_o = run_q && !ending_q && (!held_q || tx_take);
     assign end_ready_o = run_q && !ending_q;
     always @(posedge clk_i or negedge reset_n_i) begin
         if (!reset_n_i) begin
             held_q <= 0; held_data_q <= 0; ending_q <= 0; ending_crc_q <= 0;
-            spoiled_q <= 0; underrun_o <= 0;
+            spoiled_q <= 0; underrun_q <= 0;
         end else if (!run_q) begin
-            held_q <= 0; ending_q <= 0; spoiled_q <= 0; underrun_o <= 0;
+            held_q <= 0; ending_q <= 0; spoiled_q <= 0; underrun_q <= 0;
         end else begin
             if (tx_take) held_q <= 0;
             if (put_i && put_ready_o && !spoiled_q && !tx_underrun) begin
                 held_q <= 1; held_data_q <= put_data_i;
-                if (!tx_busy) underrun_o <= 0;
+                if (!tx_busy) underrun_q <= 0;
             end
             // After a gap the rest of that packet is swallowed, so its tail can
             // never go out looking like a new packet.
-            if (tx_underrun) begin spoiled_q <= 1; underrun_o <= 1; end
+            // A byte or end marker accepted as the gap appeared belongs to this packet too.
+            if (tx_underrun) begin held_q <= 0; spoiled_q <= !ending_q; underrun_q <= 1; end
             if (end_i && end_ready_o) begin
                 ending_q <= 1; ending_crc_q <= end_crc_i; spoiled_q <= 0;
             end else if (ending_q && !held_q && !tx_busy) ending_q <= 0;
+            if (owner_init_i) spoiled_q <= 0;
         end
     end
     pe_line_tx tx (
@@ -99,7 +102,7 @@ module pe_line_unit (
     );
 
     // Receive: deaf while sending, so our own packet is never taken as input.
-    reg byte_q, late_q, done_q, ok_q;
+    reg byte_q, late_q, done_q, ok_q, get_end_q;
     reg [7:0] byte_data_q;
     wire rx_valid, rx_active, rx_done, rx_ok, rx_low;
     wire [7:0] rx_data;
@@ -114,20 +117,21 @@ module pe_line_unit (
     assign get_byte_o = byte_q;
     assign get_data_o = byte_data_q;
     assign get_ready_o = run_q && (byte_q || done_q);
-    assign good_o = done_q && ok_q && !late_q;
+    assign good_o = run_q && done_q && ok_q && !late_q;
+    assign get_end_o = run_q && get_end_q;
     reg [4:0] low_q;
     always @(posedge clk_i or negedge reset_n_i) begin
         if (!reset_n_i) begin
-            byte_q <= 0; byte_data_q <= 0; late_q <= 0; done_q <= 0; ok_q <= 0; get_end_o <= 0;
+            byte_q <= 0; byte_data_q <= 0; late_q <= 0; done_q <= 0; ok_q <= 0; get_end_q <= 0;
             low_q <= 0; long_low_o <= 0;
         end else if (!run_q) begin
-            byte_q <= 0; late_q <= 0; done_q <= 0; get_end_o <= 0; low_q <= 0; long_low_o <= 0;
+            byte_q <= 0; late_q <= 0; done_q <= 0; get_end_q <= 0; low_q <= 0; long_low_o <= 0;
         end else begin
             if (next_i && next_ready_o) begin
-                byte_q <= 0; late_q <= 0; done_q <= 0; get_end_o <= 0;
+                byte_q <= 0; late_q <= 0; done_q <= 0; get_end_q <= 0;
             end else begin
                 if (get_i && get_ready_o) begin
-                    byte_q <= 0; get_end_o <= !byte_q;
+                    byte_q <= 0; get_end_q <= !byte_q;
                 end
                 if (rx_valid) begin
                     byte_q <= 1; byte_data_q <= rx_data;

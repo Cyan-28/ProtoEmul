@@ -29,7 +29,10 @@ class UsbFirmware:
         self.reports, self.sending_report, self.report_toggle = [], False, 0
 
     def reset(self, unread):
-        for _ in range(unread):  # requests from before the reset no longer count
+        # With an address set, anything unread is from before the reset. At address 0 it
+        # may be the PC's next request, already acknowledged. Keeping an old one there
+        # is harmless: a PC starts with a SETUP, which cancels the reply.
+        for _ in range(unread if self.address else 0):
             self.client.get_byte(self.channel)
         self.clear_state()
         self.client.clear_tx(self.channel)
@@ -131,6 +134,8 @@ class UsbFirmware:
                 self.on_write(kind, request, value, written)
             return [b""]
         data = self.read(kind, request, value)[:length]
+        if not length:
+            return [b""]  # no data stage, only the empty packet that confirms it
         size = self.packet_size
         parts = [data[i:i + size] for i in range(0, len(data), size)]
         if len(data) < length and len(data) % size == 0:
@@ -156,7 +161,7 @@ class UsbFirmware:
             self.route(0)
             data, toggle = self.reply.pop(0), self.toggle
             self.toggle ^= 1
-            self.status_sent = not self.setup[0] & 0x80
+            self.status_sent = not (self.setup[0] & 0x80 and any(self.setup[6:8]))
             self.progress = self.clock()
         elif self.reports and not self.in_control:
             self.route(1)

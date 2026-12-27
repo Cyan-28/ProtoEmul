@@ -2,6 +2,7 @@
 ; period=B >= 32, first_delay=floor(B/2). Initial/error recovery needs >=11*B
 ; idle-high clocks. After valid frames, one stop bit suffices for the next start.
 ; TRYPUSH drops a complete byte if the RX queue is full and reports overflow.
+; Back to back frames need the sender's rate within 2% at B=32, 2.5% at 40, 3% at 174.
 ; It never delays the next frame. Execution must stay enabled during a stream.
 PIN 1, 0, 0
 reacquire: QUALIFY 0, 1, 10

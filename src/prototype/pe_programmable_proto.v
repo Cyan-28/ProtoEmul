@@ -70,7 +70,7 @@ module pe_programmable_proto #(
             .clk_i(clk_i),.reset_n_i(reset_n_i),
             .config_write_i(line_config_i),.config_index_i(line_index_i),.config_data_i(data_i),.config_accept_o(line_config_accept_o),
             .enabled_o(line_enabled),.owner_o(line_owner),.long_low_o(line_long_low),.match_o(match),
-            .owner_live_i(live[line_owner]),
+            .owner_live_i(live[line_owner]),.owner_init_i(initialize_o[line_owner]),
             .put_i(put[line_owner]),.put_data_i(put_data[line_owner]),.put_ready_o(put_ready),
             .end_i(line_end[line_owner]),.end_crc_i(line_end_crc[line_owner]),.end_ready_o(end_ready),
             .next_i(next[line_owner]),.next_ready_o(next_ready),

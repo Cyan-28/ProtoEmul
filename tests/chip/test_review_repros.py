@@ -208,6 +208,17 @@ async def usb_reset_discards_old_setup(dut):
     assert (await bridge(client.queues)(0))["rx_count"] == 12
     await usb.reset()
     assert (await bridge(client.queues)(0))["line_long_low"]
-    await bridge(firmware.poll)()
-    assert firmware.new_address is None and not firmware.reply, (
+    # The PC's first request after the reset must get its own answer.
+    running = [True]
+
+    @bridge
+    def software():
+        while running:
+            firmware.poll()
+    task = cocotb.start_soon(software())
+    await Timer(2, unit="ms")  # USB gives a device 10 ms to recover from a reset
+    assert await usb.control_read(bytes.fromhex("8006000100001200")) == usb_chip.DEVICE
+    running.clear()
+    await task
+    assert firmware.address == 0 and firmware.new_address is None and not firmware.reply, (
         f"before-reset SET_ADDRESS replayed after reset: pending={firmware.new_address} reply={firmware.reply}")

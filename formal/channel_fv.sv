@@ -131,7 +131,7 @@ module channel_fv #(parameter integer TENTATIVE = 0) (input wire clk, input wire
     reg lost_ref = 0;
     always @(posedge clk or negedge reset_n)
         if (!reset_n) lost_ref <= 0;
-        else if (rx_keep || rx_drop || consumed) lost_ref <= 0;
+        else if (rx_keep || rx_drop || consumed || (push_accept && !tentative_push)) lost_ref <= 0;
         else if (push && !multiple && enable && allowed && tentative_push && !push_accept) lost_ref <= 1;
 
     // ---- properties ----

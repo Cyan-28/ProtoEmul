@@ -64,7 +64,7 @@ async def uart_send(dut, value, bit_ps, stop=1):
 
 
 @cocotb.test(timeout_time=60, timeout_unit="ms")
-@cocotb.parametrize(period=[32, 174], error=[-0.03, 0.0, 0.03])
+@cocotb.parametrize((("period", "error"), [(p, e) for p, limit in ((32, 0.02), (40, 0.025), (174, 0.03)) for e in (-limit, 0.0, limit)]))
 async def uart_stream(dut, period, error):
     """Frames with one stop bit and nothing between them, then a broken one, then recovery."""
     client = await boot(dut, "uart_rx_stream_8n1", period, first_delay=period // 2)
@@ -93,6 +93,8 @@ class Device:
     async def run(self):
         dut, before, miso = self.dut, 0xF0, 1
         changed = 0
+        while not (dut.uio_out.value.is_resolvable and dut.uio_oe.value.is_resolvable):
+            await First(dut.uio_out.value_change, dut.uio_oe.value_change)  # before the reset
         while True:
             out, enable = int(dut.uio_out.value), int(dut.uio_oe.value)
             now = (out & enable | 0xFF & ~enable) & ~0x40 | miso << 6

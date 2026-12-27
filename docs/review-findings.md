@@ -9,8 +9,9 @@ to pass once repaired:
 python tests/chip/run.py build/repros test_review2_repros
 ```
 
-`docs/review2-candidate.patch` holds one possible repair for findings 1 to 4, 6 and 7. All six
-reproductions pass with it. It is a suggestion: it has been simulated, not proved or laid out.
+**Status, 27 December 2026.** Findings 1 to 4, 6 and 7 are repaired in the hardware, and 9 and 10 in the
+USB host code; their reproductions now pass. Finding 8 is documented in the program. Finding 5
+is being repaired. The text below describes the commit that was reviewed.
 
 ## Hardware and chip programs
 
