@@ -3,6 +3,8 @@
 ; Response: ((request << 1) & 0xfe) | nack; then one data byte only if ACK.
 ; Response may precede STOP. No repeated START or multi-byte read.
 ; SDA=0, SCL=1, synchronized inputs, period H>=8 (tested H=8/13).
+; At 20 MHz use H=93 for Standard mode (90 to 100 kHz) and H=18 for Fast mode (351 to
+; 392 kHz), both measured at the chip pins. SDA moves 350 ns after SCL falls.
 start: PIN 15, 0, 0
 idle: WAITPIN 1, 1
 QUALIFY 0, 1, 2
