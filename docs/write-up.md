@@ -17,7 +17,7 @@ Everything runs from one 20 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
 | SPI | Controller in all four modes, simple device | 11 to 31 | Program |
 | I2C | Controller: write, read, register read, bus recovery | 27 to 43 | Program |
 | USB, low speed | Device: enumeration, and a keyboard | 34 + 23 | Program and line engine |
-| 10BASE-T Ethernet | Send only | 33 | Program and line engine |
+| 10BASE-T Ethernet | Send only, one kind of short broadcast frame | 33 | Program and line engine |
 | JTAG, SWD | Controller, host | 29, 47 | Program |
 | PS/2 | Host, both directions | 45 | Program |
 | 1-Wire, MDIO | Controller | 29, 34 | Program |
@@ -123,26 +123,30 @@ No single method was trusted. In rough order of how much each one found:
 
 - **Tests at the chip's pins.** Each protocol talks to a peer written from the published
   protocol, not from our program. The USB peer enumerates the device at 1.5% fast
-  and slow, damages packets and loses acknowledgements. The I2C test measures every edge against the
-  specification's limits.
+  and slow, damages packets and loses acknowledgements. The I2C speed test measures every edge of
+  three of the six I2C programs against the specification's limits.
 - **Random tests.** Random programs, inputs, packets, resets and swaps are compared with a separate
   model. The USB host code runs against 2,000 random timings.
 - **Formal proofs.** The swap guard, pin driver, loader, timer, storage and packet queue are
-  proven with no time limit. The assembled channel and the full instruction set
+  proven with no time limit, some at smaller sizes than the chip's: storage at 16 and 32 words, and the
+  guard with a short deadline counter. The assembled channel and the full instruction set
   are checked for a fixed number of clocks from reset, 18 and 10. The line engine and the whole chip are not proven.
 - **Planted bugs.** A test that cannot fail is worth nothing, so faults are planted in the
   hardware, the programs and the peers to see that the tests object.
-- **Independent review.** Twice, a separate AI session was asked to break the design with
+- **Independent review.** Three times, a separate AI session was asked to break the design with
   tests of its own.
-- **The finished netlist.** The Tiny Tapeout flow runs UART, SPI and a live swap on the gates, and
+- **The finished netlist.** This checks function, not speed. The Tiny Tapeout flow runs UART, SPI and a live swap on the gates, and
   now short USB and Ethernet tests.
 
 ### What went wrong
 
 - The second review found four serious bugs in the packet engine after everything above had passed. One came
-  from our own fix for the first review. All involved something arriving one clock early or late: a byte, an
+  from our own fix for the first review. Most involved something arriving one clock early or late: a byte, an
   end marker or a swap. Our tests had never placed events that precisely. The random
   packet test now does, and catches 13 of 13 bugs planted for it.
+- The third review found that a transfer started straight after `STOP` could be lost without a trace, and that
+  a host cut off in the middle of a command could disturb the other channel. A proof had covered `STOP`, but asked only that
+  the old transfer ended, which a lost new one satisfies. It now also asks that every accepted transfer runs.
 - A formal check found that a conditional jump could overwrite the loop counter. No
   simulation had noticed.
 - The I2C programs passed every functional test while changing data 50 ns after the clock fell, where

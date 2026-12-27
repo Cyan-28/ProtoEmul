@@ -30,7 +30,7 @@ module pe_runtime_fixture (
     wire instruction_accept, autonomous_accept, execution;
     wire launch_effect, event_effect, quiescent, hold_pins, abort_update;
     wire tx_ready, rx_ready, serial;
-    pe_activation #(.WATCHDOG_WIDTH(8)) control (
+    pe_activation #(.WATCHDOG_WIDTH(8)) control (.revoke_i(1'b0), 
         .clk_i(clk_i), .reset_n_i(reset_n_i), .execution_enable_i(execution_enable_i),
         .quiescent_i(quiescent), .safe_request_i(safe_i),
         .instruction_effect_i(launch_effect || (program_rx_push_i && rx_ready) || (program_tx_pop_i && tx_ready)),

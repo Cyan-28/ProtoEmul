@@ -45,7 +45,7 @@ module activation_fv #(
     wire safe, drain, held, error, target_bank;
     wire [TAG_WIDTH-1:0] expected_tag_out;
 
-    pe_activation #(.WATCHDOG_WIDTH(WATCHDOG_WIDTH), .TAG_WIDTH(TAG_WIDTH)) dut (
+    pe_activation #(.WATCHDOG_WIDTH(WATCHDOG_WIDTH), .TAG_WIDTH(TAG_WIDTH)) dut (.revoke_i(1'b0), 
         .clk_i(clk), .reset_n_i(reset_n),
         .execution_enable_i(execution_enable), .quiescent_i(quiescent),
         .safe_request_i(safe_request), .instruction_effect_i(instruction_effect),

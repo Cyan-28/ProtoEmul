@@ -127,7 +127,7 @@ module pe_channel #(
         .safe_request_i(safe_i && single_action),
         .instruction_effect_i(launch_effect || (tx_pop_i && single_action && tx_ready) ||
                              (rx_push_i && single_action && rx_ready) || pin_request),
-        .autonomous_effect_i(event_effect),.instruction_effect_accept_o(instruction_allow),
+        .autonomous_effect_i(event_effect),.revoke_i(tx_keep_i || rx_keep_i),.instruction_effect_accept_o(instruction_allow),
         .autonomous_effect_accept_o(autonomous_allow),.safe_accept_o(safe_accept_o),.execution_allowed_o(execution_allowed_o),
         .commit_i(commit_i),.image_ready_i(image_ready_o),.timeout_i(timeout_i),.expected_tag_i(ready_tag),
         .commit_accept_o(commit_accept_o),.commit_reject_o(commit_reject_o),

@@ -53,7 +53,7 @@ module pe_uart_rx_demo #(
         .rearm_i(held_o || !input_ready_o),.levels_i(serial),
         .rising_o(),.falling_o(falling),.history_valid_o()
     );
-    pe_safe_drain guard (
+    pe_safe_drain guard (.revoke_i(1'b0), 
         .clk_i(clk_i),.reset_n_i(reset_n_i),.execution_enable_i(execution_enable_i),
         .quiescent_i(quiescent),.safe_request_i(state_q!=FRAME),
         .instruction_effect_i(launch_request),.autonomous_effect_i(tick_valid),

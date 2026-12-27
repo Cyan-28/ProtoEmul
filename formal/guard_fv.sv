@@ -21,6 +21,7 @@ module guard_fv #(
     (* anyseq *) wire safe_request;
     (* anyseq *) wire instruction_effect;
     (* anyseq *) wire autonomous_effect;
+    (* anyseq *) wire revoke;
     (* anyseq *) wire commit;
     (* anyseq *) wire image_ready;
     (* anyseq *) wire [WATCHDOG_WIDTH-1:0] timeout;
@@ -32,7 +33,7 @@ module guard_fv #(
     wire safe_s, drain_s, held_s, error_s;
     wire [WATCHDOG_WIDTH-1:0] remaining;
 
-    pe_safe_drain #(.WATCHDOG_WIDTH(WATCHDOG_WIDTH)) dut (
+    pe_safe_drain #(.WATCHDOG_WIDTH(WATCHDOG_WIDTH)) dut (.revoke_i(revoke), 
         .clk_i(clk), .reset_n_i(reset_n),
         .execution_enable_i(execution_enable), .quiescent_i(quiescent),
         .safe_request_i(safe_request),
@@ -113,6 +114,8 @@ module guard_fv #(
 
             // P9d: the SAFE flag can only be set by an accepted SAFE retirement.
             if (!$past(safe_s) && safe_s) assert ($past(safe_acc));
+            // An accepted KEEPTX or KEEPRX ends any earlier SAFE.
+            if ($past(revoke)) assert (!safe_s);
         end
     end
 

@@ -39,7 +39,7 @@ module pe_activation_fixture (
         .fetch_addr_0_i(fetch_addr_0_i), .fetch_addr_1_i(fetch_addr_1_i),
         .fetch_data_0_o(fetch_data_0_o), .fetch_data_1_o(fetch_data_1_o)
     );
-    pe_activation control (
+    pe_activation control (.revoke_i(1'b0), 
         .clk_i(clk_i), .reset_n_i(control_reset_n), .execution_enable_i(execution_enable_i),
         .quiescent_i(quiescent_i), .safe_request_i(safe_i),
         .instruction_effect_i(pin_write_i || (program_pop_i && tx_ready) || (program_push_i && rx_ready)),

@@ -15,7 +15,7 @@
 # --------------------
 # The write payload is shared between the channels and deliberately never reset
 # (src/pe_program_store_local.v:22-25), while each channel's bank write enable is a
-# LEVEL: local_reset_n && pending_q[channel]. On the latch variant the bank is
+# LEVEL: pending_q[channel], which the local reset clears at once. On the latch variant the bank is
 # transparent while the clock is high and the shared payload moves on the clock edge, so
 # whether one channel's payload can reach the other channel's bank is a real question.
 # LS2C states isolation in continuous time, which by 6b.3 is the only form that can see
@@ -95,7 +95,10 @@ case "$PHASE" in
   *) echo "TOOL-ERROR: LOCAL_STORE_PHASE must be all, prove or mutate"; exit 1 ;;
 esac
 BASE_MARK=build/claude/localstore/baseline.digest
-HARNESS_DIGEST=$(sha256sum formal/gclk_local_fv.sv | awk '{print $1}')
+# Covers the design files as well as the harness: a pass recorded for older RTL must never
+# stand in for a run on the current RTL.
+HARNESS_DIGEST=$(cat src/pe_program_bank.v src/pe_program_store_local.v \
+  formal/gclk_local_fv.sv formal/gclk_local.sby | sha256sum | awk '{print $1}')
 
 if ! command -v sby.exe >/dev/null 2>&1; then
   echo "SKIP local-store: sby.exe is not on PATH. Source the toolchain first:"
@@ -361,13 +364,13 @@ EOF
 }
 
 run_mutant bank_writes_on_any_pending \
-  ".clk_i(clk_i), .write_enable_i(local_reset_n && pending_q[channel] && !write_bank_q)," \
-  ".clk_i(clk_i), .write_enable_i(local_reset_n && (|pending_q) && !write_bank_q)," \
+  ".clk_i(clk_i), .write_enable_i(pending_q[channel] && !write_bank_q)," \
+  ".clk_i(clk_i), .write_enable_i((|pending_q) && !write_bank_q)," \
   "LS2C: one channel's pending write would enable the OTHER channel's bank" \
   "assert (fetch_data_1 == p_fetch_data_1);"
 run_mutant read_ignores_local_reset \
-  "assign fetch_data_0_o = !local_reset_n ? 16'b0 : (active_bank_q[channel] ? data_1 : data_0);" \
-  "assign fetch_data_0_o = (active_bank_q[channel] ? data_1 : data_0);" \
+  "assign fetch_data_0_o = !local_reset_n ? 16'b0 : (fetch_bank ? data_1 : data_0);" \
+  "assign fetch_data_0_o = (fetch_bank ? data_1 : data_0);" \
   "LS7: a locally reset channel would not read zero" \
   "assert (fetch_data_0 == 16'b0);"
 run_mutant accept_ignores_liveness \

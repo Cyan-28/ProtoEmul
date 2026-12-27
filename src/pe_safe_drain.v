@@ -12,6 +12,9 @@ module pe_safe_drain #(
     // Requests below represent resource-ready effects, before this arbiter.
     input  wire instruction_effect_i,
     input  wire autonomous_effect_i,
+    // An accepted change that needs no permission of its own but still ends SAFE.
+    // It already depends on execution_allowed_o, so it must not join the requests above.
+    input  wire revoke_i,
     output wire instruction_effect_accept_o,
     output wire autonomous_effect_accept_o,
     output wire safe_accept_o,
@@ -80,7 +83,7 @@ module pe_safe_drain #(
             safe_q <= 1'b0;
             remaining_q <= 0;
         end else begin
-            if (!live || boundary_capture_o || timeout_o || !quiescent_i || accepted_effect)
+            if (!live || boundary_capture_o || timeout_o || !quiescent_i || accepted_effect || revoke_i)
                 safe_q <= 1'b0;
             else if (safe_accept_o)
                 safe_q <= 1'b1;

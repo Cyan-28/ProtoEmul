@@ -9,18 +9,21 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: reset-p28, set: '{"CLOCK_PERIOD": 28}'}
-          - {name: reset-p24, set: '{"CLOCK_PERIOD": 24}'}
-          - {name: reset-p24-delay, set: '{"CLOCK_PERIOD": 24, "SYNTH_STRATEGY": "DELAY 0"}'}
-          - {name: reset-p21, set: '{"CLOCK_PERIOD": 20.8}'}
-          - {name: reset-p21-delay, set: '{"CLOCK_PERIOD": 20.8, "SYNTH_STRATEGY": "DELAY 0"}'}
+          - {name: raw-p40, set: '{"CLOCK_PERIOD": 40}'}
+          - {name: raw-p32, set: '{"CLOCK_PERIOD": 32}'}
+          - {name: raw-p26, set: '{"CLOCK_PERIOD": 26}'}
+          - {name: raw-p32-hold, set: '{"CLOCK_PERIOD": 32, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.2}'}
+          - {name: sync-p32, top: trial/top_sync.v, set: '{"CLOCK_PERIOD": 32}'}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v7
       - name: Apply settings
         env:
           CHANGES: ${{ matrix.set }}
+          TOP: ${{ matrix.top }}
         run: |
+          [ -z "$TOP" ] || cp "$TOP" src/tt_um_hsyad_protocol_emulator.v
+          grep -c release_q src/tt_um_hsyad_protocol_emulator.v || true
           python3 - <<'EOF'
           import json, os
           path = "src/config.json"
@@ -70,4 +73,14 @@ jobs:
           done
           for list in $(ls *stapostpnr/*/min.rpt 2>/dev/null); do
             awk '/^Startpoint/{s=$2} /^Endpoint/{e=$2} /slack \(VIOLATED\)/{print $1, s, "->", e}' "$list" | head -n 12 | note "Hold $(basename "$(dirname "$list")")"
+          done
+      - name: Report repair
+        if: always()
+        shell: bash
+        run: |
+          set +e +o pipefail
+          note() { text=$(tail -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'); [ -z "$text" ] || echo "::notice title=$1::$text"; }
+          cd runs/wokwi || exit 0
+          for log in $(ls *repairdesign*/*.log *resizertiming*/*.log *cts*/*.log 2>/dev/null | sort -n | head -n 9); do
+            grep -vE "^ *$" "$log" | tail -n 32 | cut -c1-150 | note "$(dirname "$log")"
           done
