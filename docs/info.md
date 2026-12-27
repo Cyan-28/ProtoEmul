@@ -24,7 +24,7 @@ programmable bit-rate timer, a shift engine and open-drain output support.
 One channel at a time can also use the packet line engine. It handles the parts of
 a packet protocol that are too fast for instructions: line coding (NRZ, NRZI or
 Manchester), bit stuffing, CRC up to 32 bits, sync detection and end-of-packet
-markers. Manchester is for sending only. All of these are host settings, so USB and Ethernet use the same hardware.
+markers. Receiving 10BASE-T Ethernet needs a 40 MHz clock; sending works at 20 MHz. All of these are host settings, so USB and Ethernet use the same hardware.
 Packet contents, replies and retries stay in the program.
 `docs/packet-instructions.md` has the details.
 

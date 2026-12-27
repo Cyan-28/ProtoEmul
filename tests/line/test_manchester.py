@@ -15,7 +15,6 @@ import line_config
 JITTER = float(os.environ.get("JITTER_NS", "9"))
 FRAMES = int(os.environ.get("FRAMES", "40"))
 CLOCK_NS = float(os.environ.get("CLOCK_NS", "25"))
-random.seed(20261227)
 
 
 def frame_bits(body, crc=None):
@@ -111,6 +110,7 @@ async def damaged_frames_are_refused(dut):
     cocotb.start_soon(collect(dut, got))
     body = random.randbytes(60)
     good = frame_bits(body)
+    sent = body + binascii.crc32(body).to_bytes(4, "little")
     for at in random.sample(range(64, len(good)), 25):
         bad = list(good)
         bad[at] ^= 1
@@ -120,7 +120,12 @@ async def damaged_frames_are_refused(dut):
     for cut in (100, 104, 300, len(good) - 32, len(good) - 9, len(good) - 8, len(good) - 1):
         got.clear()
         await drive(dut, good[:cut], jitter=5)
-        assert len(got) == 1 and got[0][1] == 0, f"accepted a frame cut to {cut} bits"
+        assert len(got) == 1
+        if cut == len(good) - 1 and good[-2:] == [0, 1]:
+            # The high end marker after a 0 reads as the missing 1, so the frame is whole again.
+            assert got[0] == (sent, 1), "the last bit was completed wrongly"
+        else:
+            assert got[0][1] == 0, f"accepted a frame cut to {cut} bits"
     for extra in range(1, 12):
         got.clear()
         await drive(dut, good + [random.getrandbits(1) for _ in range(extra)] , jitter=5)
