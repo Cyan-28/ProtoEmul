@@ -38,7 +38,7 @@ module pe_uart_tx_demo #(
     assign frame_start_o = launch;
     assign frame_done_o = count_done;
 
-    pe_safe_drain guard (.revoke_i(1'b0), 
+    pe_safe_drain guard (.keep_i(1'b0), .cancel_o(), .revoke_i(1'b0), 
         .clk_i(clk_i), .reset_n_i(reset_n_i), .execution_enable_i(execution_enable_i),
         .quiescent_i(quiescent), .safe_request_i(state_q == DECLARE_SAFE),
         .instruction_effect_i(instruction_request), .autonomous_effect_i(tick_valid),
@@ -49,7 +49,7 @@ module pe_uart_tx_demo #(
         .activation_complete_i(activation_complete_i), .activation_failed_i(activation_failed_i),
         .release_o(release_event), .safe_o(safe_o), .drain_o(), .held_o(held_o), .error_o(error_o), .remaining_o()
     );
-    pe_channel_queues #(.DEPTH(FIFO_DEPTH), .ADDR_WIDTH(FIFO_ADDR_WIDTH)) queues (
+    pe_channel_queues #(.DEPTH(FIFO_DEPTH), .ADDR_WIDTH(FIFO_ADDR_WIDTH)) queues (.cancel_i(1'b0), 
         .clk_i(clk_i), .reset_n_i(reset_n_i), .commit_accept_i(commit_accept_o), .commit_flush_i({1'b0,flush_tx_i}),
         // Registered ERROR breaks feedback through queue readiness and timeout.
         .activation_success_i(release_event), .activation_abort_i(error_o || (held_o && activation_failed_i)),

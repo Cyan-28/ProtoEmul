@@ -17,6 +17,7 @@ module pe_spi_programmable_proto #(
     wire [15:0] data,tag,crc,tx_data,rx_data;
     wire [31:0] timeout_budget;
     wire [3:0] flush;
+    wire keep;
     wire [1:0] commit_accept,commit_reject,tx_accept,tx_retry,rx_accept,rx_retry;
     wire [1:0] active_bank,ready,valid,error,seq_fault,runtime_active,rx_overflow;
     wire [11:0] pc;
@@ -43,7 +44,7 @@ module pe_spi_programmable_proto #(
         .index_o(index),.data_o(data),.tag_o(tag),.crc_o(crc),
         .load_accept_i(load_accept),.load_reject_i(load_reject),.load_retry_i(load_retry),
         .commit_o(commit),.tx_push_o(tx_push),.rx_pop_o(rx_pop),.timeout_o(timeout_budget),
-        .flush_o(flush),.tx_data_o(tx_data),.commit_accept_i(commit_accept),.commit_reject_i(commit_reject),
+        .flush_o(flush),.keep_o(keep),.tx_data_o(tx_data),.commit_accept_i(commit_accept),.commit_reject_i(commit_reject),
         .tx_accept_i(tx_accept),.tx_retry_i(tx_retry),.rx_accept_i(rx_accept),.rx_retry_i(rx_retry),.rx_data_i(rx_data),
         .active_bank_i(active_bank),.ready_i(ready),.valid_i(valid),.error_i(error),.seq_fault_i(seq_fault),
         .runtime_active_i(runtime_active),.rx_overflow_i(rx_overflow),.pc_i(pc),.second_i(second),.tx_count_i(tx_count),
@@ -56,7 +57,7 @@ module pe_spi_programmable_proto #(
         .command_i(load_command),.command_channel_i(ch),.command_bank_i(bank),.operation_i(operation),
         .index_i(index),.data_i(data),.tag_i(tag),.crc_i(crc),
         .load_accept_o(load_accept),.load_reject_o(load_reject),.load_retry_o(load_retry),
-        .commit_i(commit),.timeout_i(timeout_budget),.flush_i(flush),
+        .commit_i(commit),.timeout_i(timeout_budget),.flush_i(flush),.commit_keep_i(keep),
         .host_tx_push_i(tx_push),.host_rx_pop_i(rx_pop),.host_tx_data_i(tx_data),
         .host_tx_accept_o(tx_accept),.host_tx_retry_o(tx_retry),.host_rx_accept_o(rx_accept),.host_rx_retry_o(rx_retry),
         .host_rx_data_o(rx_data),.asynchronous_pins_i(asynchronous_pins_i),.pin_data_o(pin_data_o),.pin_oe_o(pin_oe_o),

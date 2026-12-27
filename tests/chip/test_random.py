@@ -124,7 +124,7 @@ class Differential:
                 allowed = len(words) == 52 and crc_hqx(payload, 0xFFFF) == crc
             return (Result.OK if allowed else Result.REJECTED), 0
         if op in (Op.COMMIT, Op.COMMIT_ENABLE):
-            if not arg & 0xFFFF or arg >> 18:
+            if not arg & 0xFFFF or arg >> 19:
                 return Result.BAD_COMMAND, 0
             return (Result.OK if c.staged is not None and not c.error else Result.REJECTED), 0
         assert op == Op.CLEAR_TX, op
@@ -160,8 +160,11 @@ class Differential:
             # Random-model swaps stage with execution disabled. Their held phases
             # are checked at the pins. No command overlaps the settle interval.
             assert op == Op.COMMIT and not c.enabled
+            c.timeout = False
             if c.image is None or c.safe:
-                c.activate(c.staged, 1 - c.bank, arg >> 16)
+                c.activate(c.staged, 1 - c.bank, arg >> 16 & 3)
+            elif arg >> 18:
+                c.timeout = True         # cancelled: the image stays ready and nothing else changes
             else:
                 c.error = c.timeout = True
 
@@ -288,6 +291,10 @@ async def differential_scenario(dut, seed):
     await bench.send(Op.CONTROL, ch, 1)
     replacement = Image("SAFE\nagain: POP\nPUSH\nJMP again", 19, 3, 3, 8, True)
     await bench.upload(replacement, ch)
+    for _ in range(2):      # given up twice, then insisted on
+        await bench.send(Op.COMMIT, ch, rng.randrange(1, 30) | (rng.randrange(4) << 16) | 1 << 18)
+        await bench.send(Op.STATUS, ch, 1)
+        await bench.send(Op.STATUS, ch)
     await bench.send(Op.COMMIT, ch, 29 | (rng.randrange(4) << 16))
     await bench.send(Op.STATUS, ch, 1)
     await bench.send(Op.CONTROL, ch, 0)

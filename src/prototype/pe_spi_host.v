@@ -14,7 +14,7 @@ module pe_spi_host #(
     output wire [15:0] data_o, tag_o, crc_o,
     input wire load_accept_i, load_reject_i, load_retry_i,
     output reg [1:0] commit_o, tx_push_o, rx_pop_o,
-    output wire [31:0] timeout_o, output wire [3:0] flush_o,
+    output wire [31:0] timeout_o, output wire [3:0] flush_o, output wire keep_o,
     output wire [15:0] tx_data_o,
     input wire [1:0] commit_accept_i, commit_reject_i,
     input wire [1:0] tx_accept_i, tx_retry_i, rx_accept_i, rx_retry_i,
@@ -63,6 +63,7 @@ module pe_spi_host #(
     assign crc_o=arg[15:0];
     assign timeout_o={2{arg[15:0]}};
     assign flush_o={2{arg[17:16]}};
+    assign keep_o=arg[18];
     assign line_index_o=arg[19:16];
     assign tx_data_o={2{arg[byte_select*8 +: 8]}};
     assign append_o=later && opcode[3];
@@ -76,7 +77,7 @@ module pe_spi_host #(
             8'h01: legal=legal && arg[31:2]==0 && (!arg[1] || arg[0]);
             8'h10: begin end
             8'h11: legal=legal && arg[31:24]==0 && arg[23:16] < DEPTH+4;
-            8'h20,8'h21: legal=legal && arg[31:18]==0 && arg[15:0]!=0;
+            8'h20,8'h21: legal=legal && arg[31:19]==0 && arg[15:0]!=0;
             8'h30: legal=legal && arg[31:8]==0;
             8'h32: legal=legal && EXTENDED!=0 && arg==0;
             8'h34: legal=legal && EXTENDED!=0 && arg[31:8]==0;
@@ -176,6 +177,7 @@ module pe_spi_host #(
                 channel_reset_n_o[ch]<=arg[0]; execution_enable_o[ch]<=arg[1];
                 if(!arg[0]) timeout_seen_q[ch]<=0;
             end
+            if(|(commit_o & commit_accept_i)) timeout_seen_q[ch]<=0;  // it describes the latest update
             // Register the enable on admission. No execution before the commit edge;
             // rejected/malformed/reset-held commands cannot change either channel.
             if(commit_o[ch] && opcode==8'h21 && commit_accept_i[ch])

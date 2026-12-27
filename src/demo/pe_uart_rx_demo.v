@@ -53,7 +53,7 @@ module pe_uart_rx_demo #(
         .rearm_i(held_o || !input_ready_o),.levels_i(serial),
         .rising_o(),.falling_o(falling),.history_valid_o()
     );
-    pe_safe_drain guard (.revoke_i(1'b0), 
+    pe_safe_drain guard (.keep_i(1'b0), .cancel_o(), .revoke_i(1'b0), 
         .clk_i(clk_i),.reset_n_i(reset_n_i),.execution_enable_i(execution_enable_i),
         .quiescent_i(quiescent),.safe_request_i(state_q!=FRAME),
         .instruction_effect_i(launch_request),.autonomous_effect_i(tick_valid),
@@ -86,7 +86,7 @@ module pe_uart_rx_demo #(
         .rx_clear_i(launch || held_o),.rx_sample_i(tick_accept && remaining>=2 && remaining<=9),
         .serial_i(serial),.serial_o(),.tx_data_o(),.rx_data_o(rx_data)
     );
-    pe_channel_queues #(.DEPTH(FIFO_DEPTH),.ADDR_WIDTH(FIFO_ADDR_WIDTH)) queues (
+    pe_channel_queues #(.DEPTH(FIFO_DEPTH),.ADDR_WIDTH(FIFO_ADDR_WIDTH)) queues (.cancel_i(1'b0), 
         .clk_i(clk_i),.reset_n_i(reset_n_i),.commit_accept_i(commit_accept_o),.commit_flush_i({flush_rx_i,1'b0}),
         .activation_success_i(release_event),.activation_abort_i(error_o || (held_o && activation_failed_i)),
         .update_pending_o(),.frozen_flush_o(),.activation_consumed_o(),.flush_applied_o(),

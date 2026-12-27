@@ -8,6 +8,7 @@ module pe_channel_queues #(
 ) (
     input wire clk_i, input wire reset_n_i,
     input wire commit_accept_i, input wire [1:0] commit_flush_i,
+    input wire cancel_i,              // drop the pending update and its flush; state only
     input wire activation_success_i, input wire activation_abort_i,
     output wire update_pending_o, output wire [1:0] frozen_flush_o,
     output wire activation_consumed_o, output wire [1:0] flush_applied_o,
@@ -50,7 +51,7 @@ module pe_channel_queues #(
         if (!reset_n_i) begin
             pending_q <= 0; flush_q <= 0;
         end else if (pending_q) begin
-            if (activation_abort_i || activation_consumed_o) begin
+            if (activation_abort_i || activation_consumed_o || cancel_i) begin
                 pending_q <= 0; flush_q <= 0;
             end
         end else if (commit_accept_i && !activation_abort_i) begin

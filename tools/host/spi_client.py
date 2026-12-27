@@ -26,6 +26,13 @@ class ActivationFailed(RuntimeError):
         super().__init__('Channel entered ERROR while awaiting activation')
 
 
+class SwapCancelled(RuntimeError):
+    """No safe point came in time. The old program still runs, and commit() can be tried again."""
+    def __init__(self, status):
+        self.status = status
+        super().__init__('Swap cancelled; the old program is still running')
+
+
 class SpiClient:
     def __init__(self, exchange, depth=32):
         if not callable(exchange) or depth not in (16, 32, 48, 64):
@@ -95,12 +102,14 @@ class SpiClient:
         for second in sources[1:]:
             self.upload(second)
 
-    def commit(self, channel, timeout, *, flush=0, enable=False):
+    def commit(self, channel, timeout, *, flush=0, enable=False, keep=False):
+        """Ask for the swap at the next safe point, at most `timeout` clocks away. If none comes the
+        channel stops with an error, or with keep=True the old program carries on undisturbed."""
         timeout = integer(timeout, 1, 65535, 'timeout')
         flush = integer(flush, 0, 3, 'flush')
-        if type(enable) is not bool:
-            raise ValueError('enable must be boolean')
-        self.command(Op.COMMIT_ENABLE if enable else Op.COMMIT, channel, (flush << 16) | timeout)
+        if type(enable) is not bool or type(keep) is not bool:
+            raise ValueError('enable and keep must be boolean')
+        self.command(Op.COMMIT_ENABLE if enable else Op.COMMIT, channel, (keep << 18) | (flush << 16) | timeout)
 
     def wait_active(self, channel, bank, tag, *, max_polls=100):
         bank = integer(bank, 0, 1, 'bank')
@@ -113,6 +122,8 @@ class SpiClient:
             if (status['active_valid'] and not status['update_pending'] and
                     status['bank'] == bool(bank) and status['resident_tag'] == tag):
                 return status
+            if status['timeout_seen'] and not status['update_pending']:
+                raise SwapCancelled(status)
         raise TimeoutError('Activation not observed within max_polls; channel was not reset')
 
     def put_byte(self, channel, value):

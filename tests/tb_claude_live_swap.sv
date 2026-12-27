@@ -99,7 +99,7 @@ module tb_claude_live_swap;
     wire [5:0] txc_b;
     wire [15:0] rxd_b;
 
-    pe_programmable_proto #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) a (
+    pe_programmable_proto #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) a (.commit_keep_i(1'b0), 
         .clk_i(clk), .reset_n_i(reset_n), .channel_reset_n_i(local_n_a), .execution_enable_i(ce),
         .command_i(cmd_a), .command_channel_i(cmd_ch_a), .command_bank_i(cmd_bank_a),
         .operation_i(op_a), .index_i(idx_a), .data_i(dat_a), .tag_i(tag_a), .crc_i(crc_a),
@@ -116,7 +116,7 @@ module tb_claude_live_swap;
         .rx_drop_o(), .rx_overflow_o()
     );
 
-    pe_programmable_proto #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) b (
+    pe_programmable_proto #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) b (.commit_keep_i(1'b0), 
         .clk_i(clk), .reset_n_i(reset_n), .channel_reset_n_i(local_n_b), .execution_enable_i(ce),
         .command_i(cmd_b), .command_channel_i(cmd_ch_b), .command_bank_i(cmd_bank_b),
         .operation_i(op_b), .index_i(idx_b), .data_i(dat_b), .tag_i(tag_b), .crc_i(crc_b),

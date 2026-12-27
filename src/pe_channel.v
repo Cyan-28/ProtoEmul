@@ -20,6 +20,7 @@ module pe_channel #(
     input wire second_running_i, output wire halves_match_o,  // see pe_image_loader
     output wire staging_locked_o, output wire image_ready_o, output wire [1:0] bank_valid_o,
     input wire commit_i, input wire [WATCHDOG_WIDTH-1:0] timeout_i, input wire [1:0] flush_i,
+    input wire keep_i,                // on timeout keep the old program running
     output wire commit_accept_o, output wire commit_reject_o,
     input wire activation_fault_i,
     output wire active_valid_o, output wire error_o, output wire capture_o,
@@ -73,6 +74,8 @@ module pe_channel #(
     wire tx_ready, rx_ready, launch_effect, event_effect, instruction_allow, autonomous_allow;
     wire quiescent, abort_update, pin_hold, serial;
     wire resident_valid;
+    wire stopped, cancel;
+    assign timeout_o=stopped || cancel;  // error_o tells them apart
     wire [15:0] ready_tag, resident_tag;
     assign resident_tag_o=resident_tag;
     wire [7:0] fifo_tx_data;
@@ -113,7 +116,7 @@ module pe_channel #(
 
     pe_image_loader #(.CHANNEL_ID(CHANNEL_ID),.IMAGE_WORDS(IMAGE_WORDS),.INDEX_WIDTH(INDEX_WIDTH)) loader (
         .clk_i(clk_i),.reset_n_i(reset_n_i),.active_bank_i(active_bank_i),.staging_locked_i(staging_locked_o),
-        .commit_accept_i(commit_accept_o),.store_pending_i(store_pending_i),
+        .commit_accept_i(commit_accept_o),.cancel_i(cancel),.store_pending_i(store_pending_i),
         .second_running_i(second_running_i),.halves_match_o(halves_match_o),
         .command_i(load_command_i),.operation_i(load_operation_i),.command_bank_i(load_bank_i),
         .word_index_i(load_index_i),.word_data_i(load_data_i),.image_tag_i(load_tag_i),.expected_crc_i(load_crc_i),
@@ -129,12 +132,12 @@ module pe_channel #(
                              (rx_push_i && single_action && rx_ready) || pin_request),
         .autonomous_effect_i(event_effect),.revoke_i(tx_keep_i || rx_keep_i),.instruction_effect_accept_o(instruction_allow),
         .autonomous_effect_accept_o(autonomous_allow),.safe_accept_o(safe_accept_o),.execution_allowed_o(execution_allowed_o),
-        .commit_i(commit_i),.image_ready_i(image_ready_o),.timeout_i(timeout_i),.expected_tag_i(ready_tag),
+        .commit_i(commit_i),.image_ready_i(image_ready_o),.timeout_i(timeout_i),.keep_i(keep_i),.expected_tag_i(ready_tag),
         .commit_accept_o(commit_accept_o),.commit_reject_o(commit_reject_o),
         .active_bank_i(active_bank_i),.promote_o(promote_o),.promote_accept_i(promote_accept_i),.staging_locked_o(staging_locked_o),
         .resident_valid_i(resident_valid),.resident_tag_i(resident_tag),.activation_fault_i(activation_fault_i),
         .initialize_o(initialize_o),.activation_success_o(success_o),.activation_abort_o(abort_update),
-        .boundary_capture_o(capture_o),.timeout_o(timeout_o),.pin_hold_o(pin_hold),.active_valid_o(active_valid_o),
+        .boundary_capture_o(capture_o),.timeout_o(stopped),.cancel_o(cancel),.pin_hold_o(pin_hold),.active_valid_o(active_valid_o),
         .safe_o(),.drain_o(),.held_o(),.error_o(error_o),.target_bank_o(),.expected_tag_o()
     );
     pe_transfer_engine #(.DIV_WIDTH(DIV_WIDTH),.ALLOW_PAIRED(ALLOW_PAIRED)) runtime (
@@ -149,7 +152,7 @@ module pe_channel #(
         .paired_i(paired_request),.paired_o(paired),.phase_o(phase)
     );
     pe_channel_queues #(.DEPTH(FIFO_DEPTH),.TENTATIVE(TENTATIVE)) queues (
-        .clk_i(clk_i),.reset_n_i(reset_n_i),.commit_accept_i(commit_accept_o),.commit_flush_i(flush_i),
+        .clk_i(clk_i),.reset_n_i(reset_n_i),.commit_accept_i(commit_accept_o),.commit_flush_i(flush_i),.cancel_i(cancel),
         .activation_success_i(success_o),.activation_abort_i(abort_update),.update_pending_o(update_pending_o),.frozen_flush_o(),
         .activation_consumed_o(),.flush_applied_o(),
         .host_tx_push_i(host_tx_push_i),.host_tx_data_i(host_tx_data_i),.host_tx_accept_o(host_tx_accept_o),

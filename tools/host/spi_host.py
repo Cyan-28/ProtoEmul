@@ -57,8 +57,8 @@ class Request:
             raise ValueError('CONTROL: 0 reset, 1 released/disabled, 3 enabled')
         if op == Op.WORD and (arg >> 24 or (arg >> 16) >= 68):
             raise ValueError('word index outside largest supported image')
-        if op in (Op.COMMIT, Op.COMMIT_ENABLE) and (arg >> 18 or not arg & 0xffff):
-            raise ValueError('COMMIT needs nonzero timeout and two flush bits')
+        if op in (Op.COMMIT, Op.COMMIT_ENABLE) and (arg >> 19 or not arg & 0xffff):
+            raise ValueError('COMMIT needs a nonzero timeout, two flush bits and the keep bit')
         if op == Op.LINE and (arg >> 20 or (arg >> 16) > 10 or self.channel):
             raise ValueError('LINE needs channel 0, an index 0..10 and 16 data bits')
         if op == Op.TX and arg > 255:

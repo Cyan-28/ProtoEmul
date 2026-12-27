@@ -31,6 +31,8 @@ module activation_fv #(
     (* anyseq *) wire instruction_effect, autonomous_effect;
     (* anyseq *) wire commit, image_ready;
     (* anyseq *) wire [WATCHDOG_WIDTH-1:0] timeout;
+    (* anyseq *) wire keep;
+    wire cancel;
     (* anyseq *) wire [TAG_WIDTH-1:0] expected_tag;
     (* anyseq *) wire active_bank, promote_accept;
     (* anyseq *) wire resident_valid;
@@ -45,7 +47,7 @@ module activation_fv #(
     wire safe, drain, held, error, target_bank;
     wire [TAG_WIDTH-1:0] expected_tag_out;
 
-    pe_activation #(.WATCHDOG_WIDTH(WATCHDOG_WIDTH), .TAG_WIDTH(TAG_WIDTH)) dut (.revoke_i(1'b0), 
+    pe_activation #(.WATCHDOG_WIDTH(WATCHDOG_WIDTH), .TAG_WIDTH(TAG_WIDTH)) dut (.keep_i(keep), .cancel_o(cancel), .revoke_i(1'b0), 
         .clk_i(clk), .reset_n_i(reset_n),
         .execution_enable_i(execution_enable), .quiescent_i(quiescent),
         .safe_request_i(safe_request), .instruction_effect_i(instruction_effect),
@@ -157,6 +159,14 @@ module activation_fv #(
             if ($past(initialize)) assert (!initialize);
             if ($past(activation_success)) assert (!activation_success);
 
+            // AC16: a cancelled update leaves the running program exactly as it was and
+            // frees the spare bank for the host.
+            if ($past(cancel)) begin
+                assert (active_valid == $past(active_valid));
+                assert (!error && !held && !promote && !initialize && !activation_success);
+                assert (staging_locked == commit_accept);
+            end
+
             // AC12: the frozen target and tag do not move while an activation is
             // in flight, so a later command cannot retarget it.
             if ($past(held) && held && !$past(error) && !error) begin
@@ -168,7 +178,7 @@ module activation_fv #(
             // says it persists in ERROR; after a successful activation it must
             // release so the next image can be loaded. My first version asserted
             // blanket stickiness and failed at basecase against correct RTL.
-            if ($past(staging_locked) && !$past(activation_success))
+            if ($past(staging_locked) && !$past(activation_success) && !$past(cancel))
                 assert (staging_locked || error);
         end
     end
@@ -182,6 +192,7 @@ module activation_fv #(
             cover (error && $past(timed_out));                // watchdog to ERROR
             cover (error && !$past(timed_out));               // activation failure
             cover (commit_accept);                            // a commit is taken
+            cover ($past(cancel) && active_valid);            // a swap is given up
             cover (active_valid);                             // a valid live image
         end
     end

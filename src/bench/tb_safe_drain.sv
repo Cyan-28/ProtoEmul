@@ -23,7 +23,7 @@ module tb_safe_drain;
 
     genvar ch;
     generate for (ch = 0; ch < 2; ch = ch + 1) begin : g_guard
-        pe_safe_drain #(.WATCHDOG_WIDTH(WATCHDOG_WIDTH)) dut (.revoke_i(1'b0), 
+        pe_safe_drain #(.WATCHDOG_WIDTH(WATCHDOG_WIDTH)) dut (.keep_i(1'b0), .cancel_o(), .revoke_i(1'b0), 
             .clk_i(clk), .reset_n_i(reset_n[ch]),
             .execution_enable_i(execution_enable[ch]), .quiescent_i(quiescent[ch]),
             .safe_request_i(safe_request[ch]), .instruction_effect_i(instruction_effect[ch]),

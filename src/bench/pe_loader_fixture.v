@@ -43,7 +43,7 @@ module pe_loader_fixture #(
         wire resident_valid;
         wire [15:0] ready_tag, resident_tag, crc;
         wire [IW-1:0] count;
-        pe_image_loader #(.CHANNEL_ID(g), .IMAGE_WORDS(DEPTH)) loader (.second_running_i(1'b0), .halves_match_o(), 
+        pe_image_loader #(.CHANNEL_ID(g), .IMAGE_WORDS(DEPTH)) loader (.cancel_i(1'b0), .second_running_i(1'b0), .halves_match_o(), 
             .clk_i(clk_i), .reset_n_i(live[g]), .active_bank_i(bank_o[g]), .staging_locked_i(locked[g]),
             .commit_accept_i(commit_accept_o[g]), .store_pending_i(pending && pending_channel==g),
             .command_i(command_i && command_channel_i==g), .operation_i(operation_i),
@@ -58,7 +58,7 @@ module pe_loader_fixture #(
         );
         if(g==0) begin assign crc_0_o=crc; assign count_0_o=count; end
         else begin assign crc_1_o=crc; assign count_1_o=count; end
-        pe_activation #(.WATCHDOG_WIDTH(8)) control (.revoke_i(1'b0), 
+        pe_activation #(.WATCHDOG_WIDTH(8)) control (.keep_i(1'b0), .cancel_o(), .revoke_i(1'b0), 
             .clk_i(clk_i), .reset_n_i(live[g]), .execution_enable_i(1'b1), .quiescent_i(1'b1),
             .safe_request_i(safe_i[g]), .instruction_effect_i(1'b0), .autonomous_effect_i(1'b0),
             .instruction_effect_accept_o(), .autonomous_effect_accept_o(), .safe_accept_o(), .execution_allowed_o(),

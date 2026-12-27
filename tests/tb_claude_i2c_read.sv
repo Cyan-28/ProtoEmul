@@ -83,7 +83,7 @@ module tb_claude_i2c_read;
     wire [7:0] pins_in = breakbus ? {4'b1111, 2'b11, ctl_scl, ctl_sda}
                                   : {4'b1111, 2'b11, scl,     sda};
 
-    pe_programmable_proto #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) dut (
+    pe_programmable_proto #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) dut (.commit_keep_i(1'b0), 
         .clk_i(clk), .reset_n_i(reset_n), .channel_reset_n_i(local_n), .execution_enable_i(ce),
         .command_i(cmd), .command_channel_i(cmd_ch), .command_bank_i(cmd_bank),
         .operation_i(op), .index_i(idx), .data_i(dat), .tag_i(tag), .crc_i(crc),

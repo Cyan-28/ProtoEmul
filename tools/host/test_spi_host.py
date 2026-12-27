@@ -36,7 +36,7 @@ class CodecTests(unittest.TestCase):
     def test_argument_validation_and_status(self):
         for args in ((256, Op.STATUS, 0), (0, Op.STATUS, 2), (0, Op.STATUS, 0, 3),
                      (0, Op.CONTROL, 0, 2), (0, Op.COMMIT, 0, 0),
-                     (0, Op.COMMIT, 0, 0x40001), (0, Op.TX, 0, 256),
+                     (0, Op.COMMIT, 0, 0x80001), (0, Op.TX, 0, 256),
                      (0, Op.RX, 0, 0, 1), (0, Op.WORD, 0, 68 << 16),
                      (0, Op.TX1, 0, 0x100), (0, Op.TX3, 0, 1 << 24), (0, Op.RX4, 0, 1)):
             with self.assertRaises(ValueError):
@@ -51,7 +51,7 @@ class CodecTests(unittest.TestCase):
         self.assertEqual(Request(9, Op.COMMIT_ENABLE, 1, 0x20020).frame()[:8],
                          bytes.fromhex('a5 09 21 01 00 02 00 20'))
         for op in (Op.COMMIT, Op.COMMIT_ENABLE):
-            for bad in (0, 0x40001, 0x30000):
+            for bad in (0, 0x80001, 0x30000, 0x70000):
                 with self.assertRaises(ValueError):
                     Request(0, op, 0, bad).frame()
         for count in range(5):

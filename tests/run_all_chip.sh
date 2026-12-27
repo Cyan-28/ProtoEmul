@@ -35,6 +35,10 @@ export -f one
   chip review3-late test_review3_random late_bytes
   chip ethernet-receive test_ethernet_duplex receives
   chip ethernet-answer test_ethernet_duplex answers
+  chip swap-uart test_swap_under_load kind=uart
+  chip swap-i2c test_swap_under_load kind=i2c
+  chip swap-ethernet test_swap_under_load kind=ethernet
+  chip swap-stop test_swap_under_load without_keep
   chip i2c-standard test_i2c_speed name=standard
   chip i2c-fast test_i2c_speed name=fast
   for name in long_programs review3_repros i2c_hold timed_waits bursts packets_gate ethernet spi_modes review_repros review2_repros random line_random older_programs nec_ir can onewire ws2812 jtag swd ps2 mdio; do chip $name test_$name; done

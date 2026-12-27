@@ -32,8 +32,9 @@ This design makes the boundary explicit:
   and before the next externally visible operation is accepted.
 - **Held pins.** During activation the channel holds its last pin values *and*
   output enables. Forcing a UART TX line low would look like a start bit.
-- **Bounded failure.** An independent watchdog reports an error if the channel
-  can't reach a safe boundary in time. A sticky `ERROR` flag records it.
+- **Bounded waiting.** If the program reaches no safe boundary in the time the host allows, the host's
+  choice applies: cancel the swap and leave the old program running undisturbed, or stop the
+  channel with a sticky `ERROR` flag, which can cut a transaction short.
 - **Isolation.** Loading or swapping channel *i* must not change channel *j*'s
   outputs, output enables or timing.
 

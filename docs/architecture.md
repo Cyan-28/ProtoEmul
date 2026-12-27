@@ -352,8 +352,10 @@ locked until activation resolves or explicit recovery takes place.
 The watchdog counts every **system-clock cycle**, independently of instruction
 retirement, channel clock enables, blocked queues and autonomous waits. For a
 configured T ≥ 1, commit acceptance is edge 0. Capture an already-valid boundary
-there, or allow a boundary on edges 1 through T; if none is valid on edge T, enter
-ERROR on that edge. Boundary capture wins over simultaneous expiry. The timer is
+there, or allow a boundary on edges 1 through T. If none is valid on edge T, the
+commit's KEEP bit decides: without it, enter ERROR on that edge; with it, drop the
+update, unlock the spare bank with its image still ready, and let the old program
+continue with no effect refused. Boundary capture wins over simultaneous expiry. The timer is
 not gated by sequencer progress. Reset explicitly aborts the request; the bound
 assumes the system clock keeps running. Counter width is deferred, its units and
 counting rule are not.
