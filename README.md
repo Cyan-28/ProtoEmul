@@ -64,8 +64,8 @@ PIO are in the [proposal](protocol-emulator-proposal.md).
 ```
 
 - **Two channels**, each with an active and a staging bank of 48 words, so
-  four private banks in total. A long program can use both banks of its channel. Program storage is latch-based, and being
-  measured against flip-flops.
+  four private banks in total. A long program can use both banks of its channel. Programs are
+  stored in latches.
 - **Sequencer** executing uploaded programs ([instruction set](docs/instruction-set.md)), with generic primitives for clock
   division, event counting, synchronized input observation and shifting.
 - **Packet line engine**, shared, for NRZ and NRZI lines, and Manchester for sending
@@ -89,7 +89,9 @@ and [info.yaml](info.yaml). Design decisions and proof obligations are in
 
 Evidence includes simulation, formal component checks and CMOS5L synthesis. Commit
 `7b58b6d`, with the packet hardware and a 20 MHz clock, passes the Tiny Tapeout `ttihp27a`
-8×4 layout build, precheck and gate-level test. That build's gate-level test did not include
+8×4 layout build, precheck and gate-level test. The hardware has changed since, and the
+current version has no such result yet. The gate-level test checks function, not speed: it runs at
+10 MHz with cells that have no delay. That build's test also did not include
 the packet protocols; it now does. A board demonstration remains pending.
 
 | Area | State |
@@ -99,8 +101,8 @@ the packet protocols; it now does. A board demonstration remains pending.
 | SPI device programs | Fixed-byte push-pull reply and [two-register open-drain ID/status device](docs/gpt-spi-register-pair-handoff.md), each 31 words; wire tests and Python-host swaps pass; electrical constraints apply |
 | I2C programs (up to 43 words) | Write, multi-byte read, combined write + repeated-START read, bounded bus clear. In simulation, write, single-byte read and a combined register read meet the Standard and Fast mode limits checked by `tests/chip/test_i2c_speed.py`: 90 and 351 kHz with the slowest edges allowed, 100 and 392 kHz with sharp ones. Data is held 350 ns after the clock falls |
 | Low-speed USB device | Enumerates against an independent host model in simulation, 34 and 23 words in two halves. With host code only, the same program is a USB keyboard. Not yet tried on real hardware |
-| 10BASE-T transmit | Valid frames and link pulses in simulation at 20 MHz, 33 of 48 words. Transmit only. Not yet tried on real hardware |
-| Other protocols | [Ten programs for 1-Wire, WS2812, JTAG, SWD, NEC infrared, PS/2, MDIO and part of CAN](docs/surprise-protocols.md), first written without changing the hardware. Simulation only |
+| 10BASE-T transmit | Valid frames and link pulses in simulation at 20 MHz, 33 of 48 words. Transmit only, and one kind of frame: minimum size, broadcast, up to 15 bytes from the host. Not yet tried on real hardware |
+| Other protocols | [Eleven programs for 1-Wire, WS2812, JTAG, SWD, NEC infrared, PS/2, MDIO and part of CAN](docs/surprise-protocols.md), first written without changing the hardware. Simulation only |
 | Live swap | Peer pin timing checked through load, activation, timeout and reset |
 | Host path | Python client → pin-level SPI → RTL: UART regression (seven uploads, 26 frames) and [SPI-device scenario](docs/gpt-spi-device-client-handoff.md) (five uploads, seven peer frames), swap, timeout and recovery |
 | Formal | Isolation, guard, sequencer and storage properties; limits listed in [judge readiness](docs/gpt-judge-readiness.md) |
@@ -157,7 +159,7 @@ whose tools can't run on the host are reported as skipped, never as passed.
 - [Instruction set](docs/instruction-set.md) and [packet instructions](docs/packet-instructions.md)
 - [Protocols it was not designed for](docs/surprise-protocols.md)
 - [Architecture](docs/architecture.md)
-- [Verification plan and state](docs/verification-plan.md) and [review findings](docs/review-findings.md)
+- [Verification plan and state](docs/verification-plan.md) and review findings from the [first two](docs/review-findings.md) and [third](docs/review-findings-3.md) reviews
 - [Host software](tools/host/README.md)
 
 Working notes from each step are listed in [how the design got here](docs/history.md).

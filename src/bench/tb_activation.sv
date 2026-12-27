@@ -52,7 +52,7 @@ module tb_activation;
     generate for (g=0; g<2; g=g+1) begin : channels
         wire requested_effect = effect_req[g] || (prog_pop[g] && tx_ready[g]) ||
                                  (prog_push[g] && rx_ready[g]);
-        pe_activation #(.WATCHDOG_WIDTH(8), .TAG_WIDTH(16)) dut (
+        pe_activation #(.WATCHDOG_WIDTH(8), .TAG_WIDTH(16)) dut (.revoke_i(1'b0), 
             .clk_i(clk), .reset_n_i(channel_live[g]), .execution_enable_i(ce[g]),
             .quiescent_i(quiet[g]), .safe_request_i(safe_req[g]),
             .instruction_effect_i(requested_effect), .autonomous_effect_i(auto_req[g]),

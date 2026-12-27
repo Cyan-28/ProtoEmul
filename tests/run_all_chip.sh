@@ -29,9 +29,12 @@ export -f one
   chip keyboard-wait test_usb_keyboard waiting_report
   chip keyboard-unknown test_usb_keyboard unknown_requests
   chip demo demo_live_swap
+  chip review3-live test_review3_random live_channels
+  chip review3-swap test_review3_random swap_during_bursts
+  chip review3-late test_review3_random late_bytes
   chip i2c-standard test_i2c_speed name=standard
   chip i2c-fast test_i2c_speed name=fast
-  for name in long_programs i2c_hold timed_waits bursts packets_gate ethernet spi_modes review_repros review2_repros random line_random older_programs nec_ir can onewire ws2812 jtag swd ps2 mdio; do chip $name test_$name; done
+  for name in long_programs review3_repros i2c_hold timed_waits bursts packets_gate ethernet spi_modes review_repros review2_repros random line_random older_programs nec_ir can onewire ws2812 jtag swd ps2 mdio; do chip $name test_$name; done
 } | xargs -P "$JOBS" -d '\n' -I{} bash -c 'one "$1"' _ {}
 if [ -f out/failed ]; then echo "FAILED: $(tr '\n' ' ' < out/failed)"; exit 1; fi
 echo "PASS all"

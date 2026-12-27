@@ -42,7 +42,7 @@ timer events; 0 uses the count loaded with the program.
 | `RXFER n` | Shift pin 0 in, leaving the pins alone. Also useful as a plain timer | `RXFER 9` | `a009` |
 | `PXFER n` | Clocked full duplex: data out on 0, clock on 1, data in on 2. `n` counts half cycles and must be even | `PXFER 16` | `7050` |
 | `WAIT` | Wait for the transfer to finish | `WAIT` | `8000` |
-| `STOP` | End a running transfer early. The pins stay as they are; `READRX` gives the bits so far | `STOP` | `040a` |
+| `STOP` | End a running transfer early. The pins stay as they are; `READRX` gives the bits so far. A transfer started straight after it waits one clock | `STOP` | `040a` |
 | `READRX` | Wait for the transfer to finish, then `A` = the received bits | `READRX` | `b000` |
 
 ## Accumulator and branches
@@ -79,6 +79,8 @@ The eight conditions are listed in [Packet instructions](packet-instructions.md#
 | `KEEPTX` / `REWIND` | Confirm / undo every `POPT` since the last one | `KEEPTX` | `0405` |
 | `PUSHT` | Store a byte the host cannot see yet | `PUSHT` | `c002` |
 | `KEEPRX` / `DROPRX` | Show / discard every `PUSHT` since the last one | `DROPRX` | `0408` |
+
+`PIN` and `ODBIT` wait one clock if a timer event falls on the same clock.
 
 A `SAFE` declaration lasts until the program next affects anything outside itself, so a
 program that is waiting for work can still be replaced. How the hardware uses it is

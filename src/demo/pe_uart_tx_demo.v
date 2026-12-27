@@ -38,7 +38,7 @@ module pe_uart_tx_demo #(
     assign frame_start_o = launch;
     assign frame_done_o = count_done;
 
-    pe_safe_drain guard (
+    pe_safe_drain guard (.revoke_i(1'b0), 
         .clk_i(clk_i), .reset_n_i(reset_n_i), .execution_enable_i(execution_enable_i),
         .quiescent_i(quiescent), .safe_request_i(state_q == DECLARE_SAFE),
         .instruction_effect_i(instruction_request), .autonomous_effect_i(tick_valid),

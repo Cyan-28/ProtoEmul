@@ -30,7 +30,7 @@ module tb_claude_guard;
     integer k;
     reg [WATCHDOG_WIDTH-1:0] seen_remaining;
 
-    pe_safe_drain #(.WATCHDOG_WIDTH(WATCHDOG_WIDTH)) dut (
+    pe_safe_drain #(.WATCHDOG_WIDTH(WATCHDOG_WIDTH)) dut (.revoke_i(1'b0), 
         .clk_i(clk), .reset_n_i(reset_n),
         .execution_enable_i(exec_en), .quiescent_i(quiescent),
         .safe_request_i(safe_req),
@@ -45,7 +45,7 @@ module tb_claude_guard;
         .held_o(held_s), .error_o(error_s), .remaining_o(remaining)
     );
 
-    pe_safe_drain #(.WATCHDOG_WIDTH(WATCHDOG_WIDTH)) peer (
+    pe_safe_drain #(.WATCHDOG_WIDTH(WATCHDOG_WIDTH)) peer (.revoke_i(1'b0), 
         .clk_i(clk), .reset_n_i(reset_n_b),
         .execution_enable_i(1'b0), .quiescent_i(1'b1), .safe_request_i(1'b0),
         .instruction_effect_i(1'b0), .autonomous_effect_i(1'b0),

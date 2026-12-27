@@ -19,7 +19,7 @@ module tb_guard_queues;
     wire [2:0] tx_count, rx_count;
     integer checks = 0;
     assign effect_ready = (program_pop && tx_ready) || (program_push && rx_ready);
-    pe_safe_drain #(.WATCHDOG_WIDTH(4)) guard (
+    pe_safe_drain #(.WATCHDOG_WIDTH(4)) guard (.revoke_i(1'b0), 
         .clk_i(clk), .reset_n_i(reset_n), .execution_enable_i(enable), .quiescent_i(1'b1),
         .safe_request_i(safe_request), .instruction_effect_i(effect_ready), .autonomous_effect_i(1'b0),
         .instruction_effect_accept_o(effect_accept), .autonomous_effect_accept_o(),

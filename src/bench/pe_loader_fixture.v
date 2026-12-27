@@ -58,7 +58,7 @@ module pe_loader_fixture #(
         );
         if(g==0) begin assign crc_0_o=crc; assign count_0_o=count; end
         else begin assign crc_1_o=crc; assign count_1_o=count; end
-        pe_activation #(.WATCHDOG_WIDTH(8)) control (
+        pe_activation #(.WATCHDOG_WIDTH(8)) control (.revoke_i(1'b0), 
             .clk_i(clk_i), .reset_n_i(live[g]), .execution_enable_i(1'b1), .quiescent_i(1'b1),
             .safe_request_i(safe_i[g]), .instruction_effect_i(1'b0), .autonomous_effect_i(1'b0),
             .instruction_effect_accept_o(), .autonomous_effect_accept_o(), .safe_accept_o(), .execution_allowed_o(),

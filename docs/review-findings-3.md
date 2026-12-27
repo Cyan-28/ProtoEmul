@@ -11,6 +11,9 @@ python tests/chip/run.py build/random3 test_review3_random     # wider search, s
 There are three new faults in the hardware, all confirmed in simulation. **None of the programs in `programs/` was found
 to trigger them.** No fault was found in the six repairs of `7b58b6d` or in a correctly timed multi-byte command.
 
+**Since then:** all three faults are repaired as suggested, `test_review3_repros` passes, and the formal checks for the
+transfer engine and the `SAFE` guard now include the missing properties. The claims listed below were corrected.
+
 ## Hardware
 
 ### 1. A transfer started just after `STOP` can silently never happen (medium)

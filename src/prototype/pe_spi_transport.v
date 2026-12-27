@@ -43,7 +43,8 @@ module pe_spi_transport (
                 end else response_q[31:0] <= {response_q[23:0], append_data_i};
             end
             if (cs_q[1]) begin
-                bits_q <= 0; request_q <= 0; miso_o <= 0;
+                // Keep the request: a command cut off here may still be moving bytes.
+                bits_q <= 0; miso_o <= 0;
             end else begin
                 if (rise && bits_q < 136) begin
                     bits_q <= bits_q + 1'b1;

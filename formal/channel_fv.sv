@@ -135,6 +135,9 @@ module channel_fv #(parameter integer TENTATIVE = 0) (input wire clk, input wire
         else if (push && !multiple && enable && allowed && tentative_push && !push_accept) lost_ref <= 1;
 
     // ---- properties ----
+    reg launched = 0;
+    always @(posedge clk or negedge reset_n)
+        if (!reset_n) launched <= 0; else launched <= launch_accept;
     reg [1:0] stopped = 0;
     always @(posedge clk or negedge reset_n)
         if (!reset_n) stopped <= 0; else stopped <= {stopped[0], stop && active};
@@ -163,6 +166,7 @@ module channel_fv #(parameter integer TENTATIVE = 0) (input wire clk, input wire
             swap_veto: assert (!(capture || timed_out) || !effect);
             swap_idle: assert (!(capture && valid) || !active);
             // A stopped transfer is over two clocks later, before anything new can start.
+            if (launched) launch_runs: assert (active);  // an accepted transfer is never lost
             if (stopped[1]) stop_ends: assert (!active);
             swap_line: assert (!(capture && valid) || !line_busy);
             needs_program: assert (!effect || valid);
