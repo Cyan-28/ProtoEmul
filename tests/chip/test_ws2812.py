@@ -4,6 +4,7 @@ The strip shifts, passes on and latches as the datasheet's cascade figure shows.
 latches after 50 us of low, the shortest of the common parts.
 """
 from surprise import bridge, boot, cocotb, fails, healthy, load, mutate, program, Timer
+from spi_client import CommandRejected
 
 DATA = 4
 SETTINGS = dict(period=2, first_delay=6, width=8, lsb_first=False)
@@ -129,8 +130,13 @@ async def full_colour(dut):
     def show(data, tag=0, text=None, **settings):
         if tag:
             load(client, 1, text, tag, first=tag == 1, **{**SETTINGS, **settings})
-        stream(client, data)
-        if tag != 3:                 # the program that gives up leaves bytes behind
+        if tag == 3:                 # this program gives up, so in the end the queue stays full
+            try:
+                client.send(1, [15] + data, max_tries=20)
+            except CommandRejected:
+                pass
+        else:
+            stream(client, data)
             drained(client)
         healthy(client, 1)
     five = [0x00, 0xFF, 0x81, 0x7E, 0x55, 0xAA, 0x01, 0x80, 0xC3, 0x3C, 0x0F, 0xF0, 0x12, 0x34, 0x56]
