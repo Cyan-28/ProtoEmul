@@ -1,0 +1,181 @@
+# Write-up
+
+A chip that becomes a different serial interface when a different program is loaded, and can
+do that on one channel while the other keeps talking.
+
+## What it does
+
+The chip has two channels of four pins. Each runs a program of up to 48 instructions that a
+host uploads over SPI. The program decides what the pins are: a UART, an I2C controller, a
+USB keyboard. Nothing in the hardware knows any of these protocols by name.
+
+Everything runs from one 20 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
+
+| Protocol | Role | Words of 48 | Handled by |
+|---|---|---|---|
+| UART | Send, receive | 12 | Program |
+| SPI | Controller in all four modes, simple device | 11 to 31 | Program |
+| I2C | Controller: write, read, register read, bus recovery | 27 to 43 | Program |
+| USB, low speed | Device: enumeration, and a keyboard | 48 | Program and line engine |
+| 10BASE-T Ethernet | Send only | 33 | Program and line engine |
+| JTAG, SWD | Controller, host | 29, 47 | Program |
+| PS/2 | Host, both directions | 45 | Program |
+| 1-Wire, MDIO | Controller | 29, 34 | Program |
+| WS2812 LEDs, NEC infrared | Send; send and receive | 29 to 47 | Program |
+| CAN 2.0A | Send and listen, but no acknowledge | 36, 20 | Program, with the host doing CRC and bit stuffing |
+
+All of this is tested in simulation. Nothing has been tried on real hardware.
+
+## Can it run a protocol it was not designed for?
+
+This is the question that matters most, so we tested it. After the instruction set and the
+packet hardware were fixed, we took eight protocols nobody had planned for (JTAG, SWD, PS/2,
+1-Wire, MDIO, WS2812, NEC infrared and CAN) and wrote programs for them with **no hardware changes**.
+Seven worked, though the PS/2 and infrared receivers could not recover from a frame cut off halfway. CAN worked in part: it can send, arbitrate and listen, but a receiver must
+acknowledge within a few microseconds of the checksum, and the chip cannot check a CAN checksum itself.
+
+The exercise also showed what was awkward. Four small additions followed, which are general
+rather than tied to one protocol: branch on a pin, wait for a pin with a time limit (which cured those two receivers), shift a
+queued byte into the accumulator, and move four bytes per host command. The measurements,
+the limits and the ideas we rejected are in [protocols it was not designed for](surprise-protocols.md).
+
+As a rough guide to a new protocol:
+
+- **Fits a program alone** if it needs a few instructions per bit. An instruction takes
+  50 ns, so this suits rates up to a few Mbit/s when the timer or shift register moves the
+  bits, and a few hundred kbit/s when the program decides on every bit.
+- **Needs the line engine** if it is faster, or sends packets with stuffing and a CRC. The engine
+  is set up with numbers, not modes: line code, stuffing length, CRC polynomial and width,
+  sync pattern and end marker.
+- **Does not fit** if it needs more than four pins per channel, symbols under 50 ns,
+  Manchester reception, or an answer that depends on a checksum the line engine cannot compute.
+
+## The unusual part: swapping while running
+
+Programmable I/O is not new; the RP2040's PIO is a well-known example, and it can also reload one
+state machine while others run. What it leaves to software is knowing *when* that is safe.
+An idle queue proves nothing: an I2C program waiting for its next byte may be in the middle
+of a transaction, holding the bus.
+
+Here the program says so. `SAFE` marks a point between transactions, and the hardware
+enforces the rest:
+
+1. The host writes the new program into a spare memory bank while the old one runs. A CRC-16
+   must match before the bank can be used.
+2. The host asks for the swap and gives a time limit.
+3. The swap happens only while `SAFE` holds and the channel's transfers and packets have
+   finished. The pins hold their levels throughout.
+4. If no safe point comes in time, the channel stops and reports an error. It never swaps
+   in the middle of something.
+
+The other channel's timing does not change. The gate-level test measures this: a UART on
+channel 0 keeps exactly the same spacing between bytes while channel 1 is loaded and swapped.
+
+`SAFE` is a promise made by the program. The hardware cannot know that it was put in the right place.
+
+The same idea appears in the queues. A program can read bytes *provisionally* and put them back
+if the packet must be repeated, or write received bytes that the host cannot see until
+the checksum is known to be good. USB needs both.
+
+## How it is built
+
+```mermaid
+flowchart TB
+  host["Host over SPI: load, swap, queues, status"]
+  host --> A & B
+  subgraph A["Channel 0"]
+    a1["Active and spare program, 48 words each"] --> a2["Sequencer, one instruction a clock"]
+    a2 --> a3["Timer, counter, shift register"]
+    a4["16-byte send and receive queues"] --- a2
+  end
+  subgraph B["Channel 1"]
+    b1["Active and spare program, 48 words each"] --> b2["Sequencer, one instruction a clock"]
+    b2 --> b3["Timer, counter, shift register"]
+    b4["16-byte send and receive queues"] --- b2
+  end
+  line["Shared packet line engine: line code, stuffing, CRC, sync, end marker"]
+  A <--> line
+  B <--> line
+  A --> p0["4 pins"]
+  B --> p1["4 pins"]
+```
+
+- **Bits move on their own.** The timer and shift register run without the program, so
+  a slow instruction path cannot add jitter to the wire.
+- **Programs are stored in latches.** They are smaller than flip-flops and make two banks
+  per channel affordable. They are also harder to get right, which is why they have their own proofs.
+- **One line engine is shared.** Only one channel can run a packet protocol at a time. Two would
+  have cost area that program space and queues used better.
+- **USB is split three ways.** The line engine handles bits, the program answers within the
+  bus deadline, and the host decides what the answers say. That is why the same
+  chip program is either a plain device or a keyboard.
+
+More detail: [architecture](architecture.md), [instruction set](instruction-set.md),
+[packet instructions](packet-instructions.md).
+
+## How it was checked
+
+No single method was trusted. In rough order of how much each one found:
+
+- **Tests at the chip's pins.** Each protocol talks to a peer written from the published
+  protocol, not from our program. The USB peer enumerates the device at 1.5% fast
+  and slow, damages packets and loses acknowledgements. The I2C test measures every edge against the
+  specification's limits.
+- **Random tests.** Random programs, inputs, packets, resets and swaps are compared with a separate
+  model. The USB host code runs against 2,000 random timings.
+- **Formal proofs.** The swap guard, pin driver, loader, timer, storage and packet queue are
+  proven with no time limit. The assembled channel and the full instruction set
+  are checked for a fixed number of clocks from reset, 18 and 10. The line engine and the whole chip are not proven.
+- **Planted bugs.** A test that cannot fail is worth nothing, so faults are planted in the
+  hardware, the programs and the peers to see that the tests object.
+- **Independent review.** Twice, a separate AI session was asked to break the design with
+  tests of its own.
+- **The finished netlist.** The Tiny Tapeout flow runs UART, SPI and a live swap on the gates, and
+  now short USB and Ethernet tests.
+
+### What went wrong
+
+- The second review found four serious bugs in the packet engine after everything above had passed. One came
+  from our own fix for the first review. All involved something arriving one clock early or late: a byte, an
+  end marker or a swap. Our tests had never placed events that precisely. The random
+  packet test now does, and catches 13 of 13 bugs planted for it.
+- A formal check found that a conditional jump could overwrite the loop counter. No
+  simulation had noticed.
+- The I2C programs passed every functional test while changing data 50 ns after the clock fell, where
+  the specification asks for 300 ns. They now wait 350 ns, and that is measured.
+
+Full lists: [review findings](review-findings.md) and [verification plan](verification-plan.md),
+which starts with what is and is not done.
+
+## How AI was used
+
+AI tools wrote nearly all of the hardware, programs, tests and documents. The author set the goals,
+chose the protocols and trade-offs, and decided what to keep. The central idea, a safe point before
+replacing running logic, comes from the author's MSc thesis on a reconfigurable accelerator.
+
+- OpenAI Codex led the early architecture and hardware. Anthropic's Claude wrote an
+  independent set of tests and proofs for it, then led the later work: the packet engine, USB,
+  Ethernet and the added protocols.
+- Keeping writer and checker apart was the most useful habit. Reviews by a fresh session with its own tests
+  found bugs that the session which wrote the code had missed twice.
+- AI-written claims needed checking as much as AI-written code. Several documents were out
+  of date or too optimistic, and the second review lists and corrects them.
+
+## Known limits
+
+- Simulation only. No board, no real USB port, no real Ethernet link.
+- Ethernet cannot receive, CAN cannot acknowledge, and USB is low speed with two endpoints and no STALL.
+- The USB program uses all 48 words.
+- Continuous UART reception at 32 clocks per bit tolerates 2% of speed difference, and
+  3% at 115,200 baud.
+- The host link carries a byte every 14 us at best, about 70 kB/s.
+
+## Try it
+
+With Python, `cocotb` 2.1.0 and Icarus Verilog:
+
+```sh
+python tests/chip/run.py out/usb test_usb_keyboard      # the chip as a USB keyboard
+python tests/chip/run.py out/can test_can               # CAN arbitration
+bash tests/run_all_chip.sh                              # every chip-level test
+```

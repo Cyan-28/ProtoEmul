@@ -3,8 +3,12 @@
 A programmable protocol engine (UART, SPI, I2C, low-speed USB, 10BASE-T transmit) for the IHP 130 nm CMOS5L
 process via Tiny Tapeout, built for the
 [Jane Street protocol emulator competition](https://blog.janestreet.com/protocol-emulator-asic-competition/).
-The target is an 8×4-tile design with two independent channels. The open-source
-submission is due 18 January 2027.
+Load a program over SPI and four pins become a UART, an I2C controller, a USB keyboard or an
+Ethernet transmitter. Load another while the chip runs and they become something else, without
+disturbing the other four.
+
+It uses 8×4 tiles and one 20 MHz clock. **[Read the write-up](docs/write-up.md)** for how it works, how it
+was checked and what it cannot do.
 
 ## The idea: swap one channel while the other keeps running
 
@@ -145,52 +149,14 @@ whose tools can't run on the host are reported as skipped, never as passed.
 
 ## Documents
 
-Start here:
+- [Write-up](docs/write-up.md): **start here**
+- [Instruction set](docs/instruction-set.md) and [packet instructions](docs/packet-instructions.md)
+- [Protocols it was not designed for](docs/surprise-protocols.md)
+- [Architecture](docs/architecture.md)
+- [Verification plan and state](docs/verification-plan.md) and [review findings](docs/review-findings.md)
+- [Host software](tools/host/README.md)
 
-- [Proposal and schedule](protocol-emulator-proposal.md)
-- [Architecture and proof obligations](docs/architecture.md)
-- [Verification plan](docs/verification-plan.md)
-- [Judge-readiness checkpoint](docs/gpt-judge-readiness.md): priorities, formal limits, CMOS5L inputs
-- [Source audit](docs/source-audit.md)
-- [Work split](docs/work-split.md)
-
-Milestone handoffs, each with hashes, interfaces and test results:
-
-- **Core.** [SAFE guard](docs/gpt-guard-handoff.md),
-  [queues](docs/gpt-queues-handoff.md),
-  [primitives](docs/gpt-primitives-handoff.md),
-  [activation](docs/gpt-activation-handoff.md),
-  [local reset](docs/gpt-local-reset-handoff.md),
-  [runtime init](docs/gpt-runtime-handoff.md),
-  [loader](docs/gpt-loader-handoff.md),
-  [channel](docs/gpt-channel-handoff.md),
-  [config images](docs/gpt-config-image-handoff.md),
-  [input path](docs/gpt-input-handoff.md)
-- **Programmable sequencer.** [UART TX](docs/gpt-programmable-proto-handoff.md),
-  [UART RX](docs/gpt-programmable-rx-handoff.md),
-  [streaming RX](docs/gpt-streaming-rx-handoff.md),
-  [SPI](docs/gpt-programmable-spi-handoff.md),
-  [SPI bursts](docs/gpt-spi-burst-handoff.md),
-  [bounded loops](docs/gpt-sequencer-loop-handoff.md),
-  [executable model](docs/gpt-sequencer-model-handoff.md)
-- **I2C.** [probe](docs/gpt-i2c-probe-handoff.md),
-  [write](docs/gpt-i2c-write-handoff.md),
-  [read](docs/gpt-i2c-read-handoff.md),
-  [multi-byte read](docs/gpt-i2c-multiread-handoff.md),
-  [combined transfer](docs/gpt-i2c-combined1-handoff.md),
-  [bus clear](docs/gpt-i2c-bus-clear-handoff.md)
-- **Host and integration.** [SPI host](docs/gpt-spi-host-handoff.md),
-  [host lifecycle](docs/gpt-spi-host-lifecycle-handoff.md),
-  [client-to-RTL demo](docs/gpt-spi-client-rtl-handoff.md),
-  [image packer](docs/gpt-host-image-handoff.md),
-  [host-to-activation](docs/gpt-host-activation-handoff.md)
-- **Demos and FPGA.** [UART TX demo](docs/gpt-uart-tx-handoff.md),
-  [UART RX demo](docs/gpt-uart-rx-handoff.md),
-  [FPGA echo top](docs/gpt-fpga-echo-handoff.md),
-  [FPGA fit review](docs/gpt-review-fpga-fit-2026-09-25.md),
-  [UART host checker](tools/host/README.md)
-- **Benchmark and reviews.** [storage benchmark](docs/gpt-benchmark-handoff.md),
-  [review of independent evidence](docs/gpt-review-claude-2026-09-24.md)
+Working notes from each step are listed in [how the design got here](docs/history.md).
 
 ## Background
 

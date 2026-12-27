@@ -78,7 +78,8 @@ async def stop_and_shift(dut):
         put(client, 0, [0xAA, 0xAA, 0xAA, 0xAA])
     pads.drive(1, 0)
     await start()
-    while len(pads.edges(0)) < 9:
+    seen = max(8, len(pads.edges(0)))        # the word may be well under way already
+    while len(pads.edges(0)) <= seen:
         await Timer(100, unit="ns")
     await Timer(500, unit="ns")
     pads.drive(1, 1)
