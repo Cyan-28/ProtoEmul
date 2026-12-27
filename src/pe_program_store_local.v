@@ -55,13 +55,15 @@ module pe_program_store_local #(
                 pending_q[channel] <= write_accept_o && (write_channel_i == channel);
             end
         end
+        // Reset clears pending_q at once, which closes the latches. Gating them with the
+        // reset itself as well would put a chip-wide signal in a half-clock path.
         pe_program_bank #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) bank_0 (
-            .clk_i(clk_i), .write_enable_i(local_reset_n && pending_q[channel] && !write_bank_q),
+            .clk_i(clk_i), .write_enable_i(pending_q[channel] && !write_bank_q),
             .write_addr_i(write_addr_q), .write_data_i(write_data_q),
             .read_addr_i(fetch_addr), .read_data_o(data_0)
         );
         pe_program_bank #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) bank_1 (
-            .clk_i(clk_i), .write_enable_i(local_reset_n && pending_q[channel] && write_bank_q),
+            .clk_i(clk_i), .write_enable_i(pending_q[channel] && write_bank_q),
             .write_addr_i(write_addr_q), .write_data_i(write_data_q),
             .read_addr_i(fetch_addr), .read_data_o(data_1)
         );
