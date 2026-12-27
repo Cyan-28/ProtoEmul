@@ -65,7 +65,7 @@ class Chip:
             assert len(self.tx) <= 16, "send queue overflow"
 
     def bus(self, pid, address, endpoint, data=b"", ack=True):
-        """None is silence, "NAK", "ACK", or the packet sent."""
+        """None is silence, "NAK", "ACK", "STALL", or the packet sent."""
         token = usb_token(address, endpoint)
         if token not in (self.words.get(8), self.words.get(9)):
             return None
@@ -83,6 +83,9 @@ class Chip:
             return "ACK"
         if token != self.words.get(8) or self.rx or not self.tx or len(self.tx) <= self.tx[0]:
             return "NAK"
+        if self.tx == [0]:  # sent once; a PC does not acknowledge it
+            self.tx.clear()
+            return "STALL"
         assert self.tx[0] == len(self.tx) - 1 and self.tx[1] == 0x80
         packet = bytes(self.tx[2:])
         if ack:
@@ -117,10 +120,15 @@ class Pc:
             yield
 
     def take(self, toggle):
-        while True:
+        """The data, or None for STALL."""
+        missed = 0  # polls since a STALL was lost; a PC that misses them all times out
+        while missed < 100:
             lost = self.rng.random() < 0.3
             answer = self.send(IN, 0, ack=not lost)
             yield
+            if answer == "STALL" and not lost:
+                return None
+            missed += missed > 0 or answer == "STALL"
             if isinstance(answer, bytes):
                 assert answer[0] == DATA[toggle], f"wrong toggle in {answer.hex()}"
                 if not lost:
@@ -143,13 +151,17 @@ class Pc:
         yield from self.give(SETUP, 0, setup)
         for n in range(0, len(data), 8):
             yield from self.give(OUT, (n // 8 + 1) & 1, data[n:n + 8])
-        assert (yield from self.take(1)) == b""
+        answer = yield from self.take(1)
+        assert answer in (None, b"")
+        return answer is not None
 
     def read(self, setup, abandon=False):
         yield from self.give(SETUP, 0, setup)
         out, toggle, want = b"", 1, int.from_bytes(setup[6:], "little")
         while len(out) < want:
             part = yield from self.take(toggle)
+            if part is None:
+                return "STALL"
             out, toggle = out + part, toggle ^ 1
             if abandon:
                 return None
@@ -168,15 +180,17 @@ class Pc:
         for _ in range(12):
             for _ in range(self.rng.randrange(12)):
                 yield from self.poll_keys()
-            choice = self.rng.randrange(5)
+            choice = self.rng.randrange(6)
             if choice == 0:
                 value = self.rng.randrange(8)
-                yield from self.write(bytes.fromhex("2109000200000100"), bytes([value]))
+                assert (yield from self.write(bytes.fromhex("2109000200000100"), bytes([value])))
                 assert board.lights == value
             elif choice == 4:  # a longer write, to nobody in particular
                 data = self.rng.randbytes(20)
-                yield from self.write(bytes.fromhex("4001000000001400"), data)
+                assert not (yield from self.write(bytes.fromhex("4001000000001400"), data))
                 assert board.written == data
+            elif choice == 5:  # a descriptor that only faster devices have
+                assert (yield from self.read(bytes.fromhex("8006000600000a00"))) == "STALL"
             elif choice < 3:
                 got = yield from self.read(bytes.fromhex("8006000100004000"), abandon=choice == 2)
                 assert got is None or got == board.descriptors[0x0100]

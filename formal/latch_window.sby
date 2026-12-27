@@ -1,0 +1,22 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 6
+cover: mode cover
+cover: depth 12
+
+[engines]
+smtbmc
+
+[script]
+read -formal pe_program_bank.v pe_program_store_local.v latch_window_fv.sv
+prep -top latch_window_fv
+check -assert
+
+[files]
+../src/pe_program_bank.v
+../src/pe_program_store_local.v
+latch_window_fv.sv

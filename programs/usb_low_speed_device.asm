@@ -5,10 +5,14 @@
 ; The chip answers within the USB deadline; the host supplies meaning:
 ;   to host:   token PID, data PID, data, CRC16
 ;   from host: length, sync byte 0x80, data PID, data
+;              or a length of 0 alone, which answers STALL once: request not supported
 ; MATCH0 holds the token bytes of the endpoint the queued reply belongs to, MATCH1
 ; those of the other endpoint, which can only answer NAK to a read.
 ; The host clears its unsent reply when a SETUP arrives, before reading it.
 ; Retries need no special case: an unacknowledged reply is rewound and resent.
+;
+; The first half receives, and the second answers reads. While the second half is not
+; loaded, every read gets NAK, so the PC tries again and the program can be replaced live.
 drop:   DROPRX                  ; damaged: stay silent, the sender retries
 main:   SAFE
         LNEXT                   ; wait for quiet, clear the accumulator
@@ -39,13 +43,19 @@ answer: QUALIFY 1 1 3           ; let the line settle to idle after the packet
 busy:   LNEXT
 skip:   LGET
         JNOT END skip
+        JMP nak
+in:     FJMP reply              ; carries on below if the second half is not there
 nak:    MOVI 0x5a
         JMP answer
-in:     JNOT MATCH0 nak
-        JNOT RXEMPTY nak        ; an unread SETUP may cancel the waiting reply
-        JNOT PACKET nak
+
+SECOND
+reply:  JNOT MATCH0 later
+        JNOT RXEMPTY later      ; an unread SETUP may cancel the waiting reply
+        JNOT PACKET later
         QUALIFY 1 1 3
         POPT                    ; length
+        SKNE 0
+        JMP stall
         SETLOOPA
 next:   POPT
         LPUTA
@@ -56,4 +66,9 @@ next:   POPT
         SKNE 0xd2
         KEEPTX                  ; acknowledged
         REWIND                  ; otherwise send it again next time
-        JMP token               ; and what came instead may be a new token
+        FJMP token              ; and what came instead may be a new token
+stall:  KEEPTX
+        MOVI 0x1e
+        FJMP answer
+later:  MOVI 0x5a               ; NAK
+        FJMP answer

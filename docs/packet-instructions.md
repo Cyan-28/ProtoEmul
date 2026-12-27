@@ -84,13 +84,13 @@ words and the control word.
 
 | Program | Size | Tested in simulation |
 |---|---|---|
-| `usb_low_speed_device.asm` | 48 of 48 | Enumeration by an independent host model at -1.5%, 0 and +1.5% bit rate, with a damaged packet, a lost acknowledgement, a bus reset, an abandoned request, a live program swap and a UART on the other channel. The same program as a USB keyboard: see below |
+| `usb_low_speed_device.asm` | 34 and 23 of 48 (two halves) | Enumeration by an independent host model at -1.5%, 0 and +1.5% bit rate, with a damaged packet, a lost acknowledgement, a bus reset, an abandoned request, a live program swap and a UART on the other channel. The same program as a USB keyboard: see below |
 | `ethernet_10base_t_tx.asm` | 33 of 48 | Frames with valid CRC-32, link pulses, and a live program swap requested during a frame |
 
 `tools/host/usb_keyboard.py` turns the same USB program into a keyboard, with only host
 code added. The chip answers two endpoints: control, and one for reports to the PC. Tests
 cover set-up, typing with a lost acknowledgement, a control transfer while a key waits,
-the caps lock light, a program swap and replugging. `tests/test_usb_firmware.py` runs the
+the caps lock light, unknown requests, a program swap and replugging. `tests/test_usb_firmware.py` runs the
 host code against 2,000 random timings of a simple PC model.
 
 SPI modes 1, 2 and 3 (`spi_master_mode1_proto.asm` and so on, 19 or 20 words each) were
@@ -112,8 +112,8 @@ another `QUALIFY` could finish without waiting.
 - A sent symbol takes exactly one system clock, or two or more. A received one needs at
   least two. All the USB and Ethernet tests use a 20 MHz clock.
 - Bytes are sent and received least significant bit first.
-- The USB program has endpoint 0 and one endpoint to the PC. It cannot send STALL, so an
-  unknown request gets an empty answer.
+- The USB program has endpoint 0 and one endpoint to the PC. While its second half is
+  being replaced it answers every read with NAK, so the PC waits and tries again.
 - If a PC misses the acknowledgement of a SETUP and repeats it before the host software has
   read the first copy, the queue is full and the chip stays silent until it is read.
 - Queues hold 16 bytes. Longer packets need the program to generate the rest, as the Ethernet example does.

@@ -81,7 +81,7 @@ class Request:
         if result != Result.OK and payload:
             raise ValueError('failed operation has invalid payload')
         if result == Result.OK:
-            mask = ({0: 0xfffff, 1: 0xfffffff, 2: 0x1f1f1f}[self.argument]
+            mask = ({0: 0x1fffff, 1: 0xfffffff, 2: 0x1f1f1f}[self.argument]
                     if self.operation == Op.STATUS else 0xff if self.operation == Op.RX else
                     (1 << 8 * (self.operation - Op.RX1 + 1)) - 1
                     if Op.RX1 <= self.operation <= Op.RX4 else 0)
@@ -102,13 +102,14 @@ class Response:
 
 
 def decode_status(payload: int) -> dict:
-    if not 0 <= payload <= 0xfffff:
+    if not 0 <= payload <= 0x1fffff:
         raise ValueError('reserved status bits set')
     names = ('reset_released', 'enabled', 'bank', 'image_ready', 'active_valid',
              'error', 'sequencer_fault', 'rx_overflow', 'runtime_active')
     status = {name: bool(payload & (1 << bit)) for bit, name in enumerate(names)}
     status['pc'] = (payload >> 9) & 63
     status['tx_count'] = (payload >> 15) & 31
+    status['second_half'] = bool(payload >> 20)  # pc is in the inactive bank
     return status
 
 

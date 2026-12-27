@@ -20,6 +20,7 @@ module pe_spi_programmable_proto #(
     wire [1:0] commit_accept,commit_reject,tx_accept,tx_retry,rx_accept,rx_retry;
     wire [1:0] active_bank,ready,valid,error,seq_fault,runtime_active,rx_overflow;
     wire [11:0] pc;
+    wire [1:0] second;
     wire [2*FW-1:0] tx_count,rx_count;
     wire [1:0] tx_clear;
     wire line_config,line_config_accept;
@@ -45,7 +46,7 @@ module pe_spi_programmable_proto #(
         .flush_o(flush),.tx_data_o(tx_data),.commit_accept_i(commit_accept),.commit_reject_i(commit_reject),
         .tx_accept_i(tx_accept),.tx_retry_i(tx_retry),.rx_accept_i(rx_accept),.rx_retry_i(rx_retry),.rx_data_i(rx_data),
         .active_bank_i(active_bank),.ready_i(ready),.valid_i(valid),.error_i(error),.seq_fault_i(seq_fault),
-        .runtime_active_i(runtime_active),.rx_overflow_i(rx_overflow),.pc_i(pc),.tx_count_i(tx_count),
+        .runtime_active_i(runtime_active),.rx_overflow_i(rx_overflow),.pc_i(pc),.second_i(second),.tx_count_i(tx_count),
         .rx_count_i(rx_count),.resident_tag_i(resident_tag),.update_pending_i(update_pending),.timeout_i(timeout_event),
         .tx_clear_o(tx_clear),.line_config_o(line_config),.line_index_o(line_index),.line_config_accept_i(line_config_accept),.line_status_i(line_status),
         .append_o(append),.append_flushed_o(append_flushed),.append_data_o(append_data)
@@ -60,7 +61,7 @@ module pe_spi_programmable_proto #(
         .host_tx_accept_o(tx_accept),.host_tx_retry_o(tx_retry),.host_rx_accept_o(rx_accept),.host_rx_retry_o(rx_retry),
         .host_rx_data_o(rx_data),.asynchronous_pins_i(asynchronous_pins_i),.pin_data_o(pin_data_o),.pin_oe_o(pin_oe_o),
         .bank_o(active_bank),.ready_o(ready),.valid_o(valid),.error_o(error),.seq_fault_o(seq_fault),
-        .commit_accept_o(commit_accept),.commit_reject_o(commit_reject),.pc_o(pc),.runtime_active_o(runtime_active),
+        .commit_accept_o(commit_accept),.commit_reject_o(commit_reject),.pc_o(pc),.second_o(second),.runtime_active_o(runtime_active),
         .tx_count_o(tx_count),.rx_overflow_o(rx_overflow),.rx_count_o(rx_count),
         .resident_tag_o(resident_tag),.update_pending_o(update_pending),.timeout_o(timeout_event),
         .host_tx_clear_i(tx_clear),.line_config_i(line_config),.line_index_i(line_index),.line_config_accept_o(line_config_accept),.line_status_o(line_status)

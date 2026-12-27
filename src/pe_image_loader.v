@@ -11,6 +11,8 @@ module pe_image_loader #(
     input wire clk_i, input wire reset_n_i,
     input wire active_bank_i, input wire staging_locked_i, input wire commit_accept_i,
     input wire store_pending_i,
+    input wire second_running_i,      // the inactive bank is in use: ask the host to retry
+    output wire halves_match_o,       // both banks are valid and carry the same tag
     input wire command_i, input wire [1:0] operation_i,
     input wire command_bank_i, input wire [INDEX_WIDTH-1:0] word_index_i,
     input wire [15:0] word_data_i, input wire [15:0] image_tag_i,
@@ -44,7 +46,9 @@ module pe_image_loader #(
     // MSB-first words: domain/channel/bank, total word count, tag, then payload.
     wire [15:0] identity_word = 16'ha100 | (CHANNEL_ID << 1) | {15'b0,command_bank_i};
     wire [15:0] begin_crc = crc_word(crc_word(crc_word(CRC_INIT,identity_word),IMAGE_LENGTH),image_tag_i);
-    wire available = reset_n_i && !staging_locked_i && !commit_accept_i;
+    wire unlocked = reset_n_i && !staging_locked_i && !commit_accept_i;
+    wire available = unlocked && !second_running_i;
+    assign halves_match_o = (&valid_q) && tag_0_q == tag_1_q;
     wire target_matches = command_bank_i == target_q && target_q != active_bank_i;
     wire begin_ok = command_bank_i != active_bank_i;
     wire word_ok = loading_q && target_matches && count_q < IMAGE_WORDS && word_index_i == count_q;
@@ -59,9 +63,9 @@ module pe_image_loader #(
          (operation_i==WRITE_WORD && word_ok && write_accept_i) ||
          (operation_i==FINISH_IMAGE && finish_ok && !store_pending_i) ||
          (operation_i==ABORT_IMAGE && abort_ok));
-    assign command_retry_o = request &&
+    assign command_retry_o = (unlocked && command_i && second_running_i) || (request &&
         ((operation_i==WRITE_WORD && word_ok && !write_accept_i) ||
-         (operation_i==FINISH_IMAGE && finish_ok && store_pending_i));
+         (operation_i==FINISH_IMAGE && finish_ok && store_pending_i)));
     assign command_reject_o = reset_n_i && command_i && !command_accept_o && !command_retry_o;
     // Readiness must not depend on lock/commit: the activation controller uses
     // this output to generate same-edge commit acceptance and the write lock.

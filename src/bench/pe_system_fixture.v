@@ -53,7 +53,7 @@ module pe_system_fixture #(
     generate if(CONFIG_WORDS==0) begin: program_only
     assign config_0_o=0;
     assign config_1_o=0;
-    pe_program_store_local #(.DEPTH(DEPTH),.USE_LATCHES(USE_LATCHES)) store (
+    pe_program_store_local #(.DEPTH(DEPTH),.USE_LATCHES(USE_LATCHES)) store (.fetch_second_i(2'b0), 
         .clk_i(clk_i),.reset_n_i(reset_n_i),.channel_reset_n_i(channel_reset_n_i),
         .write_valid_i(|write_valid),.write_channel_i(command_channel_i),
         .write_addr_i(selected_index[4:0]),.write_data_i(write_data[command_channel_i]),
@@ -62,7 +62,7 @@ module pe_system_fixture #(
         .fetch_addr_0_i(fetch_addr_0_i),.fetch_addr_1_i(fetch_addr_1_i),.fetch_data_0_o(fetch_0_o),.fetch_data_1_o(fetch_1_o)
     );
     end else begin: configured_image
-    pe_image_store #(.PROGRAM_WORDS(DEPTH),.CONFIG_WORDS(CONFIG_WORDS),.USE_LATCHES(USE_LATCHES)) store (
+    pe_image_store #(.PROGRAM_WORDS(DEPTH),.CONFIG_WORDS(CONFIG_WORDS),.USE_LATCHES(USE_LATCHES)) store (.fetch_second_i(2'b0), 
         .clk_i(clk_i),.reset_n_i(reset_n_i),.channel_reset_n_i(channel_reset_n_i),
         .write_valid_i(|write_valid),.write_channel_i(command_channel_i),
         .write_index_i(selected_index),.write_data_i(write_data[command_channel_i]),
@@ -85,7 +85,7 @@ module pe_system_fixture #(
             if(!live[g]) startup_q<=0;
             else if(init_o[g]) startup_q<=config_words[15:0];
         assign startup_words_o[g*16 +: 16]=startup_q;
-        pe_channel #(.CHANNEL_ID(g),.IMAGE_WORDS(DEPTH+CONFIG_WORDS),.DIV_WIDTH(RUNTIME_DIV_WIDTH),.WATCHDOG_WIDTH(8),.INPUT_SYNC(INPUT_SYNC)) channel (
+        pe_channel #(.CHANNEL_ID(g),.IMAGE_WORDS(DEPTH+CONFIG_WORDS),.DIV_WIDTH(RUNTIME_DIV_WIDTH),.WATCHDOG_WIDTH(8),.INPUT_SYNC(INPUT_SYNC)) channel (.second_running_i(1'b0), .halves_match_o(), 
             .line_busy_i(1'b0),.timer_stop_i(1'b0),
             .clk_i(clk_i),.reset_n_i(live[g]),
             .load_command_i(command_i && command_channel_i==g),.load_operation_i(operation_i),.load_bank_i(command_bank_i),

@@ -82,7 +82,7 @@ module gclk_local_fv #(
     wire [1:0] promote_accept, active_bank;
     wire [15:0] fetch_data_0, fetch_data_1;
 
-    pe_program_store_local #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) dut (
+    pe_program_store_local #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) dut (.fetch_second_i(2'b0), 
         .clk_i(clk), .reset_n_i(reset_n),
         .channel_reset_n_i(channel_reset_n),
         .write_valid_i(write_valid), .write_channel_i(write_channel),

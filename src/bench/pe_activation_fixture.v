@@ -30,7 +30,7 @@ module pe_activation_fixture (
     wire tx_ready, rx_ready;
     wire [1:0] promoted;
     wire control_reset_n = reset_n_i && channel_reset_n_i[0];
-    pe_program_store_local #(.DEPTH(16), .USE_LATCHES(0)) store (
+    pe_program_store_local #(.DEPTH(16), .USE_LATCHES(0)) store (.fetch_second_i(2'b0), 
         .clk_i(clk_i), .reset_n_i(reset_n_i), .channel_reset_n_i(channel_reset_n_i), .write_valid_i(write_i),
         .write_channel_i(write_channel_i), .write_addr_i(write_addr_i),
         .write_data_i(write_data_i), .write_accept_o(write_accept_o), .write_reject_o(),

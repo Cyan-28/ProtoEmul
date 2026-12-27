@@ -26,6 +26,7 @@ module pe_programmable_proto #(
     output wire [1:0] bank_o,ready_o,valid_o,error_o,seq_fault_o,commit_accept_o,commit_reject_o,
     output wire [1:0] capture_o,timeout_o,initialize_o,retire_o,
     output wire [11:0] pc_o,
+    output wire [1:0] second_o,      // running the second half of a long program
     output wire [1:0] event_o,runtime_active_o,
     output wire [2*FW-1:0] tx_count_o,
     output wire [1:0] rx_drop_o,rx_overflow_o,
@@ -38,6 +39,7 @@ module pe_programmable_proto #(
     output wire [4:0] line_status_o  // long low, underrun, busy, owner, enabled
 );
     wire [1:0] live={2{reset_n_i}} & channel_reset_n_i;
+    wire [1:0] halves_match;
     wire [1:0] accept,reject,retry,write_valid,locked,promote,promoted;
     wire store_accept,pending,pending_channel;
     wire [IW-1:0] write_index[0:1];
@@ -52,7 +54,7 @@ module pe_programmable_proto #(
         .write_valid_i(|write_valid),.write_channel_i(command_channel_i),
         .write_index_i(write_index[command_channel_i]),.write_data_i(write_data[command_channel_i]),
         .write_accept_o(store_accept),.write_reject_o(),.write_pending_o(pending),.pending_channel_o(pending_channel),
-        .staging_locked_i(locked),.promote_i(promote),.promote_accept_o(promoted),.active_bank_o(bank_o),
+        .staging_locked_i(locked | second_o),.fetch_second_i(second_o),.promote_i(promote),.promote_accept_o(promoted),.active_bank_o(bank_o),
         .fetch_addr_0_i(address[0]),.fetch_addr_1_i(address[1]),.fetch_data_0_o(instruction[0]),.fetch_data_1_o(instruction[1]),
         .config_0_o(config_words[0]),.config_1_o(config_words[1])
     );
@@ -122,7 +124,8 @@ module pe_programmable_proto #(
             .line_end_crc_o(line_end_crc[g]),.line_put_data_o(put_data[g]),
             .line_put_ready_i(put_ready),.line_end_ready_i(end_ready),.line_next_ready_i(next_ready),.line_get_ready_i(get_ready),
             .line_get_byte_i(get_byte),.line_get_data_i(get_data),
-            .line_get_end_i(mine && get_end),.line_good_i(mine && line_good),.line_underrun_i(mine && line_underrun),.match_i(match)
+            .line_get_end_i(mine && get_end),.line_good_i(mine && line_good),.line_underrun_i(mine && line_underrun),.match_i(match),
+            .halves_match_i(halves_match[g]),.second_o(second_o[g])
         );
         pe_channel #(.CHANNEL_ID(g),.IMAGE_WORDS(DEPTH+4),.DIV_WIDTH(16),.WATCHDOG_WIDTH(16),.INPUT_SYNC(1),.ALLOW_RX_ONLY(1),.ALLOW_PAIRED(1),.FIFO_DEPTH(FIFO_DEPTH),.TENTATIVE(EXTENDED)) channel (
             .clk_i(clk_i),.reset_n_i(live[g]),.load_command_i(command_i && command_channel_i==g),
@@ -132,6 +135,7 @@ module pe_programmable_proto #(
             .store_write_o(write_valid[g]),.store_index_o(write_index[g]),.store_data_o(write_data[g]),
             .store_accept_i(store_accept && command_channel_i==g),.store_pending_i(pending && pending_channel==g),
             .active_bank_i(bank_o[g]),.promote_o(promote[g]),.promote_accept_i(promoted[g]),.staging_locked_o(locked[g]),
+            .second_running_i(second_o[g]),.halves_match_o(halves_match[g]),
             .image_ready_o(ready_o[g]),.bank_valid_o(),.commit_i(commit_i[g]),.timeout_i(timeout_i[g*16 +: 16]),.flush_i(flush_i[g*2 +: 2]),
             .commit_accept_o(commit_accept_o[g]),.commit_reject_o(commit_reject_o[g]),.activation_fault_i(1'b0),
             .active_valid_o(valid_o[g]),.error_o(error_o[g]),.capture_o(capture_o[g]),.timeout_o(timeout_o[g]),

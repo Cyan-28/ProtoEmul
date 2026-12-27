@@ -40,12 +40,15 @@ module pe_seq_proto #(
     input wire line_put_ready_i, line_end_ready_i, line_next_ready_i, line_get_ready_i,
     input wire line_get_byte_i, input wire [7:0] line_get_data_i,
     input wire line_get_end_i, line_good_i, line_underrun_i,
-    input wire [31:0] match_i
+    input wire [31:0] match_i,
+    // A long program keeps its second half in the inactive bank. FJMP crosses over.
+    input wire halves_match_i, output wire second_o
 );
     reg [AW:0] pc_q;               // one spare bit: just past the end is a fault
     reg [31:0] accumulator_q;
     reg [7:0] loop_remaining_q;
-    reg fault_q;
+    reg fault_q, second_q;
+    assign second_o=second_q;
     reg [15:0] qualify_ticks_q;
     reg [6:0] qualify_periods_q;
     reg legal;
@@ -84,6 +87,9 @@ module pe_seq_proto #(
         (sub==LNEXT) ? line_next_ready_i : (sub==LGET) ? line_get_ready_i : line_end_ready_i);
     wire jump_if=ext && instruction_i[15:10]==6'b111101;
     wire jump_pin=ext && instruction_i[15:9]==7'b1111100;
+    // FJMP does nothing if the other half is not loaded, or is being replaced.
+    wire jump_far=ext && instruction_i[15:6]==10'h3e8;
+    wire crossing=jump_far && (second_q || halves_match_i);
     reg condition;
     always @* case(instruction_i[9:7])
         3'd0: condition=line_get_end_i;
@@ -119,7 +125,7 @@ module pe_seq_proto #(
     wire timed_wait=ext && instruction_i[15:3]==13'h1623;  // ends at the level or with the timer
     wire level_match=input_ready_i && (input_levels_i[instruction_i[1:0]]==instruction_i[2]);
     wire qualified=(period_i!=0 && qualify_periods_q>=instruction_i[9:3]);
-    wire branch_taken=(opcode==4'h9) ||
+    wire branch_taken=(opcode==4'h9) || crossing ||
         (opcode==4'hd && accumulator_q[instruction_i[10:6]]==instruction_i[5]) ||
         (instruction_i[15:6]==10'h3c8 && loop_remaining_q>8'd1) || (jump_if && condition==instruction_i[6]) ||
         (jump_pin && input_levels_i[instruction_i[8:7]]==instruction_i[6]);
@@ -139,7 +145,7 @@ module pe_seq_proto #(
                         (qualify && instruction_i[9:3]!=0));
             4'hd: legal=(target<PROGRAM_WORDS);
             4'hf: legal=(instruction_i[11:8]==4'h1 && instruction_i[7:0]!=0) ||
-                        ((instruction_i[11:6]==6'h08 || jump_if || jump_pin) && target<PROGRAM_WORDS);
+                        ((instruction_i[11:6]==6'h08 || jump_if || jump_pin || jump_far) && target<PROGRAM_WORDS);
             default: legal=0;
         endcase
         if(offer && legal) begin
@@ -170,10 +176,11 @@ module pe_seq_proto #(
         end
     end
     always @(posedge clk_i or negedge reset_n_i) begin
-        if(!reset_n_i) begin pc_q<=0; accumulator_q<=0; fault_q<=0; loop_remaining_q<=0; end
-        else if(initialize_i) begin pc_q<=0; accumulator_q<=0; fault_q<=0; loop_remaining_q<=0; end
+        if(!reset_n_i) begin pc_q<=0; accumulator_q<=0; fault_q<=0; loop_remaining_q<=0; second_q<=0; end
+        else if(initialize_i) begin pc_q<=0; accumulator_q<=0; fault_q<=0; loop_remaining_q<=0; second_q<=0; end
         else if(offer && execution_allowed_i && !legal) fault_q<=1;
         else if(retire_o) begin
+            if(crossing) second_q<=!second_q;
             pc_q<=branch_taken?{1'b0,target[AW-1:0]}:(pc_q+{{(AW-1){1'b0}},skip,!skip});
             case(opcode)
                 4'h0: if(line_get_o) begin

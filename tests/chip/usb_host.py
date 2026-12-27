@@ -11,7 +11,7 @@ from cocotb.utils import get_sim_time
 log = logging.getLogger("cocotb.usb")
 BIT_PS = 1e12 / 1.5e6
 OUT, IN, SETUP, DATA0, DATA1 = 0xE1, 0x69, 0x2D, 0xC3, 0x4B
-ACK, NAK = 0xD2, 0x5A
+ACK, NAK, STALL = 0xD2, 0x5A, 0x1E
 
 
 def crc16(data):
@@ -178,6 +178,23 @@ class UsbHost:
             await self.bits(4)
             return answer[1:-2]
         raise AssertionError(f"device never had data, last answer {answer}")
+
+    async def refused(self, setup, data=b"", lose_first=False):
+        """A request the device does not know must end in STALL, not in silence or NAK."""
+        await self.give(SETUP, DATA0, setup)
+        if data:
+            await self.give(OUT, DATA1, data)
+        for _ in range(400):
+            await self.token(IN)
+            answer = await self.receive()
+            await self.bits(20)
+            if answer == bytes([STALL]):
+                if not lose_first:
+                    return
+                lose_first = False
+            else:
+                assert answer == bytes([NAK]), f"expected STALL, got {answer}"
+        raise AssertionError("no STALL")
 
     async def _again(self, endpoint):
         await self.token(IN, endpoint=endpoint)

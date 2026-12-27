@@ -39,7 +39,7 @@ module loader_fv #(
     wire [1:0] bank_valid;
     wire [INDEX_WIDTH-1:0] words_accepted;
 
-    pe_image_loader #(.CHANNEL_ID(CHANNEL_ID), .IMAGE_WORDS(IMAGE_WORDS)) dut (
+    pe_image_loader #(.CHANNEL_ID(CHANNEL_ID), .IMAGE_WORDS(IMAGE_WORDS)) dut (.second_running_i(1'b0), .halves_match_o(), 
         .clk_i(clk), .reset_n_i(reset_n),
         .active_bank_i(active_bank), .staging_locked_i(staging_locked),
         .commit_accept_i(commit_accept), .store_pending_i(store_pending),

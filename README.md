@@ -64,7 +64,7 @@ PIO are in the [proposal](protocol-emulator-proposal.md).
 ```
 
 - **Two channels**, each with an active and a staging bank of 48 words, so
-  four private banks in total. Program storage is latch-based, and being
+  four private banks in total. A long program can use both banks of its channel. Program storage is latch-based, and being
   measured against flip-flops.
 - **Sequencer** executing uploaded programs ([instruction set](docs/instruction-set.md)), with generic primitives for clock
   division, event counting, synchronized input observation and shifting.
@@ -98,7 +98,7 @@ the packet protocols; it now does. A board demonstration remains pending.
 | SPI controller programs | Mode 0 with fixed bursts of 1–255 bytes in 13 words; modes 1, 2 and 3 one byte at a time in 19 or 20 words. Full-duplex |
 | SPI device programs | Fixed-byte push-pull reply and [two-register open-drain ID/status device](docs/gpt-spi-register-pair-handoff.md), each 31 words; wire tests and Python-host swaps pass; electrical constraints apply |
 | I2C programs (up to 43 words) | Write, multi-byte read, combined write + repeated-START read, bounded bus clear. In simulation, write, single-byte read and a combined register read meet the Standard and Fast mode limits checked by `tests/chip/test_i2c_speed.py`: 90 and 351 kHz with the slowest edges allowed, 100 and 392 kHz with sharp ones. Data is held 350 ns after the clock falls |
-| Low-speed USB device | Enumerates against an independent host model in simulation, 48 of 48 words. With host code only, the same program is a USB keyboard. Not yet tried on real hardware |
+| Low-speed USB device | Enumerates against an independent host model in simulation, 34 and 23 words in two halves. With host code only, the same program is a USB keyboard. Not yet tried on real hardware |
 | 10BASE-T transmit | Valid frames and link pulses in simulation at 20 MHz, 33 of 48 words. Transmit only. Not yet tried on real hardware |
 | Other protocols | [Ten programs for 1-Wire, WS2812, JTAG, SWD, NEC infrared, PS/2, MDIO and part of CAN](docs/surprise-protocols.md), first written without changing the hardware. Simulation only |
 | Live swap | Peer pin timing checked through load, activation, timeout and reset |

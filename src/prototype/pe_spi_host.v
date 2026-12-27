@@ -21,6 +21,7 @@ module pe_spi_host #(
     input wire [15:0] rx_data_i,
     input wire [1:0] active_bank_i, ready_i, valid_i, error_i, seq_fault_i,
     input wire [1:0] runtime_active_i, rx_overflow_i,
+    input wire [1:0] second_i,
     input wire [11:0] pc_i, input wire [2*FW-1:0] tx_count_i,
     input wire [2*FW-1:0] rx_count_i, input wire [31:0] resident_tag_i,
     input wire [1:0] update_pending_i, timeout_i,
@@ -121,6 +122,7 @@ module pe_spi_host #(
                 payload[6]=seq_fault_i[ch]; payload[7]=rx_overflow_i[ch];
                 payload[8]=runtime_active_i[ch]; payload[14:9]=pc_i[ch*6 +: 6];
                 payload[15 +: FW]=tx_count_i[ch*FW +: FW];
+                if(EXTENDED!=0) payload[20]=second_i[ch];
                 if(arg==1) begin
                     payload=0;
                     payload[15:0]=resident_tag_i[ch*16 +: 16];

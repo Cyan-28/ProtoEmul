@@ -135,6 +135,22 @@ async def typing(dut, rate_error):
 
 
 @cocotb.test(timeout_time=60, timeout_unit="ms")
+async def unknown_requests(dut):
+    """Requests the keyboard does not support, one with its answer lost on the way."""
+    usb, control, finish = await plug_in(dut)
+    await usb.refused(get(0x80, 0x0600, 0, 10))  # what every PC asks first
+    assert len(await usb.control_read(get(0x80, 0x0100, 0, 64))) == 18
+    await set_address(usb, 7)
+    await usb.control_write(CONFIGURE)
+    await usb.refused(get(0x80, 0x0600, 0, 10), lose_first=True)
+    await usb.refused(bytes.fromhex("4001000000000300"), b"abc")
+    # Without another request on endpoint 0, reports must still get through.
+    control["text"] = "ok"
+    assert await typed(usb, 2, DATA0) == "ok"
+    await finish()
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
 async def waiting_report(dut):
     """A report the PC does not collect must not block other traffic, or be lost."""
     usb, control, finish = await plug_in(dut)

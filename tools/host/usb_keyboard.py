@@ -39,6 +39,7 @@ class UsbKeyboard(UsbFirmware):
     def on_write(self, kind, request, value, written):
         if (kind, request) == (0x21, 9) and written:
             self.lights = written[0]  # bit 0 num lock, bit 1 caps lock
+        return kind == 0x21 and request in (9, 10, 11)  # report, idle rate, protocol
 
     def read(self, kind, request, value):
         if (kind, request) == (0xA1, 1):
