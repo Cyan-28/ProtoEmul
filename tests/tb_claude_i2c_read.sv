@@ -34,7 +34,7 @@
 // the design produces, so the host readback is checked against a value this file
 // decided. No GPT model is called.
 module tb_claude_i2c_read;
-    parameter integer DEPTH = 32;
+    parameter integer DEPTH = 48;
     parameter integer USE_LATCHES = 0;
     parameter integer HALF = 8;
     // The 112-address sweep is on by default, because closing the breadth gap is the

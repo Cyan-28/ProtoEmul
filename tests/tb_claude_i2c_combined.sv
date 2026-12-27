@@ -32,7 +32,7 @@
 // level sensitive while SCL is low, because the controller holds SCL low while
 // waiting for a host token and an edge-triggered target would miss the first bit.
 module tb_claude_i2c_combined;
-    parameter integer DEPTH = 32;
+    parameter integer DEPTH = 48;
     parameter integer USE_LATCHES = 0;
     parameter integer HALF = 8;
     localparam integer WORDS  = DEPTH + 4;

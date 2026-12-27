@@ -44,17 +44,17 @@ try {
     # Exclude OSS CAD runtime DLLs even when the caller already added them.
     $env:PATH=(Resolve-Path $IcarusBin).Path+';'+(Resolve-Path $RuntimeBin).Path+';'+(Join-Path $env:SystemRoot 'System32')
     foreach($latches in @(1,0)){
-        $sim="$relative/32_$latches.vvp"
+        $sim="$relative/48_$latches.vvp"
         Run $compiler @('-g2012','-Wall','-s','tb_i2c_bus_clear',"-Ptb_i2c_bus_clear.USE_LATCHES=$latches",'-o',$sim,
             '-c','programmable-proto.f','src/bench/tb_i2c_bus_clear.sv') "compile_$latches.log"
-        Run $runtime @($sim,"+vectors=$relative/32.mem") "simulate_$latches.log"
+        Run $runtime @($sim,"+vectors=$relative/48.mem") "simulate_$latches.log"
         if(!(Select-String -LiteralPath (Join-Path $out "simulate_$latches.log") -SimpleMatch "PASS i2c_bus_clear USE_LATCHES=$latches " -Quiet)){
             throw "Missing I2C bus clear PASS: $latches"
         }
     }
     if($Mutations){
         foreach($mutant in $mutants){
-            Run $runtime @($sim,"+vectors=$relative/$($mutant.Name)/32.mem") "mutation_$($mutant.Name).log" $mutant.Failure
+            Run $runtime @($sim,"+vectors=$relative/$($mutant.Name)/48.mem") "mutation_$($mutant.Name).log" $mutant.Failure
         }
         Write-Output 'PASS i2c_bus_clear mutations=7 assertion-detected'
     }

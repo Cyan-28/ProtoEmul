@@ -1,7 +1,34 @@
 # Verification plan
 
-Revised 16 September 2026. **All checks below are planned, not run.** There is no
-model, RTL, proof result or synthesis report in this workspace.
+Planned 16 September 2026, before any hardware existed. What has been done since is summarised
+here, as of 27 December 2026. The plan itself follows unchanged, except for section 6. It predates the
+48-word banks, the packet line engine and the 8x4-tile target.
+
+**Done**
+
+- *Parts, proven without a time limit:* the swap guard, pin driver, image loader, bit timer, input
+  path and activation controller, storage (16 and 32 words, also as latches), the packet queue, and the basic
+  instructions with 16 and 32 words.
+- *Parts, checked to a fixed number of clocks only:* the assembled channel with its packet
+  queues (18 clocks) and the extended instruction set with 32, 48 and 64 words (10 clocks).
+- *Simulation:* swap of one channel with unchanged pin timing on the other, a real Python client on
+  the SPI pins with injected faults, and independent decoders for UART, SPI, I2C, USB, Ethernet and
+  the [other protocols](surprise-protocols.md). Random programs, packets, resets and swaps run on the whole chip.
+- *Do the checks notice bugs?* Faults planted in the hardware, programs and test peers are detected. Two
+  independent reviews found bugs that the checks had missed; see the [findings](review-findings.md).
+
+**Not done**
+
+- No property P1 to P10 is proven for the whole chip. In particular there is no proof that the two
+  complete channels are isolated, only proofs of the storage and simulation of the rest.
+- The packet line engine has no formal proof, only simulation.
+- The guard is proven with a 3-bit watchdog, and the older queue at depths 1 to 3.
+- Most safe-flag and swap-offset cases in sections 3 and 4 were run for some programs, not all.
+- The chip-pin tests on RTL use flip-flops in place of the latch store. Latch timing rests on layout analysis.
+- Nothing has run on a board or with a real device.
+
+Scope and results are in the [status report](../reports/claude-verification-status.md), which covers the
+work up to October, and [judge readiness](gpt-judge-readiness.md).
 
 Tools are constrained to open-source and free alternatives; the selection and the
 authoring rules it forces are in the
@@ -242,8 +269,8 @@ or thresholds.
 
 Retain source/tool/PDK revisions, invocation scripts, image sizes, seeds,
 waveforms, decoder results, property statements, assumptions and proof logs.
-For each property report proven, bounded-to-N, failing or not run. All are
-currently **not run**.
+For each property report proven, bounded-to-N, failing or not run. The current state is
+summarised at the top of this page.
 
 Report host transfer, CRC completion, commit-to-boundary wait, pointer selection,
 initialization/release and first replacement-service latency separately. The old

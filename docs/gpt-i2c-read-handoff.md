@@ -1,5 +1,9 @@
 # Single-byte I2C read experiment
 
+> **27 December 2026.** Historical record. The program now has 37 words instead of 30 and needs
+> the 48-word banks: SDA moves 350 ns after SCL falls, where this version gave 50 ns
+> ([review finding 5](review-findings.md)). Sizes, depths and timings below are for the earlier version.
+
 29 September 2026. Developer implementation and regression complete. The contract
 was published before changing the shared sequencer for independent review.
 

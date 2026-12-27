@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 module tb_i2c_read;
     parameter integer USE_LATCHES=1;
-    localparam integer WORDS=36,RECORD=40;
+    localparam integer WORDS=52,RECORD=56;
     reg clk=0,reset_n=0,command=0,channel=0,target=1;
     reg [1:0] local_n=3,ce=3,op=0,commit=0,stream=0;
     reg host_pop=1,address_token=0;
@@ -43,7 +43,7 @@ module tb_i2c_read;
     reg transaction=0,captured=0,peer_decoding=0,nack=0;
     reg [7:0] observed,held_pads,held_oes;
     string vector_path;
-    pe_programmable_proto #(.DEPTH(32),.USE_LATCHES(USE_LATCHES)) dut (
+    pe_programmable_proto #(.DEPTH(48),.USE_LATCHES(USE_LATCHES)) dut (
         .clk_i(clk),.reset_n_i(reset_n),.channel_reset_n_i(local_n),.execution_enable_i(ce),
         .command_i(command),.command_channel_i(channel),.command_bank_i(target),.operation_i(op),
         .index_i(index),.data_i(data),.tag_i(tag),.crc_i(crc),.load_accept_o(accept),.load_reject_o(reject),.load_retry_o(retry),
@@ -236,14 +236,14 @@ module tb_i2c_read;
         tick;reset_n=1;load_image(0);load_image(1);commit=3;#1;check(ca==3,"bootstrap multi-read and UART");tick;commit=0;
         repeat(12)tick;stream[1]=1;drain;
         load_image(2);stuck=1;request(80,4,8'h96,0);
-        while(pc[5:0]!=14 || !target_scl || oes[1])tick;
+        while(pc[5:0]!=18 || !target_scl || oes[1])tick;
         captured=0;peer_before=decoded;commit=1;#1;check(ca[0] && !capture[0],"stretched read cannot capture update");tick;commit=0;
         repeat(200)tick;
-        check(pc[5:0]==14 && !captured && !error[0] && !scl && decoded>peer_before,"stretch waits for actual SCL high");
-        stuck=0;while(received==0)tick;while(pc[5:0]!=21)tick;
+        check(pc[5:0]==18 && !captured && !error[0] && !scl && decoded>peer_before,"stretch waits for actual SCL high");
+        stuck=0;while(received==0)tick;while(pc[5:0]!=25)tick;
         peer_before=decoded;repeat(200)tick;
         check(!captured && transaction && !scl && decoded>peer_before,"first data token starvation remains unsafe");
-        data_byte(0);while(pc[5:0]!=21)tick;repeat(200)tick;
+        data_byte(0);while(pc[5:0]!=25)tick;repeat(200)tick;
         check(!captured && transaction && !scl,"intermediate ACK cannot make host starvation safe");
         data_byte(0);data_byte(0);data_byte(1);
         while(!captured)tick;half_period=13;while(!valid[0])tick;drain;
@@ -258,18 +258,18 @@ module tb_i2c_read;
         // Four-byte case blocks final PUSH; five-byte case blocks an intermediate
         // PUSH while the final token remains queued and must survive pending update.
         for(integer length=4;length<=5;length++)begin
-            host_pop=0;ack_before=read_bytes;request(84,length,8'hFC,0);while(pc[5:0]!=21)tick;
+            host_pop=0;ack_before=read_bytes;request(84,length,8'hFC,0);while(pc[5:0]!=25)tick;
             for(integer i=0;i<length;i++)token(i==length-1,0);
-            while(pc[5:0]!=25 || read_bytes!=ack_before+4)tick;
+            while(pc[5:0]!=29 || read_bytes!=ack_before+4)tick;
             load_image(length==4?2:0);captured=0;peer_before=decoded;commit=1;#1;check(ca[0] && !capture[0],"blocked data response cannot capture update");tick;commit=0;
             repeat(200)tick;
-            check(pc[5:0]==25 && transaction && !scl && !captured && decoded>peer_before,"RX-full retains unfinished read");
+            check(pc[5:0]==29 && transaction && !scl && !captured && decoded>peer_before,"RX-full retains unfinished read");
             if(length==5)check(tx_count[2:0]==1,"final token remains queued while intermediate response is blocked");
             host_pop=1;while(!captured)tick;half_period=length==4?13:8;while(!valid[0])tick;drain;
         end
         // Pending watchdog expires even with execution disabled at a token wait.
         load_image(2);ack_before=received;request(85,4,8'h55,0);while(received==ack_before)tick;
-        data_byte(0);while(pc[5:0]!=21)tick;held_pads=pads;held_oes=oes;ce[0]=0;timeout_value[15:0]=32;
+        data_byte(0);while(pc[5:0]!=25)tick;held_pads=pads;held_oes=oes;ce[0]=0;timeout_value[15:0]=32;
         commit=1;#1;check(ca[0] && !capture[0],"starved continuation enters unsafe drain");tick;commit=0;
         for(deadline=1;deadline<=32;deadline++)begin
             #1;check(!retire[0] && expired[0]==(deadline==32),"token timeout counts system clocks with execution disabled");tick;
@@ -279,7 +279,7 @@ module tb_i2c_read;
         // Complete responses still do not establish STOP completion.
         load_image(2);ack_before=received;request(86,2,8'hAA,0);while(received==ack_before)tick;data_byte(0);
         ack_before=read_bytes;token(1,0);while(read_bytes==ack_before)tick;stuck=1;
-        while(pc[5:0]!=30 || oes[1])tick;
+        while(pc[5:0]!=37 || oes[1])tick;
         check(received==acknowledged && transaction && !scl,"full response can precede a stuck STOP");
         timeout_value[15:0]=32;commit=1;#1;check(ca[0] && !capture[0],"unfinished STOP enters unsafe drain");tick;commit=0;
         for(deadline=1;deadline<=32;deadline++)begin

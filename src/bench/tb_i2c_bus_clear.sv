@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 module tb_i2c_bus_clear;
     parameter integer USE_LATCHES=1;
-    localparam integer WORDS=36,RECORD=40;
+    localparam integer WORDS=52,RECORD=56;
     reg clk=0,reset_n=0,command=0,channel=0,target=1;
     reg [1:0] local_n=3,ce=3,op=0,commit=0,stream=0;
     reg host_pop=1;
@@ -36,7 +36,7 @@ module tb_i2c_bus_clear;
     reg transaction=0,captured=0,peer_decoding=0;
     reg [7:0] observed,held_pads,held_oes;
     string vector_path;
-    pe_programmable_proto #(.DEPTH(32),.USE_LATCHES(USE_LATCHES)) dut (
+    pe_programmable_proto #(.DEPTH(48),.USE_LATCHES(USE_LATCHES)) dut (
         .clk_i(clk),.reset_n_i(reset_n),.channel_reset_n_i(local_n),.execution_enable_i(ce),
         .command_i(command),.command_channel_i(channel),.command_bank_i(target),.operation_i(op),
         .index_i(index),.data_i(data),.tag_i(tag),.crc_i(crc),.load_accept_o(accept),.load_reject_o(reject),.load_retry_o(retry),

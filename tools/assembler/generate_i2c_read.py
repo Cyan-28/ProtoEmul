@@ -28,13 +28,13 @@ def generate(folder,mutation=None):
     for text,ch,bank,tag,period,count,width,lsb in (
         (source,0,1,0x431,8,1,8,False),(uart,1,1,0x432,11,10,16,True),
         (source,0,0,0x433,13,1,8,False)):
-        _,packed,used=make_image(text,32,ch,bank,tag,period,count,width,lsb)
-        assert used==(32 if ch==0 else 12)
+        _,packed,used=make_image(text,48,ch,bank,tag,period,count,width,lsb)
+        assert used==(39 if ch==0 else 12)
         images.append(packed)
-    (folder/'32.mem').write_bytes(''.join(f'{word:04x}\n' for image in images
+    (folder/'48.mem').write_bytes(''.join(f'{word:04x}\n' for image in images
         for word in dev_image.vector_words(image)).encode('ascii'))
-    (folder/'32.json').write_text(json.dumps(images,indent=2)+'\n',encoding='utf-8')
-    print(f'Generated I2C multi-read/UART images: depth=32, H=8/13, mutation={mutation}')
+    (folder/'48.json').write_text(json.dumps(images,indent=2)+'\n',encoding='utf-8')
+    print(f'Generated I2C multi-read/UART images: depth=48, H=8/13, mutation={mutation}')
 
 if __name__=='__main__':
     parser=argparse.ArgumentParser(description=__doc__)

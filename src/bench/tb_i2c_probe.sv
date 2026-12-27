@@ -1,7 +1,7 @@
 `timescale 1ns/1ps
 module tb_i2c_probe;
     parameter integer USE_LATCHES=1;
-    localparam integer DEPTH=32,WORDS=36,IW=6,RECORD=40;
+    localparam integer DEPTH=48,WORDS=52,IW=6,RECORD=56;
     reg clk=0,reset_n=0,command=0,channel=0,target=1;
     reg [1:0] local_n=3,ce=3,op=0,commit=0,stream=0;
     reg host_pop=1;
@@ -35,7 +35,7 @@ module tb_i2c_probe;
     reg [7:0] observed,expected_byte,held_pads,held_oes;
     reg nack;
     string vector_path;
-    pe_programmable_proto #(.DEPTH(32),.USE_LATCHES(USE_LATCHES)) dut (
+    pe_programmable_proto #(.DEPTH(48),.USE_LATCHES(USE_LATCHES)) dut (
         .clk_i(clk),.reset_n_i(reset_n),.channel_reset_n_i(local_n),.execution_enable_i(ce),
         .command_i(command),.command_channel_i(channel),.command_bank_i(target),.operation_i(op),
         .index_i(index),.data_i(data),.tag_i(tag),.crc_i(crc),.load_accept_o(accept),.load_reject_o(reject),.load_retry_o(retry),
@@ -169,22 +169,22 @@ module tb_i2c_probe;
         check(pc[5:0]==2 && started==0 && !sda,"busy initial SDA prevents START until bus-free qualification");
         target_sda=0;drain;
         load_image(2);stuck=1;supply(1);
-        while(pc[5:0]!=12 || !target_scl || oes[1])tick;
+        while(pc[5:0]!=16 || !target_scl || oes[1])tick;
         captured=0;peer_before=decoded;commit=1;#1;check(ca[0] && !capture[0],"stretched probe cannot capture an update");tick;commit=0;
         repeat(200)tick;
-        check(pc[5:0]==12 && !captured && !error[0] && !scl && decoded>peer_before,"stretch waits for actual SCL high before retirement");
+        check(pc[5:0]==16 && !captured && !error[0] && !scl && decoded>peer_before,"stretch waits for actual SCL high before retirement");
         stuck=0;while(!captured)tick;half_period=13;while(!valid[0])tick;drain;
         check(bank[0]==0 && stopped==1,"replacement follows STOP and bus free");
         stop_before=stopped;supply(112);drain;check(stopped==stop_before+112,"all ordinary addresses at H=13");
         load_image(0);host_pop=0;supply(5);
-        while(pc[5:0]!=24 || acknowledged-received<5)tick;
+        while(pc[5:0]!=32 || acknowledged-received<5)tick;
         check(transaction && !scl && !active[0],"RX-full response stalls before STOP");
         captured=0;peer_before=decoded;commit=1;#1;check(ca[0] && !capture[0],"RX backpressure prevents capture before STOP");tick;commit=0;
-        repeat(200)tick;check(!captured && pc[5:0]==24 && decoded>peer_before,"blocked ACK response preserves unsafe transaction");
+        repeat(200)tick;check(!captured && pc[5:0]==32 && decoded>peer_before,"blocked ACK response preserves unsafe transaction");
         host_pop=1;while(!captured)tick;half_period=8;while(!valid[0])tick;drain;
         stop_before=stopped;supply(112);drain;check(stopped==stop_before+112,"all ordinary addresses at H=8");
         load_image(2);stuck=1;supply(1);
-        while(pc[5:0]!=12 || !target_scl || oes[1])tick;
+        while(pc[5:0]!=16 || !target_scl || oes[1])tick;
         held_pads=pads;held_oes=oes;timeout_value[15:0]=32;commit=1;#1;check(ca[0] && !capture[0],"stuck clock enters unsafe drain");tick;commit=0;
         for(deadline=1;deadline<=32;deadline++) begin
             #1;check(!retire[0] && expired[0]==(deadline==32),"stretch timeout counts system clocks without retirements");tick;
@@ -199,7 +199,7 @@ module tb_i2c_probe;
         // low during STOP setup after the host already received its response.
         load_image(2);ack_before=acknowledged;supply(1);
         while(acknowledged==ack_before)tick;
-        stuck=1;while(pc[5:0]!=28 || oes[1])tick;
+        stuck=1;while(pc[5:0]!=40 || oes[1])tick;
         check(received==acknowledged && transaction && !scl,"response can precede a stuck STOP");
         commit=1;#1;check(ca[0] && !capture[0],"delivered ACK cannot make an unfinished STOP safe");tick;commit=0;
         for(deadline=1;deadline<=32;deadline++) begin

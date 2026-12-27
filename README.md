@@ -33,9 +33,9 @@ This design makes the boundary explicit:
 placed it after a real STOP. What the hardware does enforce is that no swap
 happens unless the program has declared the boundary.
 
-These are verification targets, not yet proven results. The full argument,
-comparison with PIO and verification plan are in the
-[proposal](protocol-emulator-proposal.md).
+How far each of these is tested or proven is in the [Status](#status) table and in the
+[verification plan](docs/verification-plan.md). The full argument and comparison with
+PIO are in the [proposal](protocol-emulator-proposal.md).
 
 ## Architecture
 
@@ -60,8 +60,8 @@ comparison with PIO and verification plan are in the
   measured against flip-flops.
 - **Sequencer** executing uploaded programs ([instruction set](docs/instruction-set.md)), with generic primitives for clock
   division, event counting, synchronized input observation and shifting.
-- **Packet line engine**, shared, for NRZ, NRZI and Manchester lines with bit
-  stuffing and CRC, all set by the host. See
+- **Packet line engine**, shared, for NRZ and NRZI lines, and Manchester for sending
+  only, with bit stuffing and CRC, all set by the host. See
   [docs/packet-instructions.md](docs/packet-instructions.md).
 - **Loader** with streaming CRC and per-bank tag and validity, so a bad or
   partial image is never activated.
@@ -90,7 +90,7 @@ remains pending.
 | UART TX/RX programs | Pass, including back-to-back RX and live baud-rate swap with an unchanged peer stream |
 | SPI controller programs | Mode 0 with fixed bursts of 1–255 bytes in 13 words; modes 1, 2 and 3 one byte at a time in 19 or 20 words. Full-duplex |
 | SPI device programs | Fixed-byte push-pull reply and [two-register open-drain ID/status device](docs/gpt-spi-register-pair-handoff.md), each 31 words; wire tests and Python-host swaps pass; electrical constraints apply |
-| I2C programs (up to 32 words) | Write, multi-byte read, combined write + repeated-START read, bounded bus clear. In simulation with worst-case rise times, write and single-byte read meet the Standard and Fast mode limits checked by `tests/chip/test_i2c_speed.py`, at 97 and 333 kHz |
+| I2C programs (up to 43 words) | Write, multi-byte read, combined write + repeated-START read, bounded bus clear. In simulation, write, single-byte read and a combined register read meet the Standard and Fast mode limits checked by `tests/chip/test_i2c_speed.py`: 90 and 351 kHz with the slowest edges allowed, 100 and 392 kHz with sharp ones. Data is held 350 ns after the clock falls |
 | Low-speed USB device | Enumerates against an independent host model in simulation, 48 of 48 words. With host code only, the same program is a USB keyboard. Not yet tried on real hardware |
 | 10BASE-T transmit | Valid frames and link pulses in simulation at 20 MHz, 33 of 48 words. Transmit only. Not yet tried on real hardware |
 | Other protocols | [Ten programs for 1-Wire, WS2812, JTAG, SWD, NEC infrared, PS/2, MDIO and part of CAN](docs/surprise-protocols.md), first written without changing the hardware. Simulation only |
@@ -115,8 +115,14 @@ Requires the OSS CAD Suite (Icarus Verilog, Yosys, SymbiYosys) on Windows with
 MSYS2.
 
 ```sh
-. flow/env.sh && sh flow/run_all.sh     # every check group
+. flow/env.sh && sh flow/run_all.sh     # formal, block and prototype checks
+bash tests/run_all_chip.sh              # chip-pin, packet engine and USB host-code tests
 ```
+
+The second command needs only Python with cocotb 2.1.0 and Icarus Verilog. It is what runs
+the USB, Ethernet, packet and added-protocol tests; the first one does not. The chip-pin
+tests replace the latch program store with flip-flops (`PE_SIM_FLOP_STORE`), so they say
+nothing about the latches. That rests on the formal checks and the gate-level test.
 
 Individual simulations have their own `run-*.ps1` script in the repository
 root, for example `run-programmable-proto.ps1` or `run-spi-host.ps1`. Groups
@@ -127,12 +133,15 @@ whose tools can't run on the host are reported as skipped, never as passed.
 | Path | Contents |
 |---|---|
 | `src/` | RTL. `src/bench/` has testbenches and fixtures; `src/demo/` and `src/fpga/` have the demo tops |
-| `programs/` | Assembly for the UART, SPI and I2C programs |
+| `programs/` | Assembly for UART, SPI, I2C, USB, Ethernet and the [other protocols](docs/surprise-protocols.md) |
 | `model/` | Executable Python model of the sequencer, checked against the RTL |
 | `formal/` | SymbiYosys and EQY properties |
 | `flow/` | Check, synthesis, area and mutation-test scripts |
 | `tools/host/` | Host client, image packer and UART checker |
-| `test/` | Chip-pin cocotb test, run on RTL and on the hardened netlist |
+| `test/` | The Tiny Tapeout cocotb test: UART and SPI at the chip pins, on RTL and on the hardened netlist |
+| `tests/chip/` | Chip-pin cocotb tests of the other protocols, SPI modes and I2C timing, random programs and packets, and planted faults. RTL only |
+| `tests/line/` | Tests of the packet line engine on its own |
+| `tests/` | Independent decoders and checks used by `flow/`, and the USB host-code tests |
 | `docs/` | Design notes and per-milestone handoffs |
 | `reports/` | Verification status and deliverable manifests |
 

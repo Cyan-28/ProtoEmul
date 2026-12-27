@@ -103,7 +103,7 @@ port names, not a URL loopback transport.
 ## Single-byte I2C read response helper
 
 [i2c_read1.py](i2c_read1.py) encodes requests and validates the development FIFO
-responses from the [30-word direct-read program](../../docs/gpt-i2c-read-handoff.md).
+responses from the [37-word direct-read program](../../docs/gpt-i2c-read-handoff.md).
 It performs no transport or hardware access. `request_byte(0x50)` returns `0xa1`;
 `decode_response(0x50, [0x42, 0x96])` returns `0x96`, while `[0x43]` returns
 `None` for address NACK. ACK requires exactly two bytes, NACK exactly one.
@@ -122,7 +122,7 @@ Run `python -m unittest discover -s tools/host -p test_i2c_read1.py -v` to check
 ## Multi-byte I2C read session
 
 [i2c_read.py](i2c_read.py) supplies `ReadSession(address, length)` for the
-[32-word host-paced read program](../../docs/gpt-i2c-multiread-handoff.md).
+[39-word host-paced read program](../../docs/gpt-i2c-multiread-handoff.md).
 It performs no transport access. Call `next_token()` for the address, pass the
 FIFO response to `accept_response()`, then repeat for each data byte. The helper
 emits ACK tokens for intermediate bytes and one final NACK token. It refuses a
@@ -148,7 +148,7 @@ length, ACK-policy, response-order, rejection and malformed-input tests.
 
 [i2c_combined1.py](i2c_combined1.py) supplies
 `CombinedReadSession(address, prefix)` for the separate
-[32-word combined program](../../programs/i2c_combined1_proto.asm).
+[39-word combined program](../../programs/i2c_combined1_proto.asm).
 The nonempty byte prefix can be a register address or a longer device command.
 This session receives exactly **one** byte. It does no transport I/O.
 

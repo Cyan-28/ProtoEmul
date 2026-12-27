@@ -24,7 +24,7 @@ programmable bit-rate timer, a shift engine and open-drain output support.
 One channel at a time can also use the packet line engine. It handles the parts of
 a packet protocol that are too fast for instructions: line coding (NRZ, NRZI or
 Manchester), bit stuffing, CRC up to 32 bits, sync detection and end-of-packet
-markers. All of these are host settings, so USB and Ethernet use the same hardware.
+markers. Manchester is for sending only. All of these are host settings, so USB and Ethernet use the same hardware.
 Packet contents, replies and retries stay in the program.
 `docs/packet-instructions.md` has the details.
 
@@ -42,7 +42,7 @@ times must each be at least four system clocks. At 20 MHz that allows up to
    channel. `tools/host/spi_client.py` implements these steps in Python over any
    function that performs one 17-byte SPI exchange.
 3. For a UART transmitter, load `programs/uart_tx_8n1_proto.asm` into channel 0
-   with a period of 208 clocks. This gives about 115200 baud on `uio[0]`.
+   with a period of 174 clocks. This gives about 115200 baud on `uio[0]`.
 4. Queue bytes with the client's `put_byte` and watch them on a serial terminal.
 
 The program memory is lost when the design is deselected or powered off, so upload

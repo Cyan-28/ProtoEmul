@@ -1,7 +1,9 @@
 """I2C bus timing at the chip's pins against the Standard and Fast mode limits.
 
-Rising edges are late by the slowest rise the mode allows, and the device answers as
-late as the mode allows. Limits are from the I2C-bus specification, UM10204 table 10.
+Each mode runs twice: with the slowest rise it allows, and with sharp edges, where the
+same program is at its fastest. The device answers as late as the mode allows. Limits are
+from the I2C-bus specification, UM10204 table 10 and its note 3 (hold_data). hold_data is
+measured on the chip's own pins, because a slow rise would hide an early release.
 """
 from pathlib import Path
 import sys
@@ -19,11 +21,12 @@ from spi_client import SpiClient  # noqa: E402
 
 SDA, SCL = 4, 5   # channel 1's pins 0 and 1
 # Nanoseconds. rise and answer are what we inflict; the rest are minimums we must meet.
+PERIOD = {"standard": 93, "fast": 18}
 MODES = {
-    "standard": dict(period=88, khz=100, rise=1000, answer=3450, low=4700, high=4000, hold_start=4000,
-                     setup_start=4700, setup_data=250, setup_stop=4000, bus_free=4700),
-    "fast": dict(period=22, khz=400, rise=300, answer=900, low=1300, high=600, hold_start=600,
-                 setup_start=600, setup_data=100, setup_stop=600, bus_free=1300),
+    "standard": dict(period=PERIOD["standard"], khz=100, rise=1000, answer=3450, low=4700, high=4000, hold_start=4000,
+                     setup_start=4700, setup_data=250, setup_stop=4000, bus_free=4700, hold_data=300),
+    "fast": dict(period=PERIOD["fast"], khz=400, rise=300, answer=900, low=1300, high=600, hold_start=600,
+                 setup_start=600, setup_data=100, setup_stop=600, bus_free=1300, hold_data=300),
 }
 ADDRESS, REGISTER = 0x50, 0xA7
 
@@ -38,6 +41,7 @@ class Bus:
         self.changed, self.events = Event(), []
         self.written, self.starts, self.stops, self.stretch = [], 0, 0, 0
         self.bit = None
+        self.holds, self.driven, self.pulled = [], 0, 0
 
     def low(self, pin):
         enable, out = int(self.dut.uio_oe.value), int(self.dut.uio_out.value)
@@ -51,6 +55,12 @@ class Bus:
             await First(self.dut.uio_out.value_change, self.dut.uio_oe.value_change, self.changed.wait())
             self.changed.clear()
             await Timer(1, unit="ns")
+            now, driven = get_sim_time("ns"), int(self.dut.uio_oe.value)
+            moved, self.driven = driven ^ self.driven, driven
+            if moved >> SCL & 1 and driven >> SCL & 1:
+                self.pulled = now
+            if moved >> SDA & 1 and driven >> SCL & 1:
+                self.holds.append(now - self.pulled)
             for pin in (SDA, SCL):
                 if self.low(pin) and self.level[pin]:
                     self.set(pin, 0)
@@ -160,9 +170,11 @@ def measure(events):
 
 
 @cocotb.test(timeout_time=60, timeout_unit="ms")
-@cocotb.parametrize(name=list(MODES))
-async def meets_limits(dut, name):
-    mode = MODES[name]
+@cocotb.parametrize(name=list(MODES), edges=["slow", "sharp"])
+async def meets_limits(dut, name, edges):
+    mode = dict(MODES[name])
+    if edges == "sharp":
+        mode["rise"] = 10
     dut.ena.value, dut.rst_n.value, dut.uio_in.value = 1, 0, 0xFF
     pins, bus = chip.Pins(dut), Bus(dut, mode)
     dut.uio_in.value = 0xFF
@@ -198,21 +210,31 @@ async def meets_limits(dut, name):
             client.put_byte(1, 0)
         client.put_byte(1, 0x22)                 # nobody is at this address
         answers.append(get())
-        chip.load(client, 1, (ROOT / "programs/i2c_read1_proto.asm").read_text(encoding="utf-8"), 2, mode["period"])
-        for _ in range(2):
+        chip.load(client, 1, (ROOT / "programs/i2c_read1_proto.asm").read_text(encoding="utf-8"), 2, mode["period"], enable=False)
+        for _ in range(2):                       # both waiting, so the bus-free time is the program's own
             client.put_byte(1, (ADDRESS << 1) | 1)
-            answers += [get(), get()]
+        client.control(1, enabled=True)
+        answers += [get() for _ in range(4)]
+        # A register read: START, address, register number, repeated START, address, data, STOP.
+        chip.load(client, 1, (ROOT / "programs/i2c_combined1_proto.asm").read_text(encoding="utf-8"), 3, mode["period"])
+        for command, byte in ((3, None), (0, ADDRESS << 1), (0, 0x3C), (3, None), (0, ADDRESS << 1 | 1), (0, 0xFF), (2, None)):
+            client.put_byte(1, command)
+            if byte is not None:
+                client.put_byte(1, byte)
+                answers += [get(), get()]
         return answers, client.basic_status(1)
     answers, status = await software()
     await Timer(50, unit="us")
     assert not status["sequencer_fault"] and not status["error"]
-    assert bus.written == [0x12, 0xED, 0x55], bus.written
+    assert bus.written == [0x12, 0xED, 0x55, 0x3C], bus.written
     # A write answers with the NACK bit; a read with the address byte's NACK, then the data.
     assert [a & 1 for a in answers[:6]] == [0, 0, 0, 0, 0, 1], answers
-    assert answers[7::2] == [REGISTER, REGISTER] and answers[6] & 1 == answers[8] & 1 == 0, answers
-    assert bus.starts == bus.stops == 5 and bus.level == {SDA: 1, SCL: 1}
+    assert answers[7:10:2] == [REGISTER, REGISTER] and answers[6] & 1 == answers[8] & 1 == 0, answers
+    assert [a & 1 for a in answers[10::2]] == [0, 0, 0, 1] and answers[-1] == REGISTER, answers
+    assert (bus.starts, bus.stops) == (7, 6) and bus.level == {SDA: 1, SCL: 1}
     seen = measure(bus.events)
-    cocotb.log.info(f"{name}: up to {1e6 / seen['cycle']:.0f} kHz; " + ", ".join(f"{k} {v:.0f}" for k, v in seen.items()))
-    for limit in ("low", "high", "hold_start", "setup_data", "setup_stop", "bus_free"):
+    seen["hold_data"] = min(bus.holds)
+    cocotb.log.info(f"{name}, {edges} edges: up to {1e6 / seen['cycle']:.0f} kHz; " + ", ".join(f"{k} {v:.0f}" for k, v in seen.items()))
+    for limit in ("low", "high", "hold_start", "setup_start", "hold_data", "setup_data", "setup_stop", "bus_free"):
         assert seen[limit] >= mode[limit], f"{limit}: {seen[limit]} ns, needs {mode[limit]}"
     assert seen["cycle"] >= 1e6 / mode["khz"]

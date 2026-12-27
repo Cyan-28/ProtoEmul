@@ -1,5 +1,9 @@
 # Host-paced I2C payload writes
 
+> **27 December 2026.** Historical record. The program now has 38 words instead of 32 and needs
+> the 48-word banks: SDA moves 350 ns after SCL falls, where this version gave 50 ns
+> ([review finding 5](review-findings.md)). Sizes, depths and timings below are for the earlier version.
+
 29 September 2026. Developer regression and source audit complete.
 This extends the [address probe](gpt-i2c-probe-handoff.md)
 with a separate, exactly **32-word** write program. It does not fit depth 16.
