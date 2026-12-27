@@ -77,14 +77,14 @@ class I2c:
         pass
 
     def feed(self, client):
-        waiting = client.queues(1)["rx_count"]
-        for _ in range(waiting):
-            assert client.get_byte(1) == 0, "the device acknowledged, the program says it did not"
-            self.answers += 1
-        if self.answers == 3 * len(self.sent):
-            data = random.randbytes(2)
-            self.sent.append(data)
-            client.put_bytes(1, bytes([0x42 << 1, 1, data[0], 1, data[1], 0]))
+        # Finish the last transaction and start the next, so that a request meets it.
+        while self.answers < 3 * len(self.sent):
+            for _ in range(client.queues(1)["rx_count"]):
+                assert client.get_byte(1) == 0, "the device acknowledged, the program says it did not"
+                self.answers += 1
+        data = random.randbytes(2)
+        self.sent.append(data)
+        client.put_bytes(1, bytes([0x42 << 1, 1, data[0], 1, data[1], 0]))
 
     def wire(self, time, pin, level):
         sda, scl = self.pads.level[self.SDA], self.pads.level[self.SCL]
@@ -203,19 +203,19 @@ async def nothing_is_cut(dut, kind):
     def upload(tag, bank):
         client.upload(make_image(program(traffic.name), 48, channel, bank, tag, traffic.period)[0])
 
-    tag, bank = 2, await bridge(lambda: int(not client.status(channel)["bank"]))()
-    await feed()
-    await upload(tag, bank)
-    for attempt in range(13):
+    # Short limits, until enough requests have ended inside a transaction; then one long one.
+    tag = 1
+    while counts["cancelled"] < 6 or outcome != "swapped":
+        assert tag < 6, f"too few requests met a busy channel to prove much: {counts}"
+        tag, bank = tag + 1, await bridge(lambda: int(not client.status(channel)["bank"]))()
         await feed()
-        await Timer(random.randint(0, 40_000), unit="ns")
-        # Short limits first, so that most requests end inside a transaction.
-        outcome = await ask(tag, bank, random.randint(1, 300) if attempt < 12 else 60000)
-        counts[outcome] += 1
-        if outcome == "swapped":
-            break
-    assert outcome == "swapped"
-    assert counts["cancelled"] >= 3, f"too few requests met a busy channel to prove much: {counts}"
+        await upload(tag, bank)
+        outcome = "cancelled"
+        while outcome == "cancelled":
+            await feed()
+            await Timer(random.randint(0, 40_000), unit="ns")
+            outcome = await ask(tag, bank, 60000 if counts["cancelled"] >= 6 else random.randint(1, 150))
+            counts[outcome] += 1
     await feed()
     await Timer(1500, unit="us")
     if kind == "i2c":
