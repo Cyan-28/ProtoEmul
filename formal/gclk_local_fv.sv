@@ -26,7 +26,7 @@
 // The write payload is SHARED between the channels and is deliberately never reset
 // (src/pe_program_store_local.v:22-25, "Never reset payload/selectors: reset only closes
 // the affected latch gate"). Meanwhile each channel's bank write enable is
-// `local_reset_n && pending_q[channel] && ...`, which is a LEVEL. On the latch variant
+// `pending_q[channel] && ...` (the local reset clears it at once), which is a LEVEL. On the latch variant
 // the bank is transparent while the clock is high, and the shared payload registers
 // update on the clock edge. So the question this harness exists to settle is whether one
 // channel's payload can reach the other channel's bank, or a reset of one channel can
