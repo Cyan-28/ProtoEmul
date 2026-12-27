@@ -27,10 +27,13 @@ module pe_spi_programmable_proto #(
     wire [4:0] line_status;
     wire [31:0] resident_tag;
     wire [1:0] update_pending,timeout_event;
+    wire append,append_flushed;
+    wire [7:0] append_data;
     pe_spi_transport transport (
         .clk_i(clk_i),.reset_n_i(reset_n_i),.cs_n_i(host_cs_n_i),
         .sck_i(host_sck_i),.mosi_i(host_mosi_i),.miso_o(host_miso_o),.miso_oe_o(host_miso_oe_o),
-        .command_o(command),.request_o(request),.response_i(response)
+        .command_o(command),.request_o(request),.response_i(response),
+        .append_i(append),.append_flushed_i(append_flushed),.append_data_i(append_data)
     );
     pe_spi_host #(.DEPTH(DEPTH),.EXTENDED(EXTENDED),.FIFO_DEPTH(FIFO_DEPTH)) host (
         .clk_i(clk_i),.reset_n_i(reset_n_i),.command_i(command),.request_i(request),.response_o(response),
@@ -44,7 +47,8 @@ module pe_spi_programmable_proto #(
         .active_bank_i(active_bank),.ready_i(ready),.valid_i(valid),.error_i(error),.seq_fault_i(seq_fault),
         .runtime_active_i(runtime_active),.rx_overflow_i(rx_overflow),.pc_i(pc),.tx_count_i(tx_count),
         .rx_count_i(rx_count),.resident_tag_i(resident_tag),.update_pending_i(update_pending),.timeout_i(timeout_event),
-        .tx_clear_o(tx_clear),.line_config_o(line_config),.line_index_o(line_index),.line_config_accept_i(line_config_accept),.line_status_i(line_status)
+        .tx_clear_o(tx_clear),.line_config_o(line_config),.line_index_o(line_index),.line_config_accept_i(line_config_accept),.line_status_i(line_status),
+        .append_o(append),.append_flushed_o(append_flushed),.append_data_o(append_data)
     );
     pe_programmable_proto #(.DEPTH(DEPTH),.USE_LATCHES(USE_LATCHES),.EXTENDED(EXTENDED),.FIFO_DEPTH(FIFO_DEPTH)) core (
         .clk_i(clk_i),.reset_n_i(reset_n_i),.channel_reset_n_i(local_reset),.execution_enable_i(enable),

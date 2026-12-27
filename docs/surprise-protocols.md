@@ -4,7 +4,7 @@ Eight protocols added after the hardware was fixed, with programs and settings o
 (the last, CAN, only in part).
 Nothing in `src/` changed for them. Three of the instructions they suggested (`JPIN`, a
 timed pin wait with `STOP`, and `POPS`) were added afterwards, and the PS/2 and infrared
-receivers now use the first two. Each has a chip-pin test in `tests/chip/` against a peer
+receivers now use the first two. So were host commands that move four bytes. Each has a chip-pin test in `tests/chip/` against a peer
 written from the published protocol. Everything here is simulation at 20 MHz with the
 RTL; nothing has been tried on real devices or on the hardened netlist.
 
@@ -39,15 +39,14 @@ What the tests also show, and what each one does to prove that it can fail:
 
 ## What did not fit, or needs care
 
-**WS2812.** The wire takes a byte every 10 us. The host link at its 2.5 MHz limit
-delivers one every 56 us. So:
+**WS2812.** The wire takes a byte every 10 us. Commands that queue four bytes deliver one
+every 14 us at the host link's 2.5 MHz limit. (These tests first used one byte per command,
+56 us each: strips longer than 10 LEDs then had pauses of up to 47 us.) So:
 
-- With 8-bit colours, 5 LEDs (15 bytes) always go out with no pause. Six had one pause of
-  4.5 us. Eight, the length aimed for, had seven pauses of up to 47 us, and any longer strip
-  settles into the same pattern. A part that latches after 280 us does not care. For one that
-  latches after 50 us the margin is 3 us, which is too little to rely on.
-- With 4-bit colours, 10 LEDs always go out with no pause, and 14 did with the host refilling
-  the queue. At 30 LEDs there were pauses of up to 38 us.
+- With 4-bit colours a queued byte lasts 20 us. 30 LEDs go out with no pause, and longer
+  strips should too, as long as the host keeps up.
+- With 8-bit colours, 8 LEDs go out with no pause. 24 LEDs had nine pauses of up to 18 us,
+  below the 50 us after which some parts latch.
 - If the host stops for more than about 100 us in a frame, the program ends it. The host must
   then clear the send queue.
 
@@ -93,8 +92,8 @@ Limits of these two programs:
 - The listener aligns only to the start bit. It samples 68% (125 kbit/s) or 75% (500 kbit/s)
   into a bit, so over the 130 bits of a long frame it tolerates about 0.2% of clock difference.
   Crystals are far inside that; ceramic resonators are not.
-- At 500 kbit/s a frame is up to 18 queue bytes and arrives faster than the host can read.
-  One frame at a time is safe. Three back to back overflowed, and the chip reported it.
+- At 500 kbit/s a byte arrives every 16 us, close to the 14 us the host needs to read one.
+  Three short frames back to back are received; a bus kept full of traffic was not tested.
 - If another node starts first, the sender waits rather than joining arbitration late.
 - 11-bit identifiers only were tested. 29-bit frames are longer than the queue
   scheme was checked for. Remote frames were not tested.
@@ -121,7 +120,7 @@ instructions a bit) attempt it. Whether that fits in 48 words has not been shown
 
 ## Hardware changes worth considering
 
-Items 1, 2 and 5 have since been added; the rest have not. None was required: all of the
+Items 1, 2, 4 and 5 have since been added, item 4 for reading as well; the rest have not. None was required: all of the
 above first ran without them. They are ranked by how many protocols
 they help for their cost. Flip-flop counts are estimates from reading the RTL; nothing was
 synthesised. "0" means decode logic only.
@@ -136,5 +135,5 @@ synthesised. "0" means decode logic only.
 | 6 | One level of call and return | WS2812 4-bit, SWD and NEC send, which are within three words of full and repeat code | 14 (a 6-bit address and a flag in each channel) |
 | 7 | Stuffing of either level in the line engine, and single-ended receive ended by a run of 1s | CAN and HDLC-like links | About 6, but CAN needs more than this |
 
-Items 1, 2 and 5 are the best value. Item 4 is the only one that removes a limit seen in
-these tests on a protocol that otherwise works. Item 7 is not worth doing on its own.
+Items 1, 2 and 5 are the best value. Item 4 was the only one that removed a limit seen in
+these tests on a protocol that otherwise worked. Item 7 is not worth doing on its own.

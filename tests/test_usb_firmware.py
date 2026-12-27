@@ -48,6 +48,22 @@ class Chip:
         assert len(self.tx) < 16, "send queue overflow"
         self.tx.append(byte)
 
+    def get_bytes(self, _, count):
+        data = b""
+        while len(data) < count:
+            self.step()
+            size = min(4, count - len(data))
+            assert len(self.rx) >= size, "read more than was waiting"
+            data += bytes(self.rx[:size])
+            del self.rx[:size]
+        return data
+
+    def put_bytes(self, _, data):
+        for at in range(0, len(data), 4):
+            self.step()
+            self.tx += data[at:at + 4]
+            assert len(self.tx) <= 16, "send queue overflow"
+
     def bus(self, pid, address, endpoint, data=b"", ack=True):
         """None is silence, "NAK", "ACK", or the packet sent."""
         token = usb_token(address, endpoint)

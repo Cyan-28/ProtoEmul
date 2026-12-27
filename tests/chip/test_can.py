@@ -193,7 +193,7 @@ class Can:
     """Host software for both channels."""
 
     def __init__(self, client):
-        self.client = client
+        self.client, self.unread = client, b""
 
     def start(self, rate, tag=1, sender=None):
         for channel, name, key in ((0, "can_listen", "rx"), (1, "can_tx", "tx")):
@@ -203,10 +203,9 @@ class Can:
     def queue(self, identifier, data, before_last=lambda: None):
         self.bits = can_frame.line_bits(identifier, data)
         self.sent = can_frame.message(self.bits)
-        for i, byte in enumerate(self.sent):
-            if i == len(self.sent) - 1:
-                before_last()
-            self.client.put_byte(1, byte)
+        self.client.put_bytes(1, self.sent[:-1])
+        before_last()
+        self.client.put_bytes(1, self.sent[-1:])
 
     def result(self):
         reply = get(self.client, 1, 3)
@@ -215,16 +214,12 @@ class Can:
         return can_frame.outcome(self.bits, len(self.sent) - 1, left, reply)[0]
 
     def heard(self):
-        data = []
-        while 0xFF not in data:
-            data += get(self.client, 0, 1)
-        return can_frame.parse(data[:-1])
+        while 0xFF not in self.unread:
+            waiting = self.client.queues(0)["rx_count"]
+            self.unread += self.client.get_bytes(0, waiting)
+        frame, _, self.unread = self.unread.partition(b"\xff")
+        return can_frame.parse(list(frame))
 
-
-    def overran(self):
-        while self.client.queues(0)["rx_count"]:
-            self.client.get_byte(0)
-        return self.client.basic_status(0)["rx_overflow"]
 
 
 async def setup(dut, rate, error=0.0):
@@ -271,12 +266,8 @@ async def frames(dut, rate):
     # We win against a higher one, which then sends its frame after ours.
     b.received.clear()
     assert await contend(0x155, [9], 0x156) == ("acknowledged", [(0x100, [1, 2, 3]), (0x155, [9])])
-    if rate == 125:
-        assert await bridge(can.heard)() == (0x156, [0xAB])
-    else:
-        # Three frames back to back outrun the host link at this rate, and the chip says so.
-        await Timer(500, unit="us")
-        assert await bridge(can.overran)()
+    # Three frames back to back, which outran the host when it read one byte per command.
+    assert await bridge(can.heard)() == (0x156, [0xAB])
     assert a.lost == 1 and a.received == [(0x155, [9])]
     assert b.received == [(0x100, [1, 2, 3]), (0x155, [9]), (0x156, [0xAB])], b.received
     assert not a.errors and not b.errors, (a.errors, b.errors)
@@ -285,6 +276,7 @@ async def frames(dut, rate):
     assert await send(0x321, []) == ("no acknowledgement", (0x321, []))
     await bridge(healthy)(can.client, 0)
     await bridge(healthy)(can.client, 1)
+    assert not (await bridge(can.client.basic_status)(0))["rx_overflow"]
     edges = [t for t, _ in pads.edges(TXD)]
     bit = 1e6 / rate
     worst = max(abs((y - x) / bit - round((y - x) / bit)) for x, y in zip(edges, edges[1:]) if y - x < 6 * bit)

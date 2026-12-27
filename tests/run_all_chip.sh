@@ -14,6 +14,7 @@ one() {
 export -f one
 {
   echo 'assembler (cd tools/assembler && $PYTHON -m unittest test_proto_asm test_instruction_set_doc)'
+  echo 'host (cd tools/host && $PYTHON -m unittest)'
   echo 'usb-firmware $PYTHON tests/test_usb_firmware.py'
   echo 'usb-firmware-edges $PYTHON tests/test_usb_firmware_edges.py'
   echo 'line $PYTHON tests/line/run.py out/line'
@@ -28,7 +29,7 @@ export -f one
   chip keyboard-wait test_usb_keyboard waiting_report
   chip i2c-standard test_i2c_speed name=standard
   chip i2c-fast test_i2c_speed name=fast
-  for name in timed_waits ethernet spi_modes review_repros review2_repros random line_random older_programs nec_ir can onewire ws2812 jtag swd ps2 mdio; do chip $name test_$name; done
+  for name in timed_waits bursts ethernet spi_modes review_repros review2_repros random line_random older_programs nec_ir can onewire ws2812 jtag swd ps2 mdio; do chip $name test_$name; done
 } | xargs -P "$JOBS" -d '\n' -I{} bash -c 'one "$1"' _ {}
 if [ -f out/failed ]; then echo "FAILED: $(tr '\n' ' ' < out/failed)"; exit 1; fi
 echo "PASS all"

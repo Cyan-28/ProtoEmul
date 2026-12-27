@@ -99,7 +99,7 @@ class UsbFirmware:
         if first == SETUP:  # the rest stays unread until the old reply is gone
             self.client.clear_tx(self.channel)
             self.sending_report = self.status_sent = False  # a cancelled report is sent again
-        packet = bytes([first] + [self.client.get_byte(self.channel) for _ in range(count - 1)])
+        packet = bytes([first]) + self.client.get_bytes(self.channel, count - 1)
         self.log.append(packet)
         if first == SETUP:
             self.setup = packet[2:10]
@@ -170,5 +170,4 @@ class UsbFirmware:
             self.sending_report = True
         else:
             return self.route(0)
-        for byte in bytes([len(data) + 2, 0x80, DATA[toggle]]) + data:
-            self.client.put_byte(self.channel, byte)
+        self.client.put_bytes(self.channel, bytes([len(data) + 2, 0x80, DATA[toggle]]) + data)

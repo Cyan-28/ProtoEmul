@@ -79,11 +79,10 @@ and [info.yaml](info.yaml). Design decisions and proof obligations are in
 
 ## Status
 
-Evidence includes simulation, formal component checks and CMOS5L synthesis. The
-baseline without the packet hardware (commit `9560224`, 10 MHz) passes the Tiny Tapeout
-`ttihp27a` 8×4 layout build, precheck and gate-level test. The current version, with
-packet hardware and a 20 MHz clock, is still being built. A board demonstration
-remains pending.
+Evidence includes simulation, formal component checks and CMOS5L synthesis. Commit
+`7b58b6d`, with the packet hardware and a 20 MHz clock, passes the Tiny Tapeout `ttihp27a`
+8×4 layout build, precheck and gate-level test. The gate-level test does not yet include
+the packet protocols. A board demonstration remains pending.
 
 | Area | State |
 |---|---|
@@ -101,7 +100,6 @@ remains pending.
 
 Open work:
 
-- Place and route the full 8×4 design on CMOS5L, close timing and pass precheck.
 - A physical SPI adapter and board demonstration.
 - Independently establish the SPI device programs' rate limits and electrical
   contracts; the two-register variant needs a pull-up and has read-only image constants.

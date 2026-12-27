@@ -67,8 +67,15 @@ branch on a condition:
 | Command | Effect |
 |---|---|
 | `0x40` | Write line engine setting 0-10; see `tools/host/line_config.py` |
+| `0x34`-`0x37` | Queue 1 to 4 bytes. They fill the low end of the argument, first byte highest; the rest must be 0 |
+| `0x38`-`0x3b` | Read 1 to 4 bytes, returned in the same order |
 | `0x32` | Discard bytes waiting in a channel's send queue |
 | `0x00`, page 2 | Queue levels and line engine flags, including a long both-low condition (USB reset) |
+
+Reads and writes of several bytes do all or nothing: without enough space or data the
+answer is `WOULD_BLOCK` and nothing has moved. If a program change empties the queue during
+one, the result is as if the change came just before or just after it, never a mixture.
+At the 2.5 MHz limit they carry a byte every 14 us, against 56 us for the single-byte commands.
 
 Settings can change only while the engine is off. The exceptions are the two match
 words and the control word.
