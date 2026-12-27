@@ -551,14 +551,9 @@ echo "================ GROUP 28: RTL versus netlist equivalence, whole-module ==
 #
 # This group is pinned loosely ON PURPOSE: it bounds the result from the bad side only, so
 # that strengthening a module later is an improvement the suite accepts, while any
-# regression fails here. It requires 19 modules attempted, at least 18 established, at
-# most 1 unestablished and at most 3 established only BOUNDED.
-#
-# The one unestablished module, pe_spi_transport, is a NAMED exception inside
-# equiv_miter.sh, printed on every run with its reason. It is named rather than threshold
-# away: its arm-B baseline passes but none of its mutants are caught, so the comparison
-# cannot be shown able to fail, and counting that as a pass is the precise failure mode
-# this suite exists to catch.
+# regression fails here. It requires 19 modules attempted, all of them established,
+# and at most 2 established only BOUNDED (pe_safe_drain and pe_activation, whose state
+# machines synthesis re-encodes).
 #
 # pe_channel and the two top-level prototypes are NOT in this group: one arm-A pass over
 # pe_channel takes about nine minutes. They run with EQUIV_DEEP=1 and are reported
@@ -583,8 +578,8 @@ EQM_BND=$(echo "$EQM_SPLIT" | grep -oE "[0-9]+ bounded to depth" | grep -oE "^[0
 [ -z "${EQM_BND:-}" ] && EQM_BND=99
 if [ "$EQM_RC" -ne 0 ] || [ "$EQM_MARK" -ne 1 ]; then
   fail "RTL versus netlist equivalence (rc=$EQM_RC, PASS markers=$EQM_MARK)"
-elif [ "$EQM_ATT" -ne 19 ] || [ "$EQM_EST" -lt 18 ] || [ "$EQM_UNE" -gt 1 ] || [ "$EQM_BND" -gt 3 ]; then
-  fail "RTL versus netlist equivalence: $EQM_ATT attempted, $EQM_EST established, $EQM_UNE unestablished, $EQM_BND bounded; expected 19 / >=18 / <=1 / <=3"
+elif [ "$EQM_ATT" -ne 19 ] || [ "$EQM_EST" -ne 19 ] || [ "$EQM_UNE" -ne 0 ] || [ "$EQM_BND" -gt 2 ]; then
+  fail "RTL versus netlist equivalence: $EQM_ATT attempted, $EQM_EST established, $EQM_UNE unestablished, $EQM_BND bounded; expected 19 / 19 / 0 / <=2"
 fi
 
 echo "================ GROUP 29: latch storage, unbounded ================"

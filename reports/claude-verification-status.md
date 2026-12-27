@@ -3141,6 +3141,14 @@ Three results carry more weight than the rest:
 
 ### 4w.6 The module that is not established, and why it is named rather than waived
 
+> **Update, 27 December 2026: all 19 modules are now established, 17 unbounded and 2
+> bounded to depth 30** (`pe_safe_drain` and `pe_activation`, whose state machines are
+> re-encoded). Arm A now leaves an unproven internal signal out of the comparison and proves
+> the rest again. Every output bit must still be covered, and an unproven output is never left
+> out. This settles `pe_spi_transport` (without `cs_q`), `pe_shift` and `pe_transfer_engine`
+> (without `rx_insert`) and `pe_seq_proto` (without `bit_pin`). Every module caught at least
+> two of its planted faults. The text below records the earlier state.
+
 **`pe_spi_transport` is attempted and not established.** All three arms were run:
 
 - **arm A** proves **212 of its 213** matched nodes. The single holdout is `cs_q[0]`,
@@ -4173,7 +4181,8 @@ running the tool rather than by carrying the claim forward.
    sequencer and both program stores. But it is against the **generic** netlist only,
    three modules are bounded to depth 30, `pe_spi_transport` is a named unestablished
    exception, clocking is out of scope, and the channel and chip levels are excluded
-   from the suite. See 4w.
+   from the suite. See 4w. **Update, 27 December 2026:** all 19 are established, 17
+   unbounded, and there is no exception left; see the note in 4w.6.
 4. **Verilator is unusable**, so there is still no fast regression engine. It is
    present in the OSS CAD Suite but fails at startup with
    `Can't locate Pod/Usage.pm in @INC`, a missing Perl module rather than a missing
