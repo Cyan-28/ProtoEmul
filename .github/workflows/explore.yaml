@@ -9,11 +9,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: c40-hold25, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25}'}
-          - {name: c40-hold25-late, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.2}'}
-          - {name: c40-norepair, set: '{"CLOCK_PERIOD": 24.8, "RUN_POST_GRT_DESIGN_REPAIR": false}'}
-          - {name: c40-hold25-norepair, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "RUN_POST_GRT_DESIGN_REPAIR": false}'}
-          - {name: c40-d55, set: '{"CLOCK_PERIOD": 24.8, "PL_TARGET_DENSITY_PCT": 55}'}
+          - {name: h40, set: '{"CLOCK_PERIOD": 24.8}'}
+          - {name: h40-m25, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25}'}
+          - {name: h40-norepair, set: '{"CLOCK_PERIOD": 24.8, "RUN_POST_GRT_DESIGN_REPAIR": false}'}
+          - {name: h40-m25-norepair, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "RUN_POST_GRT_DESIGN_REPAIR": false}'}
+          - {name: h40-m25-plain, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 55}'}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v7
@@ -84,3 +84,35 @@ jobs:
           for log in $(ls *repairdesign*/*.log *resizertiming*/*.log *cts*/*.log 2>/dev/null | sort -n | head -n 9); do
             grep -vE "^ *$" "$log" | tail -n 32 | cut -c1-150 | note "$(dirname "$log")"
           done
+      - name: Report delay cells
+        if: always()
+        shell: bash
+        run: |
+          cd runs/wokwi || exit 0
+          cat > /tmp/holds.py <<'EOF'
+          import collections, glob, re
+          for path in sorted(glob.glob("*resizertiming*/*.nl.v")):
+              text = open(path).read()
+              cells = [(k, i, dict(re.findall(r"\.(\w+)\s*\(\s*(.*?)\s*\)(?=\s*(?:,|$))", b))) for k, i, b in
+                       re.findall(r"^\s*(sg13cmos5l_\w+)\s+(\S+)\s*\((.*?)\);", text, re.S | re.M)]
+              sinks = collections.defaultdict(list)
+              for kind, inst, pins in cells:
+                  for pin, net in pins.items():
+                      if pin not in ("X", "Y", "Q", "Q_N"): sinks[net].append((kind, inst, pin))
+              by = {i: (k, p) for k, i, p in cells}
+              def ends(inst, depth=0):
+                  out = by[inst][1].get("X") or by[inst][1].get("Y")
+                  found = set()
+                  for k, i, pin in sinks.get(out, []):
+                      if re.search(r"hold", i) and depth < 60: found |= ends(i, depth + 1)
+                      else: found.add(re.sub(r"_\d+$", "", k[11:]) + "." + pin)
+                  return found
+              count, kinds = collections.Counter(), collections.Counter()
+              for kind, inst, pins in cells:
+                  if "hold" in inst:
+                      kinds[kind[11:]] += 1
+                      e = ends(inst); count["+".join(sorted(e))[:60] if len(e) < 3 else "several"] += 1
+              print(path.split("/")[0], sum(kinds.values()), dict(kinds.most_common(6)))
+              for k, n in count.most_common(25): print(n, k)
+          EOF
+          python3 /tmp/holds.py 2>&1 | tail -c 3400 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' | sed 's/^/::notice title=Delay cells::/'
