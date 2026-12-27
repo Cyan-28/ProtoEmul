@@ -2,7 +2,8 @@
 optionally endpoint 1 for reports to the PC (a keyboard, mouse or sensor).
 
 The chip meets the bus deadlines; this decides what the replies say. Call poll()
-repeatedly. It has no timing requirement beyond USB's own multi-millisecond limits.
+repeatedly, with no more than about 5 ms between calls: a PC may send its first request
+10 ms after resetting the bus, and one noticed together with the reset can be lost.
 """
 import time
 
