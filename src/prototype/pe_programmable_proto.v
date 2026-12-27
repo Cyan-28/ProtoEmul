@@ -78,7 +78,7 @@ module pe_programmable_proto #(
             .next_i(next[line_owner]),.next_ready_o(next_ready),
             .get_i(get[line_owner]),.get_ready_o(get_ready),.get_byte_o(get_byte),.get_data_o(get_data),.get_end_o(get_end),
             .good_o(line_good),.underrun_o(line_underrun),.busy_o(line_busy),
-            .pos_i(levels[line_owner][0]),.neg_i(levels[line_owner][1]),
+            .levels_i(levels[line_owner]),.pins_i(asynchronous_pins_i[line_owner*4 +: 4]),
             .pos_o(line_pos),.neg_o(line_neg),.oe_o(line_oe)
         );
     end else begin: no_line_engine

@@ -17,7 +17,8 @@ module pe_line_unit (
     input wire get_i, output wire get_ready_o, output wire get_byte_o, output wire [7:0] get_data_o,
     output wire get_end_o,            // the latest get found the end, not a byte
     output wire good_o, output wire underrun_o, output wire busy_o,
-    input wire pos_i, input wire neg_i,
+    input wire [3:0] levels_i,        // the owner's pins, synchronized
+    input wire [3:0] pins_i,          // the same pins straight from the pads
     output wire pos_o, output wire neg_o, output wire oe_o
 );
     reg [15:0] cfg [0:7];
@@ -44,6 +45,7 @@ module pe_line_unit (
     wire [1:0] code = cfg[1][9:8];
     wire [2:0] stuff = cfg[1][12:10];
     wire idle_level = cfg[1][13], eop_level = cfg[1][14];
+    wire high_pins = cfg[1][15];      // receive on pins 2 and 3 instead of 0 and 1
     wire [31:0] poly = {cfg[4], cfg[3]}, residue = {cfg[6], cfg[5]};
     wire [5:0] crc_bits = cfg[7][5:0];
     reg [31:0] init;
@@ -102,12 +104,31 @@ module pe_line_unit (
     );
 
     // Receive: deaf while sending, so our own packet is never taken as input.
+    wire pos = high_pins ? levels_i[2] : levels_i[0], neg = high_pins ? levels_i[3] : levels_i[1];
+    // Manchester also needs the level half a clock later. These have no reset: a pin reset
+    // reaching a falling-edge register would have only half a clock to get there.
+    (* ASYNC_REG = "TRUE" *) reg [1:0] fall_meta_q;
+    (* ASYNC_REG = "TRUE" *) reg [1:0] fall_q;
+    always @(negedge clk_i) fall_meta_q <= high_pins ? pins_i[3:2] : pins_i[1:0];
+    always @(posedge clk_i) fall_q <= fall_meta_q;
+    reg level_q;                      // ignore the wires while they agree
+    wire first = (pos ^ neg) ? pos : level_q;
+    wire second = (fall_q[0] ^ fall_q[1]) ? fall_q[0] : first;
+    always @(posedge clk_i or negedge reset_n_i)
+        if (!reset_n_i) level_q <= 0; else level_q <= second;
+    wire bit_valid, bit_value, bit_lost;
+    pe_manchester_rx manchester (
+        .clk_i(clk_i), .reset_n_i(reset_n_i), .enable_i(run_q && !busy_o && code == 2),
+        .first_i(first), .second_i(second), .step_i(step[23:13]),
+        .valid_o(bit_valid), .value_o(bit_value), .lost_o(bit_lost)
+    );
     reg byte_q, late_q, done_q, ok_q, get_end_q;
     reg [7:0] byte_data_q;
     wire rx_valid, rx_active, rx_done, rx_ok, rx_low;
     wire [7:0] rx_data;
     pe_line_rx rx (
-        .clk_i(clk_i), .reset_n_i(reset_n_i), .enable_i(run_q && !busy_o), .pos_i(pos_i), .neg_i(neg_i),
+        .clk_i(clk_i), .reset_n_i(reset_n_i), .enable_i(run_q && !busy_o), .pos_i(pos), .neg_i(neg),
+        .manchester_i(code == 2), .bit_valid_i(bit_valid), .bit_value_i(bit_value), .bit_lost_i(bit_lost),
         .step_i(step), .nrzi_i(code == 1), .stuff_i(stuff), .sync_i(cfg[7][15:8]),
         .crc_poly_i(poly), .crc_residue_i(residue), .crc_init_i(init), .crc_skip_i(cfg[2][15:12]),
         .valid_o(rx_valid), .data_o(rx_data), .active_o(rx_active), .done_o(rx_done), .ok_o(rx_ok),
@@ -141,7 +162,7 @@ module pe_line_unit (
                 end
                 if (rx_done) begin done_q <= 1; ok_q <= rx_ok; end
             end
-            if (pos_i || neg_i) low_q <= 0;
+            if (pos || neg) low_q <= 0;
             else if (rx_low && !low_q[4]) low_q <= low_q + 1'b1;
             if (low_q[4]) long_low_o <= 1;
             else if (config_accept_o && control && config_data_i[2]) long_low_o <= 0;

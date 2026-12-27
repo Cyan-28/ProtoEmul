@@ -1,9 +1,9 @@
 `timescale 1ns/1ps
-// Programmable packet line decoder for a two-wire pair, NRZ and NRZI.
+// Programmable packet line decoder for a two-wire pair: NRZ, NRZI and Manchester.
 //
 // Inputs must already be synchronized. A phase accumulator re-centres on every
-// transition, so the sender's clock may differ from ours. Manchester reception
-// needs a different sampling rule and is not implemented here.
+// transition, so the sender's clock may differ from ours. Manchester bits come from
+// pe_manchester_rx instead; the sync, CRC and byte logic is the same for all three.
 module pe_line_rx #(
     parameter integer NCO_WIDTH = 24
 ) (
@@ -12,6 +12,7 @@ module pe_line_rx #(
     input wire pos_i, input wire neg_i,
     input wire [NCO_WIDTH-1:0] step_i,
     input wire nrzi_i,
+    input wire manchester_i, input wire bit_valid_i, input wire bit_value_i, input wire bit_lost_i,
     input wire [2:0] stuff_i,         // drop the 0 after this many 1s; 0 disables
     input wire [7:0] sync_i,          // last eight bits before data, first bit in bit 0
     input wire [31:0] crc_poly_i, input wire [31:0] crc_residue_i,
@@ -36,14 +37,20 @@ module pe_line_rx #(
     wire [NCO_WIDTH:0] phase_next = {1'b0, phase_q} + {1'b0, step_i};
     wire sample = phase_next[NCO_WIDTH] && !moved;
     assign low_sample_o = sample && both_low;
-    wire value = nrzi_i ? (level == bit_level_q) : level;
+    wire value = manchester_i ? bit_value_i : nrzi_i ? (level == bit_level_q) : level;
+    wire take = manchester_i ? bit_valid_i : sample && !both_low;
+    wire stop = manchester_i ? bit_lost_i : sample && both_low;
+    // The level that ends a Manchester packet can look like one bit more, so the check at
+    // the last whole byte is remembered for one bit.
+    reg whole_ok_q;
+    wire crc_ok = crc_q == crc_residue_i;
     wire [7:0] shifted = {value, shift_q[7:1]};
     wire drop = (stuff_i != 0) && (ones_q == stuff_i);
 
     always @(posedge clk_i or negedge reset_n_i) begin
         if (!reset_n_i) begin
             last_level_q <= 0; bit_level_q <= 0; stuff_error_q <= 0; phase_q <= 0;
-            shift_q <= 0; count_q <= 0; ones_q <= 0; skip_q <= 0; crc_q <= 0; seen_q <= 0;
+            shift_q <= 0; count_q <= 0; ones_q <= 0; skip_q <= 0; crc_q <= 0; seen_q <= 0; whole_ok_q <= 0;
             valid_o <= 0; data_o <= 0; active_o <= 0; done_o <= 0; ok_o <= 0;
         end else begin
             valid_o <= 0; done_o <= 0;
@@ -52,13 +59,15 @@ module pe_line_rx #(
             phase_q <= moved ? {1'b1, {(NCO_WIDTH-1){1'b0}}} : phase_next[NCO_WIDTH-1:0];
             if (!enable_i) begin
                 active_o <= 0; seen_q <= 0;
-            end else if (sample && both_low) begin
-                if (active_o) begin
+            end else if (stop) begin
+                // Manchester silence also counts as a bad, empty packet. A program woken by noise,
+                // a link pulse or a stuck wire is then never left waiting for a byte.
+                if (active_o || manchester_i) begin
                     done_o <= 1;
-                    ok_o <= !stuff_error_q && !drop && count_q == 0 && crc_q == crc_residue_i;
+                    ok_o <= active_o && !stuff_error_q && !drop && ((count_q == 0 && crc_ok) || (manchester_i && count_q == 1 && whole_ok_q));
                 end
                 active_o <= 0; seen_q <= 0;
-            end else if (sample) begin
+            end else if (take) begin
                 bit_level_q <= level;
                 if (!active_o) begin
                     shift_q <= shifted;
@@ -75,7 +84,7 @@ module pe_line_rx #(
                         ones_q <= 0;
                         if (value) stuff_error_q <= 1;
                     end else begin
-                        shift_q <= shifted; count_q <= count_q + 1'b1;
+                        shift_q <= shifted; count_q <= count_q + 1'b1; whole_ok_q <= count_q == 0 && crc_ok;
                         if (skip_q == 0)
                             crc_q <= {1'b0, crc_q[31:1]} ^ ((crc_q[0] ^ value) ? crc_poly_i : 32'b0);
                         if (count_q == 7) begin

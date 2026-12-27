@@ -4,8 +4,9 @@ NRZ, NRZI, MANCHESTER = 0, 1, 2
 
 
 def words(clock_hz, cell_hz, code, *, stuff=0, idle_level=0, eop_level=0, eop_zero=0, eop_drive=0,
-          tx_skip=0, rx_skip=0, poly=0, residue=0, crc_bits=0, crc_ones=True, crc_invert=True, sync=0):
-    """cell_hz is the symbol rate: the bit rate, or twice that for Manchester."""
+          tx_skip=0, rx_skip=0, poly=0, residue=0, crc_bits=0, crc_ones=True, crc_invert=True, sync=0, high_pins=0):
+    """cell_hz is the symbol rate: the bit rate, or twice that for Manchester.
+    high_pins receives on pins 2 and 3; sending always uses pins 0 and 1."""
     step = round((1 << 24) * cell_hz / clock_hz)
     if step == 1 << 24:
         step -= 1  # the encoder treats all ones as one cell per clock; sending only
@@ -13,12 +14,12 @@ def words(clock_hz, cell_hz, code, *, stuff=0, idle_level=0, eop_level=0, eop_ze
         raise ValueError("a cell needs exactly one clock, or at least two")
     limits = dict(code=(code, 2), stuff=(stuff, 7), idle_level=(idle_level, 1), eop_level=(eop_level, 1),
                   eop_zero=(eop_zero, 15), eop_drive=(eop_drive, 15), tx_skip=(tx_skip, 15), rx_skip=(rx_skip, 15),
-                  crc_bits=(crc_bits, 32), sync=(sync, 255), poly=(poly, 2**32 - 1), residue=(residue, 2**32 - 1))
+                  crc_bits=(crc_bits, 32), sync=(sync, 255), high_pins=(high_pins, 1), poly=(poly, 2**32 - 1), residue=(residue, 2**32 - 1))
     for name, (value, limit) in limits.items():
         if not 0 <= value <= limit:
             raise ValueError(f"{name} must be 0..{limit}")
     return [step & 0xFFFF,
-            (step >> 16) | (code << 8) | (stuff << 10) | (idle_level << 13) | (eop_level << 14),
+            (step >> 16) | (code << 8) | (stuff << 10) | (idle_level << 13) | (eop_level << 14) | (high_pins << 15),
             eop_zero | (eop_drive << 4) | (tx_skip << 8) | (rx_skip << 12),
             poly & 0xFFFF, poly >> 16, residue & 0xFFFF, residue >> 16,
             crc_bits | (int(crc_ones) << 6) | (int(crc_invert) << 7) | (sync << 8)]
@@ -31,7 +32,9 @@ def usb_low_speed(clock_hz):
 
 
 def ethernet_10base_t(clock_hz):
-    return words(clock_hz, 20e6, MANCHESTER, eop_drive=6, eop_level=1, tx_skip=8, poly=0xEDB88320, crc_bits=32)
+    """Sends on pins 0 and 1 at 20 or 40 MHz. Receives on pins 2 and 3, and needs 40 MHz for that."""
+    return words(clock_hz, 20e6, MANCHESTER, eop_drive=6, eop_level=1, tx_skip=8, poly=0xEDB88320,
+                 residue=0xDEBB20E3, crc_bits=32, sync=0xD5, high_pins=1)
 
 
 def usb_token(address, endpoint):

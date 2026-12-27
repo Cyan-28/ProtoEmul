@@ -1,0 +1,87 @@
+; 10BASE-T in both directions, one at a time: link pulses, receive and transmit.
+; Needs the extended core at exactly 40 MHz with the line engine set by
+; line_config.ethernet_10base_t. Pins 0 and 1 are the transmit pair, 2 and 3 the receive pair.
+; The period must make 63 periods last 8 to 24 ms (10160 clocks at 40 MHz).
+;
+; Frames both ways use EtherType 88b5 and carry a message at the start of the payload:
+; a length of 1 to 15, then that many bytes. The host reads and writes it in that form.
+; MATCH0 holds the last two bytes of this device's address, MATCH1 those of broadcast, ffff.
+; A frame is shown to the host only if its CRC is right and the whole message fitted.
+; Otherwise nothing is shown. It cannot hear while it sends.
+;
+; The first half keeps the link alive and receives; the second sends.
+main:   SAFE
+        RXFER 63                ; used only as a timer, up to the next link pulse
+        JNOT PACKET idle
+        FJMP send
+idle:   SETLOOP 255
+listen: WAITPINT 2 1            ; a signal, or time for a link pulse
+        JPIN 2 1 heard
+        LOOP listen             ; a spike too short to follow up only costs one pass
+        PIN 3 1 3               ; link pulse, 100 ns
+        NOP
+        NOP
+        NOP
+        PIN 3 0 0
+        JMP main
+heard:  LNEXT
+        SETLOOP 6
+dest:   LGET
+        LOOP dest
+        JIF MATCH0 mine
+        JNOT MATCH1 rest
+mine:   SETLOOP 8               ; source address and EtherType
+head:   LGET
+        LOOP head
+        SKEQ 0xb5
+        JMP rest
+        SHR 8
+        SKEQ 0x88
+        JMP rest
+        LGET                    ; length: more than 15 cannot fit, so GOOD will be false
+        SKNE 0
+        JMP rest
+        PUSHT
+        SETLOOPA
+body:   LGET
+        PUSHT
+        LOOP body
+rest:   LGET
+        JNOT END rest
+        JIF GOOD keep
+        DROPRX
+keep:   KEEPRX                  ; shows nothing if the message was dropped or never taken
+        WAITPIN 2 0             ; the end marker is high
+        JNOT PACKET idle
+        FJMP send
+        JMP idle
+
+SECOND
+send:   SETLOOP 255
+gap:    NOP                     ; 12.8 us between frames
+        LOOP gap
+        SETLOOP 7
+pre:    LPUT 0x55
+        LOOP pre
+        LPUT 0xd5
+        SETLOOP 6
+to:     LPUT 0xff               ; broadcast
+        LOOP to
+        LPUT 0x02               ; locally administered source address
+        LPUT 0x00
+        LPUT 0x00
+        LPUT 0x00
+        LPUT 0x00
+        LPUT 0x01
+        LPUT 0x88
+        LPUT 0xb5
+        SETLOOP 46
+fill:   JNOT TXDATA zero
+        POP
+        LPUTA
+        JMP more
+zero:   LPUT 0x00
+more:   LOOP fill
+        LENDCRC
+        LNEXT                   ; wait until it has gone
+        FJMP idle

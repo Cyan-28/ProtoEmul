@@ -16,8 +16,13 @@ MUTANTS = {
     "tx_stale_crc": ("pe_line_tx.v", "crc_q <= crc_init_i;", ""),
     "rx_no_recentre": ("pe_line_rx.v", "phase_q <= moved ? {1'b1, {(NCO_WIDTH-1){1'b0}}} : ", "phase_q <= "),
     "rx_ignores_stuff_error": ("pe_line_rx.v", "if (value) stuff_error_q <= 1;", ""),
-    "rx_ignores_crc": ("pe_line_rx.v", " && crc_q == crc_residue_i", ""),
+    "rx_ignores_crc": ("pe_line_rx.v", "count_q == 0 && crc_ok) ||", "count_q == 0) ||"),
     "rx_early_sync": ("pe_line_rx.v", " && seen_q >= 7", ""),
+    "rx_extra_bit_refused": ("pe_line_rx.v", "(manchester_i && count_q == 1 && whole_ok_q)", "1'b0"),
+    "rx_extra_bit_unchecked": ("pe_line_rx.v", "whole_ok_q <= count_q == 0 && crc_ok;", "whole_ok_q <= count_q == 0;"),
+    "manchester_never_nudged": ("pe_manchester_rx.v", "(lock_q != 6) ? 2'd2 : 2'd1", "(lock_q != 6) ? 2'd2 : 2'd0"),
+    "manchester_one_sample": ("pe_manchester_rx.v", "at_first ? first_q : second_q", "first_q"),
+    "manchester_never_ends": ("pe_manchester_rx.v", "if (moved_before) begin", "if (1'b1) begin"),
 }
 
 
@@ -25,12 +30,13 @@ def attempt(item):
     name, (file, old, new) = item
     rtl = OUT / name / "rtl"
     rtl.mkdir(parents=True)
-    for source in ("pe_line_tx.v", "pe_line_rx.v"):
-        shutil.copy(ROOT / "src" / source, rtl)
+    for source in ("line_tx", "line_rx", "manchester_rx", "line_unit", "input_sync"):
+        shutil.copy(ROOT / f"src/pe_{source}.v", rtl)
     text = (rtl / file).read_text(encoding="utf-8")
     assert text.count(old) == 1, f"{name}: pattern found {text.count(old)} times"
     (rtl / file).write_text(text.replace(old, new), encoding="utf-8")
-    run = subprocess.run([sys.executable, "-B", str(ROOT / "tests/line/run.py"), str(OUT / name / "sim"), str(rtl)],
+    run = subprocess.run([sys.executable, "-B", str(ROOT / "tests/line/run.py"), str(OUT / name / "sim"), str(rtl),
+                          "test_manchester" if name.startswith("manchester") or "extra_bit" in name else "test_line"],
                          capture_output=True, text=True, timeout=300)
     # Only a test verdict counts; a build or tool error is not a detection.
     if "FAIL line engine:" in run.stdout:

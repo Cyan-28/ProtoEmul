@@ -23,6 +23,7 @@ module tb_line;
         .valid_i(valid),.data_i(data),.end_i(ended),.ready_o(ready),.busy_o(busy),.underrun_o(gap),
         .pos_o(pos),.neg_o(neg),.oe_o(oe));
     pe_line_rx rx (.clk_i(clk),.reset_n_i(rst_n),.enable_i(rx_enable),
+        .manchester_i(1'b0),.bit_valid_i(1'b0),.bit_value_i(1'b0),.bit_lost_i(1'b0),
         .pos_i(loop ? (oe ? pos : idle_level) : ext_pos),.neg_i(loop ? (oe ? neg : !idle_level) : ext_neg),
         .step_i(step),.nrzi_i(code==1),.stuff_i(stuff),.sync_i(sync),
         .crc_poly_i(poly),.crc_residue_i(residue),.crc_init_i(init),.crc_skip_i(rx_skip),

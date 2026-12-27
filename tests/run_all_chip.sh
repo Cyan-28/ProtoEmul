@@ -17,7 +17,8 @@ export -f one
   echo 'host (cd tools/host && $PYTHON -m unittest)'
   echo 'usb-firmware $PYTHON tests/test_usb_firmware.py'
   echo 'usb-firmware-edges $PYTHON tests/test_usb_firmware_edges.py'
-  echo 'line $PYTHON tests/line/run.py out/line'
+  echo 'line $PYTHON tests/line/run.py out/line src test_line'
+  echo 'line-manchester $PYTHON tests/line/run.py out/line-manchester src test_manchester'
   chip() { echo "$1 \$PYTHON tests/chip/run.py out/$1 $2 '${3:--}'"; }
   chip usb-slow test_usb rate_error=-0.015
   chip usb-exact test_usb 'rate_error=0.0$'
@@ -32,6 +33,8 @@ export -f one
   chip review3-live test_review3_random live_channels
   chip review3-swap test_review3_random swap_during_bursts
   chip review3-late test_review3_random late_bytes
+  chip ethernet-receive test_ethernet_duplex receives
+  chip ethernet-answer test_ethernet_duplex answers
   chip i2c-standard test_i2c_speed name=standard
   chip i2c-fast test_i2c_speed name=fast
   for name in long_programs review3_repros i2c_hold timed_waits bursts packets_gate ethernet spi_modes review_repros review2_repros random line_random older_programs nec_ir can onewire ws2812 jtag swd ps2 mdio; do chip $name test_$name; done
