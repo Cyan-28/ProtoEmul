@@ -52,7 +52,7 @@ module tb_activation;
     generate for (g=0; g<2; g=g+1) begin : channels
         wire requested_effect = effect_req[g] || (prog_pop[g] && tx_ready[g]) ||
                                  (prog_push[g] && rx_ready[g]);
-        pe_activation #(.WATCHDOG_WIDTH(8), .TAG_WIDTH(16)) dut (.revoke_i(1'b0), 
+        pe_activation #(.WATCHDOG_WIDTH(8), .TAG_WIDTH(16)) dut (.keep_i(1'b0), .cancel_o(), .revoke_i(1'b0), 
             .clk_i(clk), .reset_n_i(channel_live[g]), .execution_enable_i(ce[g]),
             .quiescent_i(quiet[g]), .safe_request_i(safe_req[g]),
             .instruction_effect_i(requested_effect), .autonomous_effect_i(auto_req[g]),
@@ -71,7 +71,7 @@ module tb_activation;
             .safe_o(safe_flag[g]), .drain_o(drain[g]), .held_o(held[g]), .error_o(error[g]),
             .target_bank_o(target[g]), .expected_tag_o(captured_tag[g])
         );
-        pe_channel_queues #(.DEPTH(4)) queues (
+        pe_channel_queues #(.DEPTH(4)) queues (.cancel_i(1'b0), 
             .clk_i(clk), .reset_n_i(channel_live[g]), .commit_accept_i(ca[g]),
             .commit_flush_i(flush_policy[g]), .activation_success_i(success[g]),
             .activation_abort_i(abort_update[g]), .update_pending_o(pending[g]),

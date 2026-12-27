@@ -12,7 +12,7 @@ module pe_activation #(
     output wire instruction_effect_accept_o, output wire autonomous_effect_accept_o,
     output wire safe_accept_o, output wire execution_allowed_o,
     input wire commit_i, input wire image_ready_i,
-    input wire [WATCHDOG_WIDTH-1:0] timeout_i,
+    input wire [WATCHDOG_WIDTH-1:0] timeout_i, input wire keep_i,
     input wire [TAG_WIDTH-1:0] expected_tag_i,
     output wire commit_accept_o, output wire commit_reject_o,
     // Store owns the pointer. Only this controller may request its promotion.
@@ -23,7 +23,7 @@ module pe_activation #(
     input wire activation_fault_i,
     output wire initialize_o, output wire activation_success_o,
     output wire activation_abort_o,
-    output wire boundary_capture_o, output wire timeout_o,
+    output wire boundary_capture_o, output wire timeout_o, output wire cancel_o,
     output wire pin_hold_o, output wire active_valid_o,
     output wire safe_o, output wire drain_o, output wire held_o, output wire error_o,
     output wire target_bank_o, output wire [TAG_WIDTH-1:0] expected_tag_o
@@ -81,7 +81,7 @@ module pe_activation #(
         .autonomous_effect_accept_o(guard_autonomous), .safe_accept_o(guard_safe),
         .execution_allowed_o(guard_execution), .commit_i(commit_i),
         .image_ready_i(image_ready_i && (cold || (state_q == RUN))),
-        .timeout_i(timeout_i), .commit_accept_o(commit_accept_o),
+        .timeout_i(timeout_i), .keep_i(keep_i), .cancel_o(cancel_o), .commit_accept_o(commit_accept_o),
         .commit_reject_o(commit_reject_o), .boundary_capture_o(boundary_capture_o),
         .timeout_o(timeout_o), .activation_complete_i(activation_success_o),
         .activation_failed_i(phase_failed), .release_o(guard_release),
@@ -107,7 +107,7 @@ module pe_activation #(
             else case (state_q)
                 COLD, RUN: if (commit_accept_o)
                     state_q <= boundary_capture_o ? PROMOTE : DRAIN;
-                DRAIN: if (boundary_capture_o) state_q <= PROMOTE;
+                DRAIN: if (boundary_capture_o) state_q <= PROMOTE; else if (cancel_o) state_q <= RUN;
                 PROMOTE: state_q <= INIT;
                 INIT: state_q <= CHECK;
                 CHECK: if (guard_release) state_q <= RUN;

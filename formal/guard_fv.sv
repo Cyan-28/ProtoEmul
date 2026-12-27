@@ -25,6 +25,8 @@ module guard_fv #(
     (* anyseq *) wire commit;
     (* anyseq *) wire image_ready;
     (* anyseq *) wire [WATCHDOG_WIDTH-1:0] timeout;
+    (* anyseq *) wire keep;
+    wire cancel;
     (* anyseq *) wire activation_complete;
     (* anyseq *) wire activation_failed;
 
@@ -33,7 +35,7 @@ module guard_fv #(
     wire safe_s, drain_s, held_s, error_s;
     wire [WATCHDOG_WIDTH-1:0] remaining;
 
-    pe_safe_drain #(.WATCHDOG_WIDTH(WATCHDOG_WIDTH)) dut (.revoke_i(revoke), 
+    pe_safe_drain #(.WATCHDOG_WIDTH(WATCHDOG_WIDTH)) dut (.keep_i(keep), .cancel_o(cancel), .revoke_i(revoke), 
         .clk_i(clk), .reset_n_i(reset_n),
         .execution_enable_i(execution_enable), .quiescent_i(quiescent),
         .safe_request_i(safe_request),
@@ -51,6 +53,9 @@ module guard_fv #(
         .held_o(held_s), .error_o(error_s), .remaining_o(remaining)
     );
 
+    // What the host asked for with the update now pending.
+    reg f_keep = 1'b0;
+    always @(posedge clk) if (commit_acc && !capture) f_keep <= keep;
     reg f_past_valid = 1'b0;
     always @(posedge clk) f_past_valid <= 1'b1;
 
@@ -78,6 +83,15 @@ module guard_fv #(
                 assert (!exec_allowed);
             end
 
+            // P_KEEP: the deadline does what the commit asked for, one thing only.
+            if (drain_s && remaining == 1 && !capture) begin
+                assert (cancel == f_keep);
+                assert (timed_out == !f_keep);
+            end else assert (!cancel && !timed_out);
+            // Cancelling refuses nothing the old program does on that edge.
+            if (cancel) assert (exec_allowed && instr_acc == (instruction_effect && execution_enable) &&
+                                auto_acc == autonomous_effect);
+
             // P9b: a boundary is only ever captured while autonomous work is
             // quiescent, so activation cannot land on top of pending work.
             if (capture) assert (quiescent);
@@ -103,6 +117,9 @@ module guard_fv #(
             // P4: ERROR is sticky while this channel is not reset.
             if ($past(error_s)) assert (error_s);
 
+            // P_KEEP2: afterwards the channel is running, not held or failed.
+            if ($past(cancel)) assert (!drain_s && !held_s && !error_s);
+
             // P3b: consecutive draining edges strictly decrement the deadline,
             // which with P3a bounds the drain without a liveness engine.
             if ($past(drain_s) && drain_s)
@@ -119,6 +136,8 @@ module guard_fv #(
         end
     end
 
+    reg f_cancelled = 1'b0;
+    always @(posedge clk) f_cancelled <= reset_n && (f_cancelled || cancel);
     // ---------------- COVER (non-vacuity / meaningful activity) ----------------
     // Each cover must produce a trace showing the scenario is reachable, so a
     // passing assert set cannot be vacuous.
@@ -134,6 +153,9 @@ module guard_fv #(
             cover ($past(commit_acc) && $past(capture) && held_s);
             // C4: a successful activation returning to RUN.
             cover ($past(rel) && !held_s && !error_s);
+            // C6: a cancelled update, and a later one that succeeds.
+            cover ($past(cancel));
+            cover ($past(rel) && f_cancelled);
             // C5: a persistent SAFE surviving an idle stall then capturing.
             cover ($past(safe_s) && !$past(safe_acc) && capture);
         end

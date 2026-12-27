@@ -30,7 +30,7 @@ module pe_runtime_fixture (
     wire instruction_accept, autonomous_accept, execution;
     wire launch_effect, event_effect, quiescent, hold_pins, abort_update;
     wire tx_ready, rx_ready, serial;
-    pe_activation #(.WATCHDOG_WIDTH(8)) control (.revoke_i(1'b0), 
+    pe_activation #(.WATCHDOG_WIDTH(8)) control (.keep_i(1'b0), .cancel_o(), .revoke_i(1'b0), 
         .clk_i(clk_i), .reset_n_i(reset_n_i), .execution_enable_i(execution_enable_i),
         .quiescent_i(quiescent), .safe_request_i(safe_i),
         .instruction_effect_i(launch_effect || (program_rx_push_i && rx_ready) || (program_tx_pop_i && tx_ready)),
@@ -59,7 +59,7 @@ module pe_runtime_fixture (
         .levels_i(levels_i), .rising_o(rising_o), .falling_o(falling_o),
         .stop_i(1'b0),.paired_i(1'b0),.paired_o(),.phase_o()
     );
-    pe_channel_queues queues (
+    pe_channel_queues queues (.cancel_i(1'b0), 
         .clk_i(clk_i), .reset_n_i(reset_n_i), .commit_accept_i(commit_accept_o), .commit_flush_i(flush_i),
         .activation_success_i(success_o), .activation_abort_i(abort_update), .update_pending_o(),
         .frozen_flush_o(), .activation_consumed_o(), .flush_applied_o(),

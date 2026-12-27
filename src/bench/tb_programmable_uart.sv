@@ -22,7 +22,7 @@ module tb_programmable_uart;
     reg [5:0] saved_pc;
     reg [1:0] captures_seen=0;
     string vector_path;
-    pe_programmable_proto #(.DEPTH(DEPTH),.USE_LATCHES(USE_LATCHES)) dut (
+    pe_programmable_proto #(.DEPTH(DEPTH),.USE_LATCHES(USE_LATCHES)) dut (.commit_keep_i(1'b0), 
         .clk_i(clk),.reset_n_i(reset_n),.channel_reset_n_i(local_n),.execution_enable_i(ce),
         .command_i(command),.command_channel_i(channel),.command_bank_i(target),.operation_i(op),
         .index_i(index),.data_i(data),.tag_i(tag),.crc_i(crc),.load_accept_o(accept),.load_reject_o(reject),.load_retry_o(retry),

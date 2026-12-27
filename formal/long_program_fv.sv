@@ -40,7 +40,7 @@ module long_program_fv (input wire clk);
             else if (jump) second <= !second;
         end
 
-    pe_image_loader #(.CHANNEL_ID(0), .IMAGE_WORDS(WORDS)) loader (
+    pe_image_loader #(.CHANNEL_ID(0), .IMAGE_WORDS(WORDS)) loader (.cancel_i(1'b0), 
         .clk_i(clk), .reset_n_i(reset_n), .active_bank_i(active[0]), .staging_locked_i(locked),
         .commit_accept_i(commit_ok), .store_pending_i(pending),
         .second_running_i(second), .halves_match_o(matches),

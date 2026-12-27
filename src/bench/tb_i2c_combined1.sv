@@ -35,7 +35,7 @@ module tb_i2c_combined1;
     reg transaction=0,captured=0,peer_decoding=0;
     reg [7:0] observed,held_pads,held_oes;
     string vector_path;
-    pe_programmable_proto #(.DEPTH(48),.USE_LATCHES(USE_LATCHES)) dut (
+    pe_programmable_proto #(.DEPTH(48),.USE_LATCHES(USE_LATCHES)) dut (.commit_keep_i(1'b0), 
         .clk_i(clk),.reset_n_i(reset_n),.channel_reset_n_i(local_n),.execution_enable_i(ce),
         .command_i(command),.command_channel_i(channel),.command_bank_i(target),.operation_i(op),
         .index_i(index),.data_i(data),.tag_i(tag),.crc_i(crc),.load_accept_o(accept),.load_reject_o(reject),.load_retry_o(retry),

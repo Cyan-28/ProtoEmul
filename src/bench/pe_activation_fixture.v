@@ -39,7 +39,7 @@ module pe_activation_fixture (
         .fetch_addr_0_i(fetch_addr_0_i), .fetch_addr_1_i(fetch_addr_1_i),
         .fetch_data_0_o(fetch_data_0_o), .fetch_data_1_o(fetch_data_1_o)
     );
-    pe_activation control (.revoke_i(1'b0), 
+    pe_activation control (.keep_i(1'b0), .cancel_o(), .revoke_i(1'b0), 
         .clk_i(clk_i), .reset_n_i(control_reset_n), .execution_enable_i(execution_enable_i),
         .quiescent_i(quiescent_i), .safe_request_i(safe_i),
         .instruction_effect_i(pin_write_i || (program_pop_i && tx_ready) || (program_push_i && rx_ready)),
@@ -54,7 +54,7 @@ module pe_activation_fixture (
         .active_valid_o(valid_o), .safe_o(), .drain_o(), .held_o(), .error_o(error_o),
         .target_bank_o(), .expected_tag_o()
     );
-    pe_channel_queues queues (
+    pe_channel_queues queues (.cancel_i(1'b0), 
         .clk_i(clk_i), .reset_n_i(control_reset_n), .commit_accept_i(commit_accept_o),
         .commit_flush_i(flush_i), .activation_success_i(success_o), .activation_abort_i(abort_update),
         .update_pending_o(), .frozen_flush_o(), .activation_consumed_o(), .flush_applied_o(flush_applied_o),

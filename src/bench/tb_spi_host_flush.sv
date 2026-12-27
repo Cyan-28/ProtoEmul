@@ -20,7 +20,7 @@ module tb_spi_host_flush;
         .clk_i(clk),.reset_n_i(reset_n),.cs_n_i(cs),.sck_i(sck),.mosi_i(mosi),
         .miso_o(miso),.miso_oe_o(oe),.command_o(command),.request_o(request),.response_i(response)
     );
-    pe_spi_host host (.second_i(2'b0), 
+    pe_spi_host host (.keep_o(), .second_i(2'b0), 
         .clk_i(clk),.reset_n_i(reset_n),.command_i(command),.request_i(request),.response_o(response),
         .channel_reset_n_o(local_reset),.execution_enable_o(enable),
         .load_accept_i(load_accept),.load_reject_i(!load_accept&&!load_retry),.load_retry_i(load_retry),
@@ -33,7 +33,7 @@ module tb_spi_host_flush;
     );
     genvar g;
     generate for(g=0;g<2;g=g+1) begin:q
-        pe_channel_queues queues (
+        pe_channel_queues queues (.cancel_i(1'b0), 
             .clk_i(clk),.reset_n_i(reset_n && local_reset[g]),
             .commit_accept_i(commit[g]),.commit_flush_i(policy),
             .activation_success_i(success[g]),.activation_abort_i(1'b0),

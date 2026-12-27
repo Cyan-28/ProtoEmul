@@ -68,7 +68,7 @@ module tb_claude_spi_mode0;
     wire [5:0] txc;
     wire [15:0] rxd;
 
-    pe_programmable_proto #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) dut (
+    pe_programmable_proto #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) dut (.commit_keep_i(1'b0), 
         .clk_i(clk), .reset_n_i(reset_n), .channel_reset_n_i(local_n), .execution_enable_i(ce),
         .command_i(cmd), .command_channel_i(cmd_ch), .command_bank_i(cmd_bank),
         .operation_i(op), .index_i(idx), .data_i(dat), .tag_i(tag), .crc_i(crc),

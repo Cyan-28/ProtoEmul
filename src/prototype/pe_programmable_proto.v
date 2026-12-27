@@ -17,6 +17,7 @@ module pe_programmable_proto #(
     input wire [1:0] commit_i,
     input wire [31:0] timeout_i,
     input wire [3:0] flush_i,
+    input wire commit_keep_i,        // a commit that times out leaves the old program running
     input wire [1:0] host_tx_push_i,host_rx_pop_i,
     input wire [15:0] host_tx_data_i,
     output wire [1:0] host_tx_accept_o,host_tx_retry_o,host_rx_accept_o,host_rx_retry_o,
@@ -136,7 +137,7 @@ module pe_programmable_proto #(
             .store_accept_i(store_accept && command_channel_i==g),.store_pending_i(pending && pending_channel==g),
             .active_bank_i(bank_o[g]),.promote_o(promote[g]),.promote_accept_i(promoted[g]),.staging_locked_o(locked[g]),
             .second_running_i(second_o[g]),.halves_match_o(halves_match[g]),
-            .image_ready_o(ready_o[g]),.bank_valid_o(),.commit_i(commit_i[g]),.timeout_i(timeout_i[g*16 +: 16]),.flush_i(flush_i[g*2 +: 2]),
+            .image_ready_o(ready_o[g]),.bank_valid_o(),.commit_i(commit_i[g]),.timeout_i(timeout_i[g*16 +: 16]),.flush_i(flush_i[g*2 +: 2]),.keep_i(commit_keep_i),
             .commit_accept_o(commit_accept_o[g]),.commit_reject_o(commit_reject_o[g]),.activation_fault_i(1'b0),
             .active_valid_o(valid_o[g]),.error_o(error_o[g]),.capture_o(capture_o[g]),.timeout_o(timeout_o[g]),
             .initialize_o(initialize_o[g]),.success_o(),.execution_enable_i(execution_enable_i[g]),

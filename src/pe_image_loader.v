@@ -10,6 +10,7 @@ module pe_image_loader #(
 ) (
     input wire clk_i, input wire reset_n_i,
     input wire active_bank_i, input wire staging_locked_i, input wire commit_accept_i,
+    input wire cancel_i,              // the committed update was dropped and may be tried again
     input wire store_pending_i,
     input wire second_running_i,      // the inactive bank is in use: ask the host to retry
     output wire halves_match_o,       // both banks are valid and carry the same tag
@@ -85,6 +86,9 @@ module pe_image_loader #(
         end else if(commit_accept_i) begin
             // Consume transfer readiness, but keep resident metadata for CHECK.
             loading_q<=0; ready_q<=0;
+        end else if(cancel_i) begin
+            // The bank has been locked since the commit, so it still holds that image.
+            ready_q<=1;
         end else if(command_accept_o) begin
             case(operation_i)
                 BEGIN_IMAGE: begin

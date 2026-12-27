@@ -22,10 +22,14 @@ module pe_safe_drain #(
     input  wire commit_i,
     input  wire image_ready_i,
     input  wire [WATCHDOG_WIDTH-1:0] timeout_i,
+    // Captured with the commit: if no boundary comes in time, forget the update and
+    // carry on (cancel_o) instead of stopping the channel (timeout_o).
+    input  wire keep_i,
     output wire commit_accept_o,
     output wire commit_reject_o,
     output wire boundary_capture_o,
     output wire timeout_o,
+    output wire cancel_o,
     // Activation completion/failure apply only after boundary capture.
     input  wire activation_complete_i,
     input  wire activation_failed_i,
@@ -38,7 +42,7 @@ module pe_safe_drain #(
 );
     localparam [1:0] RUN = 2'd0, DRAIN = 2'd1, HELD = 2'd2, ERROR = 2'd3;
     reg [1:0] state_q;
-    reg safe_q;
+    reg safe_q, keep_q;
     reg [WATCHDOG_WIDTH-1:0] remaining_q;
     wire live;
     wire fresh_safe;
@@ -56,8 +60,10 @@ module pe_safe_drain #(
     assign commit_reject_o = reset_n_i && commit_i && !commit_accept_o;
     assign boundary_capture_o = live && boundary_valid &&
                                 (commit_accept_o || (state_q == DRAIN));
-    assign timeout_o = reset_n_i && (state_q == DRAIN) &&
-                       (remaining_q == 1) && !boundary_capture_o;
+    wire expired = reset_n_i && (state_q == DRAIN) && (remaining_q == 1) && !boundary_capture_o;
+    assign timeout_o = expired && !keep_q;
+    // A cancelled update disturbs nothing: no effect is refused on this edge.
+    assign cancel_o = expired && keep_q;
 
     // Boundary capture and expiry both veto ALL old-program effects on that edge.
     // Autonomous work is not gated by the sequencer's execution enable.
@@ -81,6 +87,7 @@ module pe_safe_drain #(
         if (!reset_n_i) begin
             state_q <= RUN;
             safe_q <= 1'b0;
+            keep_q <= 1'b0;
             remaining_q <= 0;
         end else begin
             if (!live || boundary_capture_o || timeout_o || !quiescent_i || accepted_effect || revoke_i)
@@ -97,6 +104,7 @@ module pe_safe_drain #(
                         else begin
                             state_q <= DRAIN;
                             remaining_q <= timeout_i;
+                            keep_q <= keep_i;
                         end
                     end
                 end
@@ -104,8 +112,8 @@ module pe_safe_drain #(
                     if (boundary_capture_o) begin
                         state_q <= HELD;
                         remaining_q <= 0;
-                    end else if (timeout_o) begin
-                        state_q <= ERROR;
+                    end else if (expired) begin
+                        state_q <= keep_q ? RUN : ERROR;
                         remaining_q <= 0;
                     end else
                         remaining_q <= remaining_q - 1'b1;

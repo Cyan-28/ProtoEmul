@@ -37,7 +37,7 @@ module queues_fv #(
     wire tx_empty, tx_full, rx_empty, rx_full;
     wire [AW:0] tx_count, rx_count;
 
-    pe_channel_queues #(.DEPTH(DEPTH)) dut (
+    pe_channel_queues #(.DEPTH(DEPTH)) dut (.cancel_i(1'b0), 
         .clk_i(clk), .reset_n_i(reset_n),
         .commit_accept_i(commit_accept), .commit_flush_i(commit_flush),
         .activation_success_i(activation_success),

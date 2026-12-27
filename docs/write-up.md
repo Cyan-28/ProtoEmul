@@ -65,8 +65,9 @@ enforces the rest:
 2. The host asks for the swap and gives a time limit.
 3. The swap happens only while `SAFE` holds and the channel's transfers and packets have
    finished. The pins hold their levels throughout.
-4. If no safe point comes in time, the channel stops and reports an error. It never swaps
-   in the middle of something.
+4. If no safe point comes in time, the host's choice applies. Either the swap is cancelled and the old
+   program carries on as if nothing had been asked, or the channel stops with an error, which can
+   cut a transaction short. A new program never takes over in the middle of one.
 
 ![Pin recording: channel 1 changes from UART to I2C to an LED driver while channel 0 keeps sending](live-swap.svg)
 

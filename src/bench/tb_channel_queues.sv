@@ -26,7 +26,7 @@ module tb_channel_queues;
     integer policy, i, iteration, seed;
     reg [31:0] random_state;
 
-    pe_channel_queues #(.DEPTH(DEPTH)) dut (
+    pe_channel_queues #(.DEPTH(DEPTH)) dut (.cancel_i(1'b0), 
         .clk_i(clk), .reset_n_i(reset_n), .commit_accept_i(commit), .commit_flush_i(flush_policy),
         .activation_success_i(success), .activation_abort_i(abort_update),
         .update_pending_o(pending), .frozen_flush_o(frozen),
