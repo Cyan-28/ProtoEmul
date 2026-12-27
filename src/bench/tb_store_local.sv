@@ -38,7 +38,10 @@ module tb_store_local;
     task compare;
         begin
             if (compare_enabled) begin
-                check({accept,reject,pending,promoted,bank} === {ref_accept,ref_reject,ref_pending,ref_promoted,ref_bank}, "baseline control equivalence");
+                check({pending,promoted,bank} === {ref_pending,ref_promoted,ref_bank}, "baseline control equivalence");
+                // Unlike the baseline, a word is refused while the last one is pending.
+                if (pending && wr) check(!accept && reject===reset_n, "pending store refuses another word");
+                else check({accept,reject} === {ref_accept,ref_reject}, "baseline admission");
                 if (pending) check(owner===ref_owner,"baseline pending ownership");
                 check(fetch[0]===ref_fetch[0] && fetch[1]===ref_fetch[1],"baseline data equivalence");
             end
