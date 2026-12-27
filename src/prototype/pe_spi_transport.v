@@ -7,7 +7,10 @@ module pe_spi_transport (
     input wire cs_n_i, sck_i, mosi_i,
     output reg miso_o, output wire miso_oe_o,
     output wire command_o, output wire [63:0] request_o,
-    input wire [63:0] response_i
+    input wire [63:0] response_i,
+    // On clocks just after a command, long before the response starts: add a byte to the
+    // payload, or replace the whole answer because a program change emptied the queue.
+    input wire append_i, append_flushed_i, input wire [7:0] append_data_i
 );
     (* async_reg = "true" *) reg [1:0] cs_q, sck_q, mosi_q;
     reg sck_last_q;
@@ -33,6 +36,12 @@ module pe_spi_transport (
             command_q <= 0;
             // Capture the result on the same edge that resolves the core offer.
             if (command_q) response_q <= response_i;
+            else if (append_i) begin
+                if (append_flushed_i) begin
+                    response_q[47:40] <= 8'd3;  // RETRY_FLUSH
+                    response_q[31:0] <= 0;
+                end else response_q[31:0] <= {response_q[23:0], append_data_i};
+            end
             if (cs_q[1]) begin
                 bits_q <= 0; request_q <= 0; miso_o <= 0;
             end else begin

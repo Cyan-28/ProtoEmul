@@ -79,11 +79,10 @@ and [info.yaml](info.yaml). Design decisions and proof obligations are in
 
 ## Status
 
-Evidence includes simulation, formal component checks and CMOS5L synthesis. The
-baseline without the packet hardware (commit `9560224`, 10 MHz) passes the Tiny Tapeout
-`ttihp27a` 8×4 layout build, precheck and gate-level test. The current version, with
-packet hardware and a 20 MHz clock, is still being built. A board demonstration
-remains pending.
+Evidence includes simulation, formal component checks and CMOS5L synthesis. Commit
+`7b58b6d`, with the packet hardware and a 20 MHz clock, passes the Tiny Tapeout `ttihp27a`
+8×4 layout build, precheck and gate-level test. That build's gate-level test did not include
+the packet protocols; it now does. A board demonstration remains pending.
 
 | Area | State |
 |---|---|
@@ -101,7 +100,6 @@ remains pending.
 
 Open work:
 
-- Place and route the full 8×4 design on CMOS5L, close timing and pass precheck.
 - A physical SPI adapter and board demonstration.
 - Independently establish the SPI device programs' rate limits and electrical
   contracts; the two-register variant needs a pull-up and has read-only image constants.
@@ -138,8 +136,8 @@ whose tools can't run on the host are reported as skipped, never as passed.
 | `formal/` | SymbiYosys and EQY properties |
 | `flow/` | Check, synthesis, area and mutation-test scripts |
 | `tools/host/` | Host client, image packer and UART checker |
-| `test/` | The Tiny Tapeout cocotb test: UART and SPI at the chip pins, on RTL and on the hardened netlist |
-| `tests/chip/` | Chip-pin cocotb tests of the other protocols, SPI modes and I2C timing, random programs and packets, and planted faults. RTL only |
+| `test/` | The Tiny Tapeout cocotb test: UART and SPI at the chip pins, on RTL and on the hardened netlist. Its Makefile adds short USB and Ethernet checks from `tests/chip/` |
+| `tests/chip/` | Chip-pin cocotb tests of the other protocols, SPI modes and I2C timing, random programs and packets, and planted faults. RTL only, except `test_packets_gate.py` |
 | `tests/line/` | Tests of the packet line engine on its own |
 | `tests/` | Independent decoders and checks used by `flow/`, and the USB host-code tests |
 | `docs/` | Design notes and per-milestone handoffs |

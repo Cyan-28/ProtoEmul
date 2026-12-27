@@ -131,18 +131,14 @@ def load(client, channel, text, tag, period, first=False, **config):
 
 
 def put(client, channel, data):
-    for byte in data:
-        while client.queues(channel)["tx_used"] >= 16:
-            pass
-        client.put_byte(channel, byte)
+    client.send(channel, data)
 
 
 def get(client, channel, count, polls=400):
     data = []
     while len(data) < count:
         waiting = client.queues(channel)["rx_count"]
-        for _ in range(min(waiting, count - len(data))):
-            data.append(client.get_byte(channel))
+        data += client.get_bytes(channel, min(waiting, count - len(data)))
         polls -= not waiting
         assert polls, f"no reply: got {data}"
     return data

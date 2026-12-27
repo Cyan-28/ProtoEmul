@@ -2,7 +2,8 @@
 optionally endpoint 1 for reports to the PC (a keyboard, mouse or sensor).
 
 The chip meets the bus deadlines; this decides what the replies say. Call poll()
-repeatedly. It has no timing requirement beyond USB's own multi-millisecond limits.
+repeatedly, with no more than about 5 ms between calls: a PC may send its first request
+10 ms after resetting the bus, and one noticed together with the reset can be lost.
 """
 import time
 
@@ -98,7 +99,7 @@ class UsbFirmware:
         if first == SETUP:  # the rest stays unread until the old reply is gone
             self.client.clear_tx(self.channel)
             self.sending_report = self.status_sent = False  # a cancelled report is sent again
-        packet = bytes([first] + [self.client.get_byte(self.channel) for _ in range(count - 1)])
+        packet = bytes([first]) + self.client.get_bytes(self.channel, count - 1)
         self.log.append(packet)
         if first == SETUP:
             self.setup = packet[2:10]
@@ -169,5 +170,4 @@ class UsbFirmware:
             self.sending_report = True
         else:
             return self.route(0)
-        for byte in bytes([len(data) + 2, 0x80, DATA[toggle]]) + data:
-            self.client.put_byte(self.channel, byte)
+        self.client.put_bytes(self.channel, bytes([len(data) + 2, 0x80, DATA[toggle]]) + data)

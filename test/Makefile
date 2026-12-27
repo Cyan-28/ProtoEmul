@@ -44,7 +44,9 @@ VERILOG_SOURCES += $(PWD)/tb.v
 TOPLEVEL = tb
 
 # List test modules to run, separated by commas and without the .py suffix:
-COCOTB_TEST_MODULES = test
+# The second one lives with the other chip tests and covers USB and Ethernet.
+COCOTB_TEST_MODULES = test,test_packets_gate
+export PYTHONPATH := $(PWD)/../tests/chip:$(PYTHONPATH)
 
 # include cocotb's make rules to take care of the simulator setup
 include $(shell cocotb-config --makefiles)/Makefile.sim

@@ -15,6 +15,8 @@ class Op(IntEnum):
     TX = 0x30
     RX = 0x31
     CLEAR_TX = 0x32  # extended core only: discard bytes not yet sent
+    TX1, TX2, TX3, TX4 = range(0x34, 0x38)  # extended core only: queue all the bytes or none
+    RX1, RX2, RX3, RX4 = range(0x38, 0x3c)  # extended core only: read all the bytes or none
     LINE = 0x40  # extended core only: packet line engine settings
 
 
@@ -49,7 +51,7 @@ class Request:
             raise ValueError('argument must fit 32 bits')
         if op == Op.STATUS and arg not in (0, 1, 2):
             raise ValueError('unknown status page')
-        if op in (Op.FINISH, Op.ABORT, Op.RX, Op.CLEAR_TX) and arg:
+        if (op in (Op.FINISH, Op.ABORT, Op.RX, Op.CLEAR_TX) or Op.RX1 <= op <= Op.RX4) and arg:
             raise ValueError('reserved argument must be zero')
         if op == Op.CONTROL and arg not in (0, 1, 3):
             raise ValueError('CONTROL: 0 reset, 1 released/disabled, 3 enabled')
@@ -61,6 +63,8 @@ class Request:
             raise ValueError('LINE needs channel 0, an index 0..10 and 16 data bits')
         if op == Op.TX and arg > 255:
             raise ValueError('TX argument must be a byte')
+        if Op.TX1 <= op <= Op.TX4 and arg >> 8 * (op - Op.TX1 + 1):
+            raise ValueError('more bytes than the operation sends')
         return bytes((0xa5, self.sequence, op, self.channel | (self.bank << 1))) + \
             arg.to_bytes(4, 'big') + bytes(9)
 
@@ -78,7 +82,9 @@ class Request:
             raise ValueError('failed operation has invalid payload')
         if result == Result.OK:
             mask = ({0: 0xfffff, 1: 0xfffffff, 2: 0x1f1f1f}[self.argument]
-                    if self.operation == Op.STATUS else 0xff if self.operation == Op.RX else 0)
+                    if self.operation == Op.STATUS else 0xff if self.operation == Op.RX else
+                    (1 << 8 * (self.operation - Op.RX1 + 1)) - 1
+                    if Op.RX1 <= self.operation <= Op.RX4 else 0)
             if payload & ~mask:
                 raise ValueError('reserved response payload bits set')
         return Response(result, payload)

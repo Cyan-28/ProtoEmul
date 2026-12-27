@@ -68,8 +68,7 @@ class Strip:
 def stream(client, data, begin=15):
     """The queue is filled once and then fed as fast as this link allows."""
     begin = min(begin, len(data))
-    for byte in [begin] + data:
-        client.put_byte(1, byte)
+    client.send(1, [begin] + data)
 
 
 def drained(client):
@@ -111,7 +110,7 @@ async def twelve_bit_colour(dut):
     await show(longest)
     await Timer(500, unit="us")
     strip.check([colours(first), colours(second), colours(longer), colours(longest)])
-    cocotb.log.info(f"30 LEDs: {len(strip.gaps)} pauses, longest {max(strip.gaps) / 1000:.1f} us")
+    assert not strip.gaps, strip.gaps        # commands of four bytes keep up at any length
     cocotb.log.info(f"measured ns: {strip.report()}")
     # A wrong program must be noticed.
     strip.clear()
@@ -140,7 +139,8 @@ async def full_colour(dut):
     strip.check([five])
     assert not strip.gaps, strip.gaps
     expected = [five]
-    # More than the queue holds: the bits stay right but the line pauses for the host.
+    # More than the queue holds: the bits stay right, and pauses stay well under the 50 us
+    # after which some strips take the frame as finished.
     for leds in (6, 8, 24):
         data = [(73 * i + leds) & 255 for i in range(3 * leds)]
         strip.gaps = []
@@ -148,6 +148,7 @@ async def full_colour(dut):
         await Timer(500, unit="us")
         expected.append(data)
         strip.check(expected)
+        assert max(strip.gaps, default=0) < 25000 and (leds > 8 or not strip.gaps), strip.gaps
         cocotb.log.info(f"{leds} LEDs: {len(strip.gaps)} pauses, longest {max(strip.gaps, default=0) / 1000:.1f} us")
     cocotb.log.info(f"measured ns: {strip.report()}")
     # A slow bit edge, and a program that gives up instead of waiting for the host.
@@ -156,7 +157,6 @@ async def full_colour(dut):
     await Timer(500, unit="us")
     fails(strip.check, "outside", [five])
     strip.clear()
-    data = data[:24]
     await show(data, 3, mutate(good, "dry:    JIF TXDATA byte", "dry:    NOP"))
     await Timer(500, unit="us")
     fails(strip.check, "strip shows", [data])
