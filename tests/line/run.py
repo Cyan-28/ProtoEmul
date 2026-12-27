@@ -1,4 +1,4 @@
-"""Build and run the line engine tests: python tests/line/run.py OUT_DIR [RTL_DIR]"""
+"""Build and run the line engine tests: python tests/line/run.py OUT_DIR [RTL_DIR [TEST_MODULE]]"""
 import os
 from pathlib import Path
 import sys
@@ -12,10 +12,17 @@ sys.path.insert(0, str(ROOT / "tests/line"))
 local = ROOT / ".local-tools/iverilog/ucrt64/bin"
 if os.name == "nt" and local.is_dir():
     os.environ["PATH"] = f"{local};C:/msys64/ucrt64/bin;" + os.environ["PATH"]
-runner = get_runner("icarus")
-runner.build(sources=[rtl / "pe_line_tx.v", rtl / "pe_line_rx.v", ROOT / "tests/line/tb_line.v"],
-             hdl_toplevel="tb_line", build_dir=out, always=True, build_args=["-g2012", "-Wall"])
-results = runner.test(hdl_toplevel="tb_line", test_module="test_line", build_dir=out, test_dir=out)
-count, failed = get_results(results)
-print(f"{'PASS' if count and not failed else 'FAIL'} line engine: {count} tests, {failed} failed")
-sys.exit(0 if count and not failed else 1)
+total = bad = 0
+for top, test, parts in (("tb_line", "test_line", ("pe_line_tx", "pe_line_rx")),
+                         ("tb_unit", "test_manchester", ("pe_line_tx", "pe_line_rx", "pe_manchester_rx", "pe_line_unit",
+                                                         "pe_input_sync"))):
+    if len(sys.argv) > 3 and sys.argv[3] != test:
+        continue
+    runner = get_runner("icarus")
+    runner.build(sources=[rtl / f"{part}.v" for part in parts] + [ROOT / f"tests/line/{top}.v"],
+                 hdl_toplevel=top, build_dir=out / top, always=True, build_args=["-g2012", "-Wall"])
+    results = runner.test(hdl_toplevel=top, test_module=test, build_dir=out / top, test_dir=out / top)
+    count, failed = get_results(results)
+    total, bad = total + count, bad + failed + (count == 0)
+print(f"{'PASS' if total and not bad else 'FAIL'} line engine: {total} tests, {bad} failed")
+sys.exit(0 if total and not bad else 1)

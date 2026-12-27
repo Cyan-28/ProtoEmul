@@ -17,7 +17,7 @@ MUTANTS = {
     "packet_seen_one_byte_early": (USB, "pe_channel_queues.v", "tx_unread} > {1'b0, tx_head}", "tx_unread} >= {1'b0, tx_head}"),
     "overflow_not_flagged": (USB, "pe_channel_queues.v", "program_rx_push_i && program_running_i", "program_rx_push_i && program_allow_i"),
     "hears_own_packet": (OWN, "pe_line_unit.v", ".enable_i(run_q && !busy_o)", ".enable_i(run_q)"),
-    "damage_reported_good": (USB, "pe_line_unit.v", "assign good_o = done_q && ok_q", "assign good_o = done_q"),
+    "damage_reported_good": (USB, "pe_line_unit.v", "assign good_o = run_q && done_q && ok_q", "assign good_o = run_q && done_q"),
     "reset_never_reported": (USB, "pe_line_unit.v", "if (low_q[4]) long_low_o <= 1;", "if (1'b0) long_low_o <= 1;"),
     "crc_on_every_packet": (USB, "pe_line_unit.v", "ending_crc_q ? crc_bits : 6'd0", "crc_bits"),
     "match_ignores_high_byte": (USB, "prototype/pe_seq_proto.v", "accumulator_q[15:0]==match_i[15:0]", "accumulator_q[7:0]==match_i[7:0]"),

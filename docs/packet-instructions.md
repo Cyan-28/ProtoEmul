@@ -85,7 +85,8 @@ words and the control word.
 | Program | Size | Tested in simulation |
 |---|---|---|
 | `usb_low_speed_device.asm` | 34 and 23 of 48 (two halves) | Enumeration by an independent host model at -1.5%, 0 and +1.5% bit rate, with a damaged packet, a lost acknowledgement, a bus reset, an abandoned request, a live program swap and a UART on the other channel. The same program as a USB keyboard: see below |
-| `ethernet_10base_t_tx.asm` | 33 of 48 | Frames with valid CRC-32, link pulses, and a live program swap requested during a frame |
+| `ethernet_10base_t.asm` | 45 and 28 of 48 (two halves) | Both directions at 40 MHz: frames received with up to 9 ns of random shift on every edge and 200 ppm of clock error, up to 1,514 bytes long; damaged, cut, foreign and oversized messages refused; replies and link pulses sent in between; recovery from spikes and stuck wires |
+| `ethernet_10base_t_tx.asm` | 33 of 48 | Sending only, at 20 MHz. Frames with valid CRC-32, link pulses, and a live program swap requested during a frame |
 
 `tools/host/usb_keyboard.py` turns the same USB program into a keyboard, with only host
 code added. The chip answers two endpoints: control, and one for reports to the PC. Tests
@@ -108,9 +109,14 @@ another `QUALIFY` could finish without waiting.
 ## Limits
 
 - One line engine is shared, so only one channel can run a packet protocol at a time.
-- Receiving supports NRZ and NRZI. There is no Manchester receive, so no Ethernet receive.
+- Ethernet receive needs a 40 MHz clock. At 20 MHz the signal is sampled too coarsely: in
+  simulation 6 of 30 frames were lost even without jitter. Sending works at 20 or 40 MHz.
+- With 40 MHz, random edge shifts up to 13.5 ns lost none of 30 frames; 16 ns lost 14.
+- The Ethernet programs cannot receive while they send.
+- On a Manchester line `LGET` reports the end of a bad, empty packet whenever a whole bit passes
+  without an edge, so a program should wait for the pin to move before `LNEXT`.
 - A sent symbol takes exactly one system clock, or two or more. A received one needs at
-  least two. All the USB and Ethernet tests use a 20 MHz clock.
+  least two. All the USB tests use a 20 MHz clock.
 - Bytes are sent and received least significant bit first.
 - The USB program has endpoint 0 and one endpoint to the PC. While its second half is
   being replaced it answers every read with NAK, so the PC waits and tries again.

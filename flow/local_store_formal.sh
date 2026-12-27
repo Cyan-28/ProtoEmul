@@ -367,7 +367,7 @@ run_mutant bank_writes_on_any_pending \
   ".clk_i(clk_i), .write_enable_i(pending_q[channel] && !write_bank_q)," \
   ".clk_i(clk_i), .write_enable_i((|pending_q) && !write_bank_q)," \
   "LS2C: one channel's pending write would enable the OTHER channel's bank" \
-  "assert (fetch_data_1 == p_fetch_data_1);"
+  "== p_fetch_data_"
 run_mutant read_ignores_local_reset \
   "assign fetch_data_0_o = !local_reset_n ? 16'b0 : (fetch_bank ? data_1 : data_0);" \
   "assign fetch_data_0_o = (fetch_bank ? data_1 : data_0);" \
@@ -391,7 +391,7 @@ run_mutant write_hits_active_bank \
   "write_bank_q <= !active_bank_q[write_channel_i];" \
   "write_bank_q <= active_bank_q[write_channel_i];" \
   "LS2D: a write would land in the ACTIVE bank and move what the channel reads" \
-  "assert (fetch_data_1 == p_fetch_data_1);"
+  "== p_fetch_data_"
 
 echo
 if [ "$FAILED" -eq 0 ]; then
