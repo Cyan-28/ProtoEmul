@@ -23,6 +23,8 @@
   "RUN_LINTER": 1,
   "LINTER_INCLUDE_PDK_MODELS": 1,
   "CLOCK_PORT": "clk",
+  "PNR_SDC_FILE": "dir::project.sdc",
+  "SIGNOFF_SDC_FILE": "dir::project.sdc",
 
   "//": "Template settings below this point are unchanged.",
   "RUN_KLAYOUT_XOR": 0,

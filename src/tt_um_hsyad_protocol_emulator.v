@@ -17,8 +17,15 @@ module tt_um_hsyad_protocol_emulator (
 `else
     localparam integer LATCHES = 1;
 `endif
+    // The pin resets everything at once, clock or no clock, but the release waits for
+    // the clock, so that every part of the chip starts on the same edge. It also keeps
+    // the slow path from the pin to the whole chip out of every clock period.
+    (* ASYNC_REG = "TRUE" *) reg [1:0] release_q;
+    always @(posedge clk or negedge rst_n)
+        if (!rst_n) release_q <= 0; else release_q <= {release_q[0], 1'b1};
+    wire core_reset_n = release_q[1];
     pe_spi_programmable_proto #(.DEPTH(48), .USE_LATCHES(LATCHES), .EXTENDED(1), .FIFO_DEPTH(16)) core (
-        .clk_i(clk), .reset_n_i(rst_n),
+        .clk_i(clk), .reset_n_i(core_reset_n),
         .host_cs_n_i(ui_in[0]), .host_sck_i(ui_in[1]), .host_mosi_i(ui_in[2]),
         .host_miso_o(miso), .host_miso_oe_o(miso_oe),
         .asynchronous_pins_i(uio_in), .pin_data_o(uio_out), .pin_oe_o(channel_oe)
