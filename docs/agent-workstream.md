@@ -32,7 +32,7 @@ below.
 | Area | State |
 |---|---|
 | Unbounded formal | guard, pin bank, queues (depths 1-3), sequencer (16 and 32 words), DFF store, local-reset store, image store, **DIV**, **input sync**, **image loader (P8 gate)**, **activation controller**, **latch storage at both depths**, **the deployed local-reset store** |
-| RTL versus netlist equivalence | 19 modules attempted, 18 established, 15 unbounded; includes the sequencer and both program stores. Generic netlist only |
+| RTL versus netlist equivalence | 19 modules attempted, all established, 17 unbounded and 2 to 30 clocks; includes the sequencer and both program stores. Generic netlist only |
 | Independent protocol decode | UART TX/RX, SPI mode 0, I2C probe/write/read/combined, all with negative controls |
 | Independent host-side | client fault injection: 8 transport fault classes against the real unmodified client on RTL |
 | Area | SG13G2 **proxy** only on my side. The lead's CMOS5L mapping result is independently arithmetic-checked, not re-run |

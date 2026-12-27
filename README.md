@@ -69,8 +69,8 @@ PIO are in the [proposal](protocol-emulator-proposal.md).
   stored in latches.
 - **Sequencer** executing uploaded programs ([instruction set](docs/instruction-set.md)), with generic primitives for clock
   division, event counting, synchronized input observation and shifting.
-- **Packet line engine**, shared, for NRZ and NRZI lines, and Manchester for sending
-  only, with bit stuffing and CRC, all set by the host. See
+- **Packet line engine**, shared, for NRZ, NRZI and Manchester lines, with bit
+  stuffing and CRC, all set by the host. Receiving Ethernet needs a 40 MHz clock. See
   [docs/packet-instructions.md](docs/packet-instructions.md).
 - **Loader** with streaming CRC and per-bank tag and validity, so a bad or
   partial image is never activated.
@@ -89,7 +89,7 @@ and [info.yaml](info.yaml). Design decisions and proof obligations are in
 ## Status
 
 Evidence includes simulation, formal component checks and CMOS5L synthesis. Commit
-`7b58b6d`, with the packet hardware and a 20 MHz clock, passes the Tiny Tapeout `ttihp27a`
+`7b58b6d` (listed as `3eb2c3e` on GitHub's build pages, before the history was tidied), with the packet hardware and a 20 MHz clock, passes the Tiny Tapeout `ttihp27a`
 8×4 layout build, precheck and gate-level test. The hardware has changed since, and the
 current version has no such result yet. The gate-level test checks function, not speed: it runs at
 10 MHz with cells that have no delay. That build's test also did not include
@@ -103,6 +103,7 @@ the packet protocols; it now does. A board demonstration remains pending.
 | I2C programs (up to 43 words) | Write, multi-byte read, combined write + repeated-START read, bounded bus clear. In simulation, write, single-byte read and a combined register read meet the Standard and Fast mode limits checked by `tests/chip/test_i2c_speed.py`: 90 and 351 kHz with the slowest edges allowed, 100 and 392 kHz with sharp ones. Data is held 350 ns after the clock falls |
 | Low-speed USB device | Enumerates against an independent host model in simulation, 34 and 23 words in two halves. With host code only, the same program is a USB keyboard. Not yet tried on real hardware |
 | 10BASE-T transmit | Valid frames and link pulses in simulation at 20 MHz, 33 of 48 words. Transmit only, and one kind of frame: minimum size, broadcast, up to 15 bytes from the host. Not yet tried on real hardware |
+| 10BASE-T, both directions | At a 40 MHz clock, in simulation: receives frames and answers them, 45 and 28 words in two halves. With up to 9 ns of random shift on every edge, 0 of 40 frames were lost. No 40 MHz layout has finished yet, so the chip may only support sending |
 | Other protocols | [Eleven programs for 1-Wire, WS2812, JTAG, SWD, NEC infrared, PS/2, MDIO and part of CAN](docs/surprise-protocols.md), first written without changing the hardware. Simulation only |
 | Live swap | Peer pin timing checked through load, activation, timeout and reset |
 | Host path | Python client → pin-level SPI → RTL: UART regression (seven uploads, 26 frames) and [SPI-device scenario](docs/gpt-spi-device-client-handoff.md) (five uploads, seven peer frames), swap, timeout and recovery |

@@ -112,6 +112,8 @@ another `QUALIFY` could finish without waiting.
 - Ethernet receive needs a 40 MHz clock. At 20 MHz the signal is sampled too coarsely: in
   simulation 6 of 30 frames were lost even without jitter. Sending works at 20 or 40 MHz.
 - With 40 MHz, random edge shifts up to 13.5 ns lost none of 30 frames; 16 ns lost 14.
+- A Manchester message missing only its last bit is still accepted if that bit was a 1 after a 0,
+  because the end marker looks the same. The missing bit is filled in correctly and the CRC still checks.
 - The Ethernet programs cannot receive while they send.
 - On a Manchester line `LGET` reports the end of a bad, empty packet whenever a whole bit passes
   without an edge, so a program should wait for the pin to move before `LNEXT`.

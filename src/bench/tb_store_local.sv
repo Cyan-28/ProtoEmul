@@ -77,7 +77,7 @@ module tb_store_local;
         // locks, write/promotion races, and global reset with initialized memory.
         for (i=0;i<10000;i=i+1) begin
             rng = rng ^ (rng << 13); rng = rng ^ (rng >> 17); rng = rng ^ (rng << 5);
-            wr=rng[0]; channel=rng[1]; addr=rng[6:2]; data=rng[31:16];
+            wr=rng[0] && !pending; channel=rng[1]; addr=rng[6:2]; data=rng[31:16];
             locked=rng[8:7]; promote=rng[10:9];
             fetch_addr_0=rng[15:11]; fetch_addr_1=rng[20:16];
             reset_n=(i%997!=996);

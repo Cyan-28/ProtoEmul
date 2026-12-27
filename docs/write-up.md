@@ -48,7 +48,7 @@ As a rough guide to a new protocol:
   is set up with numbers, not modes: line code, stuffing length, CRC polynomial and width,
   sync pattern and end marker.
 - **Does not fit** if it needs more than four pins per channel, symbols under 50 ns,
-  Manchester reception, or an answer that depends on a checksum the line engine cannot compute.
+  or an answer that depends on a checksum the line engine cannot compute.
 
 ## The unusual part: swapping while running
 
@@ -173,7 +173,8 @@ replacing running logic, comes from the author's MSc thesis on a reconfigurable 
 ## Known limits
 
 - Simulation only. No board, no real USB port, no real Ethernet link.
-- Ethernet cannot receive, CAN cannot acknowledge, and USB is low speed with two endpoints.
+- Receiving Ethernet needs a 40 MHz clock. It works in simulation, but no layout at that speed has
+  finished yet; at 20 MHz Ethernet can only send. CAN cannot acknowledge, and USB is low speed with two endpoints.
 - I2C is controller only.
 - Only one channel can use the packet engine at a time, and queues hold 16 bytes. An Ethernet frame
   carries at most 15 bytes from the host; the program fills the rest.
