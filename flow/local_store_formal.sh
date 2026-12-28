@@ -39,12 +39,10 @@
 #    rather than to the properties being wrong.
 #  - LATCH INFERENCE. The latch arm must infer latches and the flip-flop arm must infer
 #    none, else the two arms are not actually different.
-#  - COVERS. Six of the seven are required reachable. The seventh, an out-of-range write
-#    being rejected, has no witness at DEPTH=32 because write_addr_i is five bits and
-#    cannot exceed 31; that is a fact about the interface, not a gap, and it is pinned
-#    exactly so a cover going missing anywhere else still fails. The independent-reset
-#    covers C2 and C3, and the shared-payload cover C4, are the ones that make this a
-#    test of what the deployed store ADDS, and they are required.
+#  - COVERS. All eight must be reached. The independent-reset covers C2 and C3, and the
+#    shared-payload cover C4, are what make this a test of what the deployed store ADDS.
+#  - THE BANK MODEL. Each bank is replaced by the one word being read, and
+#    formal/bank_slice.sby must first prove that replacement exact.
 #  - MUTATION. Defects are injected into copies of the production RTL and each must be
 #    rejected. A surviving mutant is equivalence-checked against the original and only a
 #    mutant PROVEN equivalent is excused; anything else is a real coverage gap.
@@ -79,8 +77,7 @@ mkdir -p "$OUT" "$MUT"
 rm -f "$OUT"/*.log 2>/dev/null
 FAILED=0
 
-# PHASES, because the two DEPTH=32 reachability proofs together outlast the longest job
-# this host will run (1b). The prove phase is also RESUMABLE: each arm records the
+# PHASES, from when these proofs outlasted the longest job this host would run (1b). The prove phase is also RESUMABLE: each arm records the
 # harness digest it succeeded against, and an arm already recorded for the current
 # harness is skipped rather than repeated, so the phase can be completed across several
 # invocations. Editing the harness changes its digest and invalidates every record, so a
@@ -98,6 +95,7 @@ BASE_MARK=build/claude/localstore/baseline.digest
 # Covers the design files as well as the harness: a pass recorded for older RTL must never
 # stand in for a run on the current RTL.
 HARNESS_DIGEST=$(cat src/pe_program_bank.v src/pe_program_store_local.v \
+  formal/bank_slice.v formal/bank_slice_fv.sv formal/bank_slice.sby \
   formal/gclk_local_fv.sv formal/gclk_local.sby | sha256sum | awk '{print $1}')
 
 if ! command -v sby.exe >/dev/null 2>&1; then
@@ -110,8 +108,8 @@ if ! sby.exe --version >/dev/null 2>&1; then
   exit 0
 fi
 
-SRCS="src/pe_program_bank.v src/pe_program_store_local.v formal/gclk_local_fv.sv"
-echo "deployed store pe_program_store_local, DEPTH=32, both channel resets free"
+SRCS="src/pe_program_bank.v src/pe_program_store_local.v formal/bank_slice.v formal/gclk_local_fv.sv"
+echo "deployed store pe_program_store_local, DEPTH=48, both channel resets free"
 echo "  $(sby.exe --version 2>&1 | head -1)"
 for f in $SRCS; do printf "  %-34s %s\n" "$f" "$(sha256sum "$f" | cut -c1-16)"; done
 echo
@@ -126,6 +124,16 @@ run_task() {   # <task>
       > "$OUT/$1.log" 2>&1
   return $?
 }
+
+# ---- the one-word bank model must be exact, or nothing below is about the real bank ----
+for T in latch_prove latch_cover dff_prove dff_cover; do
+  ( cd formal && sby.exe -f --prefix "../build/claude/sby/slice_$$" bank_slice.sby "$T" ) > "$OUT/slice_$T.log" 2>&1
+  if [ $? -ne 0 ]; then
+    echo "FAIL local-store: the one-word bank model is not exact ($T), see $OUT/slice_$T.log"
+    exit 1
+  fi
+done
+echo "  bank model: one word per bank, proven exact for both storage types at 48 words"
 
 # ---- prove arms, with the latch-inference guard ----
 BASE_OK=1
@@ -150,7 +158,7 @@ if [ "$PHASE" = mutate ]; then
   echo "  baseline: proof and cover arms recorded for harness $(echo "$RECORDED" | cut -c1-16)"
   echo
 fi
-[ "$PHASE" = mutate ] || for T in dff_pdr16 latch_pdr; do
+[ "$PHASE" = mutate ] || for T in dff_pdr latch_pdr; do
   if [ "$(cat "$OUT/$T.ok" 2>/dev/null)" = "$HARNESS_DIGEST" ]; then
     printf "  %-11s cached PASS for this harness, not repeated\n" "$T"
     continue
@@ -179,23 +187,15 @@ done
 
 # ---- covers ----
 [ "$PHASE" = mutate ] || echo
-[ "$PHASE" = mutate ] || for T in dff_cover16 latch_cover; do
+[ "$PHASE" = mutate ] || for T in dff_cover latch_cover; do
   if [ "$(cat "$OUT/$T.ok" 2>/dev/null)" = "$HARNESS_DIGEST" ]; then
     printf "  %-11s cached PASS for this harness, not repeated\n" "$T"
     continue
   fi
   run_task "$T"
-  # The cover expectation depends on the DEPTH the task runs at, and pinning one number
-  # for both arms would be wrong in one direction or the other. C5 covers an out-of-range
-  # write being rejected: write_addr_i is five bits, so at DEPTH=32 it cannot exceed 31
-  # and C5 has no witness, while at DEPTH=16 it can and C5 must be reached. Both counts
-  # stay exact, so a cover going missing anywhere else still fails either way.
-  case "$T" in
-    *16) WANT_RE=8; WANT_UN=0
-         WHY="all 8 covers reached; at DEPTH=16 the out-of-range write C5 has a witness" ;;
-    *)   WANT_RE=7; WANT_UN=1
-         WHY="7 reachable covers reached; the 1 unreachable is C5, with no witness at DEPTH=32 because a 5-bit address cannot exceed 31" ;;
-  esac
+  # A six-bit address can pass the end of 48 words, so even the out-of-range write C5
+  # has a witness. The count is exact, so a cover going missing fails.
+  WANT_RE=8; WANT_UN=0; WHY="all 8 covers reached"
   NUN=$(grep -c "Unreached cover statement" "$OUT/$T.log")
   NRE=$(grep "Reached cover statement in step" "$OUT/$T.log" \
         | grep -oE "gclk_local_fv\.sv:[0-9]+" | sort -u | wc -l)
@@ -214,7 +214,7 @@ done
 # ---- record the verified baseline, so a later mutate phase can rely on it ----
 if [ "$PHASE" != mutate ]; then
   ALL_OK=1
-  for T in dff_pdr16 latch_pdr dff_cover16 latch_cover; do
+  for T in dff_pdr latch_pdr dff_cover latch_cover; do
     [ "$(cat "$OUT/$T.ok" 2>/dev/null)" = "$HARNESS_DIGEST" ] || ALL_OK=0
   done
   if [ "$ALL_OK" -eq 1 ] && [ "$FAILED" -eq 0 ]; then
@@ -238,7 +238,7 @@ if [ "$PHASE" = prove ]; then
   echo "INCOMPLETE local-store (prove phase): no arm failed, but not all four have a"
   echo "  record for this harness yet. Re-run this phase to continue; completed arms are"
   echo "  cached and will not be repeated."
-  for T in dff_pdr16 latch_pdr dff_cover16 latch_cover; do
+  for T in dff_pdr latch_pdr dff_cover latch_cover; do
     if [ "$(cat "$OUT/$T.ok" 2>/dev/null)" = "$HARNESS_DIGEST" ]; then
       printf "    %-11s recorded\n" "$T"
     else
@@ -257,7 +257,7 @@ if [ "$BASE_OK" -ne 1 ]; then
   exit 1
 fi
 
-echo "mutation control at DEPTH=32: each defect must make the LATCH proof fail"
+echo "mutation control at DEPTH=48: each defect must make the LATCH proof fail"
 run_mutant() {   # <name> <from> <to> <breaks> <expected assert source fragment>
   NAME="$1"; FROM="$2"; TO="$3"; BREAKS="$4"; EXPECT="$5"
   D="$MUT/$NAME"
@@ -286,15 +286,15 @@ multiclock on
 smtbmc bitwuzla
 
 [script]
-read -formal pe_program_bank.v
+read -formal -DSLICE_AS_BANK bank_slice.v
 read -formal pe_program_store_local.v
 read -formal gclk_local_fv.sv
-chparam -set DEPTH 32 -set USE_LATCHES 1 gclk_local_fv
+chparam -set DEPTH 48 -set USE_LATCHES 1 gclk_local_fv
 prep -top gclk_local_fv
 check -assert
 
 [files]
-pe_program_bank.v
+bank_slice.v
 pe_program_store_local.v
 gclk_local_fv.sv
 EOF
@@ -396,11 +396,10 @@ run_mutant write_hits_active_bank \
 echo
 if [ "$FAILED" -eq 0 ]; then
   echo "PASS local-store: the DEPLOYED store pe_program_store_local is proven UNBOUNDED"
-  echo "  at DEPTH=32 on the latch variant, with cross-channel isolation stated in"
+  echo "  at DEPTH=48 on the latch variant, with cross-channel isolation stated in"
   echo "  CONTINUOUS time and both channel resets free, both independent-reset covers and"
   echo "  the shared-payload cover reached, and every injected defect detected by a NAMED"
   echo "  failing property or proven equivalent."
-  echo "  The flip-flop control arm runs at DEPTH=16 for reproducibility; see the sby file."
   echo "  ONE ENGINE ONLY: see the header. This is logic, NOT latch physical timing."
 else
   echo "FAIL local-store: see the lines above"

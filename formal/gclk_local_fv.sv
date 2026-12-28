@@ -57,13 +57,15 @@
 // the result is not vacuous.
 //
 // ABSTRACTION: both fetch addresses are (* anyconst *), arbitrary but constant over the
-// trace. All 4 x DEPTH x 16 storage bits stay fully modelled and fully symbolic. It is a
+// trace. Only the word at the fetch address is kept in each bank (bank_slice.v), which
+// bank_slice.sby proves is exact when that address does not move. It is a
 // read-address abstraction, sound for asking whether the value at a FIXED address can be
 // disturbed by activity elsewhere, and it establishes nothing about changing a fetch
 // address mid-trace.
 module gclk_local_fv #(
     parameter integer DEPTH = 32,
-    parameter integer USE_LATCHES = 1
+    parameter integer USE_LATCHES = 1,
+    parameter integer AW = (DEPTH > 32) ? 6 : 5
 ) (
     input wire clk,
     input wire reset_n
@@ -71,12 +73,12 @@ module gclk_local_fv #(
     (* anyseq *)   wire [1:0]  channel_reset_n;
     (* anyseq *)   wire        write_valid;
     (* anyseq *)   wire        write_channel;
-    (* anyseq *)   wire [4:0]  write_addr;
+    (* anyseq *)   wire [AW-1:0]  write_addr;
     (* anyseq *)   wire [15:0] write_data;
     (* anyseq *)   wire [1:0]  staging_locked;
     (* anyseq *)   wire [1:0]  promote;
-    (* anyconst *) wire [4:0]  fetch_addr_0;
-    (* anyconst *) wire [4:0]  fetch_addr_1;
+    (* anyconst *) wire [AW-1:0]  fetch_addr_0;
+    (* anyconst *) wire [AW-1:0]  fetch_addr_1;
 
     wire write_accept, write_reject, write_pending, pending_channel;
     wire [1:0] promote_accept, active_bank;
@@ -119,7 +121,7 @@ module gclk_local_fv #(
     reg [1:0]  p_live, p_active_bank, p_promote_accept, p_staging_locked, p_promote;
     reg        p_write_accept, p_write_reject, p_write_channel, p_write_valid;
     reg        p_write_pending;
-    reg [4:0]  p_write_addr;
+    reg [AW-1:0]  p_write_addr;
     reg        p_m_pending_0, p_m_pending_1;
     reg [15:0] p_fetch_data_0, p_fetch_data_1;
 
