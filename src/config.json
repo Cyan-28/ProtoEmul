@@ -2,10 +2,10 @@
   "//": "Tiny Tapeout ttihp27a defaults, plus the project-specific settings in this first block.",
 
   "//": "Slightly faster than clock_hz in info.yaml.",
-  "CLOCK_PERIOD": 24.8,
+  "CLOCK_PERIOD": 16.5,
 
-  "//": "A 40 MHz trial layout with these settings met timing with 4.4 ns to spare and routed cleanly, with slew warnings.",
-  "PL_TARGET_DENSITY_PCT": 60,
+  "//": "A 60 MHz trial layout with these settings met timing with 2.9 ns to spare and routed cleanly.",
+  "PL_TARGET_DENSITY_PCT": 66,
 
   "//": "Program storage is deliberately latch-based; this waives two reviewed source lines only.",
   "LINTER_VLTS": ["dir::cmos5l_intentional_storage.vlt"],
