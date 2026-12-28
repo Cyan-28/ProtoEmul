@@ -12,7 +12,7 @@ precedence over the expectations recorded below.
 
 This document owns tool choice and the authoring rules that follow from it. The
 [verification plan](verification-plan.md) owns the check inventory; the
-[proposal](../protocol-emulator-proposal.md) owns scope, gates and schedule.
+[proposal](development-notes/protocol-emulator-proposal.md) owns scope, gates and schedule.
 
 ## 1. One install covers the whole stack
 

@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Independent acceptance tests for pe_uart_rx_demo, written from the 8N1 contract
-// in docs/gpt-uart-rx-handoff.md. The lead testbench is not reused.
+// in docs/development-notes/gpt-uart-rx-handoff.md. The lead testbench is not reused.
 //
 // The stimulus is my own 8N1 encoder driving the asynchronous wire. The checks
 // read only the host queue interface. Nothing reads internal framing state, and

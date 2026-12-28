@@ -2,55 +2,55 @@
 
 Revised 16 September 2026. This records the planning decisions and proof obligations.
 The user has subsequently authorized local implementation. The first
-[storage/SHIFT benchmark](gpt-benchmark-handoff.md) is implemented and passes its
+[storage/SHIFT benchmark](development-notes/gpt-benchmark-handoff.md) is implemented and passes its
 developer smoke tests; full-channel RTL, model, ISA, physical results and proofs
 remain outstanding.
-The [SAFE/drain guard handoff](gpt-guard-handoff.md), added 17 September, supplies
+The [SAFE/drain guard handoff](development-notes/gpt-guard-handoff.md), added 17 September, supplies
 an implemented event-level arbiter/watchdog component with passing developer tests.
 It still requires complete channel integration and independent verification.
-The [proposal](../protocol-emulator-proposal.md) owns scope, area comparisons and schedule.
+The [proposal](development-notes/protocol-emulator-proposal.md) owns scope, area comparisons and schedule.
 
-24 September implementation extension: the [activation controller](gpt-activation-handoff.md)
+24 September implementation extension: the [activation controller](development-notes/gpt-activation-handoff.md)
 now orders bank promotion, one-cycle execution initialization, resident checks and
 release after SAFE capture. Two-controller developer tests use the real program
 store, queues and pin registers. Loader/CRC, banked configuration/metadata and the
 execution engine are still missing; this is not yet complete-image activation.
 
-The [local-reset extension](gpt-local-reset-handoff.md) adds independent bank-pointer
+The [local-reset extension](development-notes/gpt-local-reset-handoff.md) adds independent bank-pointer
 and pending-write reset to the integrated store. Two-channel tests preserve peer
 fetch, queues and drivers while one channel resets and reloads. Loader invalidation
 is still supplied by the fixture; reset-source timing and runtime reset integration
 remain obligations. The fixed storage-area benchmark remains unchanged.
 
-The [runtime extension](gpt-runtime-handoff.md) connects synchronous activation
+The [runtime extension](development-notes/gpt-runtime-handoff.md) connects synchronous activation
 initialization to DIV/CNT/SHIFT/EDGE and validates their common launch bundle.
 It clears observable primitive state, re-primes held input history and preserves
 pins/queues. Sequencer PC/entry initialization remains to implement.
 
-The [loader extension](gpt-loader-handoff.md) now implements per-channel transfer
+The [loader extension](development-notes/gpt-loader-handoff.md) now implements per-channel transfer
 progress/CRC and banked tag/validity, with actual reset invalidation. Its test
 fixture loads and activates program-only images through the real store/controller.
 An explicit development checksum envelope supports testing; complete-image
 serialization and host framing remain deferred to the gated design phase.
 
-The [channel assembly](gpt-channel-handoff.md) connects the loader, activation,
+The [channel assembly](development-notes/gpt-channel-handoff.md) connects the loader, activation,
 runtime, queues and registered pins, with actual private storage shared between
 two instances. Tests check peer transfer cadence during load/swap/reset. Execution
 actions remain external test inputs; no sequencer decodes the loaded words yet.
 
-25 September: [banked configuration and startup data](gpt-config-image-handoff.md)
+25 September: [banked configuration and startup data](development-notes/gpt-config-image-handoff.md)
 now accompany each program bank. A configured development fixture includes the
 tail in the loader CRC, selects it with the same pointer as program storage and
 uses loaded timing/format for real transfers. Startup data is captured during
 initialization; executable PC/entry semantics and final image encoding remain open.
 
-The [input-path extension](gpt-input-handoff.md) adds optional two-stage sampling
+The [input-path extension](development-notes/gpt-input-handoff.md) adds optional two-stage sampling
 of each channel's four external pins. In this mode, transfer launch waits for two
 post-activation settling clocks while EDGE history is refreshed. RX samples the
 same synchronized levels. This does not implement UART idle/start qualification,
 lossless reception, host clock-domain crossing or physical CDC signoff.
 
-The separate [UART RX demo](gpt-uart-rx-handoff.md) now implements fixed 8N1
+The separate [UART RX demo](development-notes/gpt-uart-rx-handoff.md) now implements fixed 8N1
 start/data/stop sampling and FIFO delivery using the generic primitives. Recovery
 after reset/activation/errors requires a ten-bit idle gap; continuous unqualified
 traffic may be discarded indefinitely. This is tested framing control, not a
@@ -59,7 +59,7 @@ program executed by the channel. The final receive program and integration remai
 ## 1. Baseline decisions
 
 Implementation experiment, 25 September: the
-[programmable UART prototype](gpt-programmable-proto-handoff.md) now fetches and
+[programmable UART prototype](development-notes/gpt-programmable-proto-handoff.md) now fetches and
 executes stored words through the existing channel grants. Both 12-word UART TX
 programs fit the candidate 16/32-word banks and pass live-replacement wire tests.
 This is a provisional encoding/program-fit experiment, not a passed area gate or
@@ -67,29 +67,29 @@ frozen ISA. Entry remains fixed at PC zero; RX/SPI/I2C programs and complete
 configuration/exception semantics remain open. Earlier "no sequencer" statements
 above describe the preceding milestones rather than this new prototype.
 
-26 September: the [programmable receive extension](gpt-programmable-rx-handoff.md)
+26 September: the [programmable receive extension](development-notes/gpt-programmable-rx-handoff.md)
 adds generic input waits/qualification, receive-only transfers, RX capture, bit
 branches, right shift and FIFO delivery. A separate 12-word 8N1 program passes
 wire tests with an idle gap between frames. Continuous/full-duplex receive and
 SPI/I2C program fit remain open. Qualifier state and the receive datapath require
 new full-top measurements; earlier TX-only area results do not cover this change.
 
-The subsequent [streaming RX extension](gpt-streaming-rx-handoff.md) uses generic
+The subsequent [streaming RX extension](development-notes/gpt-streaming-rx-handoff.md) uses generic
 TRYPUSH plus a changed software return path for back-to-back 8N1 frames. A full
 FIFO drops a complete new byte and sets per-channel overflow status. Initial and
 error recovery still require an idle gap; full-duplex and SPI/I2C fit remain open.
 
-The [SPI experiment](gpt-programmable-spi-handoff.md) adds an opt-in paired-phase
+The [SPI experiment](development-notes/gpt-programmable-spi-handoff.md) adds an opt-in paired-phase
 transfer mode to the same runtime. An 11-word program controls CS and performs
 full-duplex eight-bit mode-0 transactions on local MOSI/SCLK/MISO/CS pins. The
 new pin multiplexers and phase state require updated physical evidence. This
 establishes a narrow SPI program fit. The subsequent
-[burst programs](gpt-spi-burst-handoff.md) hold CS across two or four bytes using
+[burst programs](development-notes/gpt-spi-burst-handoff.md) hold CS across two or four bytes using
 the same RTL, with program costs of 16 and 26 words. SCLK pauses low between
 bytes; host starvation/backpressure can delay SAFE or exhaust a pending watchdog.
 Responses arrive per byte and a failed transaction may have delivered a prefix.
 The unrolled four-byte example does not fit the 16-word candidate. The subsequent
-[bounded loop extension](gpt-sequencer-loop-handoff.md) adds one private 8-bit
+[bounded loop extension](development-notes/gpt-sequencer-loop-handoff.md) adds one private 8-bit
 counter per sequencer and fits fixed 1..255-byte SPI bursts in 13 words.
 SETLOOP/LOOP update only on retirement and clear on reset/activation; they do not
 change the accumulator or SAFE state. The loop program pushes the final response
@@ -98,7 +98,7 @@ program fit for the supplied four-byte use case without selecting a physical
 branch. Other SPI modes and host-selected transaction lengths remain open;
 I2C experiments follow below.
 
-6 October: the [SPI peripheral experiment](gpt-spi-peripheral-handoff.md) fits a
+6 October: the [SPI peripheral experiment](development-notes/gpt-spi-peripheral-handoff.md) fits a
 single-byte mode-0 device response in 31 words using the existing ISA and RTL.
 It receives external MOSI, replies with an image constant, and reaches SAFE after
 CS release or abort. Software-delayed MISO release and held outputs on ERROR
@@ -106,14 +106,14 @@ require external CS-qualified output gating on a shared bus. This is a limited
 device personality, not yet an addressed register peripheral; timing, test scope
 and remaining acceptance are recorded in the handoff.
 
-The subsequent [two-register device](gpt-spi-register-pair-handoff.md) also fits
+The subsequent [two-register device](development-notes/gpt-spi-register-pair-handoff.md) also fits
 31 words without RTL changes. It decodes command bit 0 and returns either an ID
 or synthetic status in the next byte under the same CS. It uses open-drain MISO
 and needs a pull-up; the direct push-pull expansion counts 34 words and does not
 fit. It makes no FIFO accesses, and registers are read-only constants changed
 by replacing the program image. Remaining command bits intentionally alias.
 
-The [I2C probe extension](gpt-i2c-probe-handoff.md) adds generic ODBIT pin writes
+The [I2C probe extension](development-notes/gpt-i2c-probe-handoff.md) adds generic ODBIT pin writes
 from an accumulator bit, with no new state or channel ports. A 31-word program
 performs a single-controller write-address probe using the existing qualifier,
 loop and receive-only transfer instructions. It waits for actual SCL high,
@@ -122,7 +122,7 @@ a failed STOP. This probe requires depth 32 and carries no payload/read bytes;
 subsequent programs below add those operations and bounded bus clear.
 The pin-selection logic needs target-process area/timing evidence.
 
-The subsequent [I2C write extension](gpt-i2c-write-handoff.md) adds generic SAMPLE:
+The subsequent [I2C write extension](development-notes/gpt-i2c-write-handoff.md) adds generic SAMPLE:
 wait for synchronized input readiness and copy one pin level into the accumulator.
 It adds no state or channel ports. A separate 32-word program sends payload bytes
 after host continuation tokens, reports each ACK/NACK, and automatically requests
@@ -132,7 +132,7 @@ responses can precede STOP. The real host interface must expose lifecycle status
 This writer does not implement reads or repeated START; subsequent programs below
 cover those operations. Depth/physical selection remains open.
 
-The [single-byte read experiment](gpt-i2c-read-handoff.md) adds SAMPLESHIFT to
+The [single-byte read experiment](development-notes/gpt-i2c-read-handoff.md) adds SAMPLESHIFT to
 append a synchronized input bit to the shifted accumulator. A 30-word program
 reuses one nine-bit loop for address transmission and autonomous byte reception,
 with final NACK and STOP. It adds no state or ports. The response consists of a
@@ -142,13 +142,13 @@ preference against per-bit receive instructions to handle actual SCL stretching.
 Cost/fit and independent acceptance must be reviewed before freezing the ISA.
 This program receives one byte; the subsequent experiments below extend its scope.
 
-30 September: the [multi-byte read program](gpt-i2c-multiread-handoff.md) now
+30 September: the [multi-byte read program](development-notes/gpt-i2c-multiread-handoff.md) now
 fits exactly 32 words with unchanged RTL/ISA. The host supplies an ACK-policy
 token before each data byte: ACK/continue or NACK/finish. The program retains
 that choice above the incoming byte in the accumulator, then branches on it
 after delivering the data. An address NACK consumes no data token. Host/RX stalls
 hold SCL low and remain unsafe; only final NACK, STOP and bus-free permit SAFE.
-The separate [combined-transfer program](gpt-i2c-combined1-handoff.md) also fits
+The separate [combined-transfer program](development-notes/gpt-i2c-combined1-handoff.md) also fits
 32 words with unchanged RTL/ISA. It sends a host-selected write prefix, repeated
 START and read address, then receives exactly one byte with final NACK. It shares
 START/STOP timing code and returns two response bytes per transfer. The host must
@@ -161,7 +161,7 @@ Combined multi-byte reads remain open.
 words (banks now hold 48) so that SDA moves at least 300 ns after SCL falls. They need the
 48-word banks; the 31/32/30-word figures above describe the earlier versions.
 
-1 October: a separate [27-word bus-clear program](gpt-i2c-bus-clear-handoff.md)
+1 October: a separate [27-word bus-clear program](development-notes/gpt-i2c-bus-clear-handoff.md)
 uses the existing ISA and watchdog. Host-controlled local reset abandons an unsafe
 old transaction while leaving the target and peer untouched. The host bootstraps
 recovery with execution disabled, stages the intended successor and commits it
@@ -398,11 +398,11 @@ operations report success, flush conflicts report `RETRY_FLUSH`, and malformed
 commands report a distinguishable error. Resolve the queue operation before
 reporting success. A flush conflict must not appear as missing response or timeout.
 Retry only after that explicit rejection; a successful write must not be repeated.
-The [first SPI host profile](gpt-spi-host-handoff.md) now supplies provisional
+The [first SPI host profile](development-notes/gpt-spi-host-handoff.md) now supplies provisional
 numeric encodings and a 17-byte request/turnaround/response exchange. It resolves
 each command once after the complete request and snapshots that operation's
 result. A lost response is ambiguous; identifier echo is not deduplication.
-The [lifecycle extension](gpt-spi-host-lifecycle-handoff.md) exposes RX occupancy,
+The [lifecycle extension](development-notes/gpt-spi-host-lifecycle-handoff.md) exposes RX occupancy,
 resident bank/tag/validity, pending updates and sticky watchdog status in a second
 atomic status page. COMMIT_ENABLE enables execution only on accepted admission,
 allowing disabled recovery to start without another host round trip. Include
@@ -433,7 +433,7 @@ At 50 MHz there are nominally 62.5 clocks per 400 kHz half-period, but actual I2
 timing needs asymmetric minimum periods, synchronization and pad delays accounted
 for. Encoded programs and measured program-fit results are documented in the
 prototype milestones above. The separate
-[UART TX integration demo](gpt-uart-tx-handoff.md) uses fixed framing control;
+[UART TX integration demo](development-notes/gpt-uart-tx-handoff.md) uses fixed framing control;
 its passing traces are distinct from the programmable-channel evidence.
 
 ## 7. Area fallback
@@ -475,5 +475,5 @@ cycle-level storage contract and omissions are in the benchmark handoff.
 The [verification plan](verification-plan.md) covers private-bank isolation,
 arbitrary image decoding, FIFO preservation/flush, safe-flag races and compositional
 isolation. The
-[source audit](source-audit.md) distinguishes measured thesis results, projections
+[source audit](development-notes/source-audit.md) distinguishes measured thesis results, projections
 and unverified assumptions.

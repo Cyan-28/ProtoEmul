@@ -44,7 +44,7 @@ happens unless the program has declared the boundary.
 
 How far each of these is tested or proven is in the [Status](#status) table and in the
 [verification plan](docs/verification-plan.md). The full argument and comparison with
-PIO are in the [proposal](protocol-emulator-proposal.md).
+PIO are in the [proposal](docs/development-notes/protocol-emulator-proposal.md).
 
 ## Architecture
 
@@ -99,15 +99,15 @@ the packet protocols; it now does. A board demonstration remains pending.
 |---|---|
 | UART TX/RX programs | Pass, including back-to-back RX and live baud-rate swap with an unchanged peer stream |
 | SPI controller programs | Mode 0 with fixed bursts of 1–255 bytes in 13 words; modes 1, 2 and 3 one byte at a time in 19 or 20 words. Full-duplex |
-| SPI device programs | Fixed-byte push-pull reply and [two-register open-drain ID/status device](docs/gpt-spi-register-pair-handoff.md), each 31 words; wire tests and Python-host swaps pass; electrical constraints apply |
+| SPI device programs | Fixed-byte push-pull reply and [two-register open-drain ID/status device](docs/development-notes/gpt-spi-register-pair-handoff.md), each 31 words; wire tests and Python-host swaps pass; electrical constraints apply |
 | I2C programs (up to 43 words) | Write, multi-byte read, combined write + repeated-START read, bounded bus clear. In simulation, write, single-byte read and a combined register read meet the Standard and Fast mode limits checked by `tests/chip/test_i2c_speed.py`: 90 and 351 kHz with the slowest edges allowed, 100 and 392 kHz with sharp ones. Data is held 350 ns after the clock falls |
 | Low-speed USB device | Enumerates against an independent host model in simulation, 34 and 23 words in two halves. With host code only, the same program is a USB keyboard. Not yet tried on real hardware |
 | 10BASE-T transmit | Valid frames and link pulses in simulation at 20 MHz, 33 of 48 words. Transmit only, and one kind of frame: minimum size, broadcast, up to 15 bytes from the host. Not yet tried on real hardware |
 | 10BASE-T, both directions | At a 40 MHz clock, in simulation: receives frames and answers them, 45 and 28 words in two halves. With up to 9 ns of random shift on every edge, 0 of 40 frames were lost. No 40 MHz layout has finished yet, so the chip may only support sending |
 | Other protocols | [Eleven programs for 1-Wire, WS2812, JTAG, SWD, NEC infrared, PS/2, MDIO and part of CAN](docs/surprise-protocols.md), first written without changing the hardware. Simulation only |
 | Live swap | Peer pin timing checked through load, activation, timeout and reset |
-| Host path | Python client → pin-level SPI → RTL: UART regression (seven uploads, 26 frames) and [SPI-device scenario](docs/gpt-spi-device-client-handoff.md) (five uploads, seven peer frames), swap, timeout and recovery |
-| Formal | Isolation, guard, sequencer and storage properties; limits listed in [judge readiness](docs/gpt-judge-readiness.md) |
+| Host path | Python client → pin-level SPI → RTL: UART regression (seven uploads, 26 frames) and [SPI-device scenario](docs/development-notes/gpt-spi-device-client-handoff.md) (five uploads, seven peer frames), swap, timeout and recovery |
+| Formal | Isolation, guard, sequencer and storage properties; limits listed in [judge readiness](docs/development-notes/gpt-judge-readiness.md) |
 | Area | The Tiny Tapeout 6×4 wrapper mapped to 202,874 µm² in the CMOS5L library before the packet hardware and larger banks. The current design maps to 368,393 µm² in the similar SG13G2 library. Both are cell area only, not routed fit or timing |
 
 Open work:

@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Independent acceptance tests for pe_uart_tx_demo, written from the timing table
-// in docs/gpt-uart-tx-handoff.md. The lead testbench is not reused.
+// in docs/development-notes/gpt-uart-tx-handoff.md. The lead testbench is not reused.
 //
 // The decoder observes ONLY the resolved TX line. It does not read internal DUT
 // state and does not use frame_start_o / frame_done_o to decide frame timing; it
