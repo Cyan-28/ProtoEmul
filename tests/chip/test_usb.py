@@ -3,6 +3,7 @@
 The chip runs programs/usb_low_speed_device.asm; tools/host/usb_firmware.py feeds
 it over the host SPI port; usb_host.py is an independent USB host on the wires.
 """
+import os
 from pathlib import Path
 import sys
 
@@ -20,7 +21,7 @@ import line_config  # noqa: E402
 from usb_firmware import UsbFirmware  # noqa: E402
 from usb_host import UsbHost, IN, crc5, crc16  # noqa: E402
 
-CLOCK_HZ = 20_000_000
+CLOCK_HZ = int(os.environ.get("USB_CLOCK_HZ", "20000000"))
 
 
 def seconds():
@@ -28,7 +29,8 @@ def seconds():
     return get_sim_time("ns") / 1e9
 
 
-CLOCK_PS = 50_000
+CLOCK_PS = round(1e12 / CLOCK_HZ)
+USB_PERIOD = 16 * CLOCK_HZ // 20_000_000  # about one bit; the replies wait for it
 PROGRAM = (ROOT / "programs/usb_low_speed_device.asm").read_text(encoding="utf-8")
 UART = (ROOT / "programs/uart_tx_8n1_proto.asm").read_text(encoding="utf-8")
 DEVICE = bytes.fromhex("120110010000000809120100000101020001")
@@ -136,7 +138,7 @@ async def scenario(dut, rate_error, jitter_ps):
         client.control(0)
         client.control(1)
         client.line_setup(line_config.usb_low_speed(CLOCK_HZ), owner=0)
-        load(client, 0, PROGRAM, 0x10, 16)
+        load(client, 0, PROGRAM, 0x10, USB_PERIOD)
         load(client, 1, UART, 0x20, 208)
         firmware = UsbFirmware(client, 0, {0x0100: DEVICE, 0x0200: CONFIG, 0x0302: TEXT}, clock=seconds)
         control["ready"] = firmware
@@ -146,7 +148,7 @@ async def scenario(dut, rate_error, jitter_ps):
             if queue and client.queues(1)["tx_used"] < 16:
                 client.put_byte(1, queue.pop(0))
             if control["swap"] > control["swapped"]:
-                load(client, 0, PROGRAM, 0x11, 16)
+                load(client, 0, PROGRAM, 0x11, USB_PERIOD)
                 control["swapped"] += 1
         return client.basic_status(0), client.queues(0)
 

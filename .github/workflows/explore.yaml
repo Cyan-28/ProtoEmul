@@ -9,10 +9,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: f40, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25}'}
-          - {name: f40-s15, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "PL_RESIZER_SETUP_SLACK_MARGIN": 1.5}'}
-          - {name: f40-s25, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "PL_RESIZER_SETUP_SLACK_MARGIN": 2.5}'}
-          - {name: f40-s15-norepair, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "PL_RESIZER_SETUP_SLACK_MARGIN": 1.5, "RUN_POST_GRT_DESIGN_REPAIR": false}'}
+          - {name: g40-slew40, set: '{"DESIGN_REPAIR_MAX_SLEW_PCT": 40}'}
+          - {name: g40-slew40-hold35, set: '{"DESIGN_REPAIR_MAX_SLEW_PCT": 40, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.35}'}
+          - {name: g40-repair30, set: '{"DESIGN_REPAIR_MAX_SLEW_PCT": 40, "RUN_POST_GRT_DESIGN_REPAIR": true, "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 30}'}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v7
@@ -115,3 +114,15 @@ jobs:
               for k, n in count.most_common(25): print(n, k)
           EOF
           python3 /tmp/holds.py 2>&1 | tail -c 3400 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' | sed 's/^/::notice title=Delay cells::/'
+      - name: Report slow edges
+        if: always()
+        shell: bash
+        run: |
+          set +e +o pipefail
+          cd runs/wokwi || exit 0
+          dir=$(ls -d *stapostpnr*/ | tail -n 1); ls "$dir"*slow*/ | tr '\n' ' '
+          for f in "$dir"*slow*/*.rpt; do
+            awk -v f="$(basename "$f")" '/max slew/{p=1;print f": "$0} /max (cap|fanout)/{p=0} p && /VIOLATED|VIO/' "$f"
+          done > /tmp/slews
+          { wc -l < /tmp/slews; head -n 12 /tmp/slews; echo ...; awk '{split($1,a,"/"); sub(/[0-9]+$/,"",a[1]); print a[1]"/"a[2], $2}' /tmp/slews | sort | uniq -c | sort -rn | head -n 25; } |
+            tail -c 3400 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' | sed 's/^/::notice title=Slow edges::/'

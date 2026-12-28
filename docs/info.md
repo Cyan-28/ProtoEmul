@@ -34,15 +34,15 @@ in `programs/`, and the design is described in `docs/architecture.md`.
 ## How to test
 
 The host interface is SPI mode 0, most significant bit first. SCK high and low
-times must each be at least four system clocks. At 20 MHz that allows up to
-2.5 MHz.
+times must each be at least four system clocks. At 40 MHz that allows up to
+5 MHz.
 
-1. Apply a 20 MHz clock and hold `rst_n` low, then release it.
+1. Apply a 40 MHz clock and hold `rst_n` low, then release it.
 2. Release a channel from reset, upload a program image, commit it and enable the
    channel. `tools/host/spi_client.py` implements these steps in Python over any
    function that performs one 17-byte SPI exchange.
 3. For a UART transmitter, load `programs/uart_tx_8n1_proto.asm` into channel 0
-   with a period of 174 clocks. This gives about 115200 baud on `uio[0]`.
+   with a period of 347 clocks. This gives about 115200 baud on `uio[0]`.
 4. Queue bytes with the client's `put_byte` and watch them on a serial terminal.
 
 The program memory is lost when the design is deselected or powered off, so upload
