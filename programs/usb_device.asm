@@ -1,6 +1,8 @@
-; Low-speed USB device: control endpoint 0 and one more endpoint to the host.
-; Needs the extended core with the line engine set by line_config.usb_low_speed and
-; QUALIFY's period set to one bit. Pin 0 is D+, pin 1 is D-.
+; USB device, low or full speed: control endpoint 0 and one more endpoint to the host.
+; Needs the extended core with the line engine set by line_config.usb_low_speed, or
+; usb_full_speed at 48 MHz. QUALIFY's period is one bit at low speed and half a bit
+; (2 clocks) at full speed. Pin 0 is D+, pin 1 is D-. For full speed the host
+; changes the pin the two QUALIFYs watch: see for_full_speed in tools/host/usb_firmware.py.
 ;
 ; The chip answers within the USB deadline; the host supplies meaning:
 ;   to host:   token PID, data PID, data, CRC16
@@ -22,8 +24,10 @@ token:  LGET
         JIF MATCH0 ours         ; a match includes the token's CRC
         JNOT MATCH1 main
 ours:   JBIT 17, 1, main        ; a data packet for someone else can look like a match
+        JBIT 19, 0, out
         JBIT 18, 1, take        ; a SETUP is always taken if it fits
-        JBIT 19, 1, in
+        JMP in
+out:    JBIT 18, 1, main        ; a full-speed frame number can look like a match too
         JNOT RXEMPTY busy       ; other data waits until the host has read the last
 take:   SHR 16
         PUSHT

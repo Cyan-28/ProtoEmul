@@ -1,4 +1,4 @@
-"""A low-speed USB host on two wires, written from the USB 1.1 rules.
+"""A low-speed or full-speed USB host on two wires, written from the USB 1.1 rules.
 
 It shares no code with the RTL or the device's host-side software.
 """
@@ -9,8 +9,8 @@ from cocotb.triggers import Timer
 from cocotb.utils import get_sim_time
 
 log = logging.getLogger("cocotb.usb")
-BIT_PS = 1e12 / 1.5e6
-OUT, IN, SETUP, DATA0, DATA1 = 0xE1, 0x69, 0x2D, 0xC3, 0x4B
+RATE = {False: 1.5e6, True: 12e6}  # by full_speed
+OUT, IN, SETUP, DATA0, DATA1, SOF = 0xE1, 0x69, 0x2D, 0xC3, 0x4B, 0xA5
 ACK, NAK, STALL = 0xD2, 0x5A, 0x1E
 
 
@@ -30,11 +30,20 @@ def crc5(value):
 
 
 class UsbHost:
-    def __init__(self, bus, rate_error=0.0, jitter_ps=0, seed=1):
+    def __init__(self, bus, rate_error=0.0, jitter_ps=0, seed=1, full_speed=False):
         """bus.drive(None or (dp, dm)) and bus.sample() -> (dp, dm, device_drives)."""
-        self.bus, self.bit, self.jitter = bus, BIT_PS * (1 + rate_error), jitter_ps
+        self.bus, self.bit, self.jitter = bus, 1e12 / RATE[full_speed] * (1 + rate_error), jitter_ps
+        self.full_speed, self.frame = full_speed, 0
         self.rng, self.address, self.turnaround = random.Random(seed), 0, []
         self.naks, self.kept_alive = 0, 0.0
+
+    # Below, pairs are written as low speed sends them. Full speed swaps the two wires.
+    def drive(self, pair):
+        self.bus.drive(pair[::-1] if pair and self.full_speed else pair)
+
+    def sample(self):
+        dp, dm, driven = self.bus.sample()
+        return (dm, dp, driven) if self.full_speed else (dp, dm, driven)
 
     async def bits(self, count):
         await Timer(round(count * self.bit), unit="ps")
@@ -53,18 +62,18 @@ class UsbHost:
             cells[flip] ^= 1
         due = get_sim_time("ps")
         for pair in [(c, 1 - c) for c in cells] + [(0, 0), (0, 0), (0, 1)]:
-            self.bus.drive(pair)
+            self.drive(pair)
             due += self.bit
             now = get_sim_time("ps")
             await Timer(max(1000, round(due + self.rng.uniform(-self.jitter, self.jitter) - now)), unit="ps")
-        self.bus.drive(None)
+        self.drive(None)
         self.sent_at = get_sim_time("ps") - self.bit  # J began here: end of packet
 
     async def receive(self):
         """The device's packet as bytes, or None after 18 silent bit times."""
         step = self.bit / 16
         for _ in range(18 * 16):
-            dp, dm, driven = self.bus.sample()
+            dp, dm, driven = self.sample()
             if driven and dp:
                 break
             await Timer(round(step), unit="ps")
@@ -76,7 +85,7 @@ class UsbHost:
         while True:
             # Sample mid-cell and re-centre on each edge, as a receiver does.
             await Timer(round(step), unit="ps")
-            dp, dm, driven = self.bus.sample()
+            dp, dm, driven = self.sample()
             since += 1 / 16
             if (dp, dm) == (0, 0):
                 break
@@ -95,37 +104,42 @@ class UsbHost:
                 bits.append(bit)
             assert len(bits) < 200, "packet never ends"
         zero_from = get_sim_time("ps")
-        while self.bus.sample()[:2] == (0, 0):
+        while self.sample()[:2] == (0, 0):
             await Timer(round(step), unit="ps")
         width = (get_sim_time("ps") - zero_from) / self.bit
         assert 1.8 < width < 2.2, f"end of packet lasts {width:.2f} bits"
-        while self.bus.sample()[2]:
+        while self.sample()[2]:
             await Timer(round(step), unit="ps")
         assert len(bits) % 8 == 0, f"{len(bits)} bits"
         data = bytes(sum(b << i for i, b in enumerate(bits[n:n + 8])) for n in range(0, len(bits), 8))
         assert data[0] == 0x80, f"bad sync {data.hex()}"
-        assert 2 <= gap <= 7.5, f"device answered after {gap:.2f} bit times"
+        assert 2 <= gap <= (6.5 if self.full_speed else 7.5), f"device answered after {gap:.2f} bit times"
         self.sent_at = get_sim_time("ps")
         return data[1:]
 
     async def reset(self, bits=40):
         """Shorter than the real 10 ms, to keep simulation quick."""
-        self.bus.drive((0, 0))
+        self.drive((0, 0))
         await self.bits(bits)
-        self.bus.drive(None)
+        self.drive(None)
         self.address = 0
         await self.bits(20)
 
     async def keep_alive(self):
-        """Low-speed hosts send a bare end of packet every millisecond."""
+        """Every millisecond: a bare end of packet at low speed, a frame number at full speed."""
         if get_sim_time("ps") - self.kept_alive < 1e9:
             return
         self.kept_alive = get_sim_time("ps")
-        self.bus.drive((0, 0))
+        if self.full_speed:
+            await self.send(bytes([SOF]) + (self.frame | (crc5(self.frame) << 11)).to_bytes(2, "little"))
+            self.frame = (self.frame + 1) % 2048
+            await self.bits(2)
+            return
+        self.drive((0, 0))
         await self.bits(2)
-        self.bus.drive((0, 1))
+        self.drive((0, 1))
         await self.bits(1)
-        self.bus.drive(None)
+        self.drive(None)
         await self.bits(4)
 
     async def token(self, pid, address=None, endpoint=0):
@@ -134,7 +148,7 @@ class UsbHost:
         await self.send(bytes([pid]) + (value | (crc5(value) << 11)).to_bytes(2, "little"))
         await self.bits(2)
 
-    async def give(self, pid, toggle, data, attempts=400, flip_first=None):
+    async def give(self, pid, toggle, data, attempts=4000, flip_first=None):
         # Real host controllers give up after three unanswered tries. OUT may be
         # refused with NAK for as long as the device likes.
         silent = 0
@@ -156,7 +170,7 @@ class UsbHost:
             await self.bits(20)
         raise AssertionError("device never accepted the packet")
 
-    async def take(self, toggle, attempts=400, lose_first_ack=False, endpoint=0):
+    async def take(self, toggle, attempts=4000, lose_first_ack=False, endpoint=0):
         silent = 0
         for _ in range(attempts):
             await self.token(IN, endpoint=endpoint)
@@ -184,7 +198,7 @@ class UsbHost:
         await self.give(SETUP, DATA0, setup)
         if data:
             await self.give(OUT, DATA1, data)
-        for _ in range(400):
+        for _ in range(4000):
             await self.token(IN)
             answer = await self.receive()
             await self.bits(20)

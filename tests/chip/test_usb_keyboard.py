@@ -1,6 +1,6 @@
 """The chip as a USB keyboard: a PC configures it, reads key presses and sets its lights.
 
-Programs and host code: programs/usb_low_speed_device.asm, tools/host/usb_keyboard.py.
+Programs and host code: programs/usb_device.asm, tools/host/usb_keyboard.py.
 The PC side here follows the order Windows and Linux use and shares no code with them.
 """
 import cocotb

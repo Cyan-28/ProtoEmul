@@ -7,7 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 OUT = Path(sys.argv[1]).resolve()
-USB, OWN = ("test_usb", "rate_error=0.0$"), ("test_usb", "own_packet")
+USB, OWN = ("test_usb", "side=exact"), ("test_usb", "own_packet")
 ETH = ("test_ethernet", "-")
 MUTANTS = {
     "rewind_does_nothing": (USB, "pe_packet_fifo.v", "if (pop_rewind_i) read_q <= kept_q;", "if (1'b0) read_q <= kept_q;"),

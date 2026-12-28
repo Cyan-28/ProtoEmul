@@ -1,4 +1,4 @@
-"""Host side of programs/usb_low_speed_device.asm: endpoint 0 of a USB device, and
+"""Host side of programs/usb_device.asm: endpoint 0 of a USB device, and
 optionally endpoint 1 for reports to the PC (a keyboard, mouse or sensor).
 
 The chip meets the bus deadlines; this decides what the replies say. Call poll()
@@ -12,6 +12,12 @@ from line_config import usb_token
 SETUP, DATA = 0x2D, (0xC3, 0x4B)
 STALL_REPEATS_FOR = 0.02  # seconds; a PC that missed a STALL asks again within a few ms
 ABANDONED_AFTER = 5.0  # seconds; a PC gives up on a control transfer no later than this
+
+
+def for_full_speed(program):
+    """The device program's source for full speed, where the wire that rests high is D+, not D-."""
+    assert program.count("QUALIFY 1 1") == 2
+    return program.replace("QUALIFY 1 1", "QUALIFY 0 1")
 
 
 class UsbFirmware:

@@ -1,6 +1,6 @@
 """USB enumeration through the chip's pins, with a UART running next to it.
 
-The chip runs programs/usb_low_speed_device.asm; tools/host/usb_firmware.py feeds
+The chip runs programs/usb_device.asm; tools/host/usb_firmware.py feeds
 it over the host SPI port; usb_host.py is an independent USB host on the wires.
 """
 import os
@@ -18,10 +18,11 @@ sys.path[:0] = [str(ROOT / "tools/assembler"), str(ROOT / "tools/host"), str(ROO
 from proto_asm import make_images  # noqa: E402
 from spi_client import SpiClient  # noqa: E402
 import line_config  # noqa: E402
-from usb_firmware import UsbFirmware  # noqa: E402
+from usb_firmware import UsbFirmware, for_full_speed  # noqa: E402
 from usb_host import UsbHost, IN, crc5, crc16  # noqa: E402
 
-CLOCK_HZ = int(os.environ.get("USB_CLOCK_HZ", "20000000"))
+FULL = os.environ.get("USB_SPEED", "low") == "full"
+CLOCK_HZ = int(os.environ.get("USB_CLOCK_HZ", "48000000" if FULL else "20000000"))
 
 
 def seconds():
@@ -29,9 +30,16 @@ def seconds():
     return get_sim_time("ns") / 1e9
 
 
-CLOCK_PS = round(1e12 / CLOCK_HZ)
-USB_PERIOD = 16 * CLOCK_HZ // 20_000_000  # about one bit; the replies wait for it
-PROGRAM = (ROOT / "programs/usb_low_speed_device.asm").read_text(encoding="utf-8")
+CLOCK_PS = 2 * round(5e11 / CLOCK_HZ)  # the clock generator needs an even number
+# The replies wait for this: about one bit at low speed, half a bit at full speed.
+USB_PERIOD = CLOCK_HZ // 24_000_000 if FULL else 16 * CLOCK_HZ // 20_000_000
+LINE = (line_config.usb_full_speed if FULL else line_config.usb_low_speed)(CLOCK_HZ)
+IDLE = (1, 0) if FULL else (0, 1)  # from the device's pull-up on D+ or D-
+# Largest clock error and edge jitter the host model uses. Full speed allows 0.25%, and
+# 18.5 ns between neighbouring edges, which 9 ns on each edge comes to.
+WORST = (0.0025, 9_000) if FULL else (0.015, 25_000)
+PROGRAM = (ROOT / "programs/usb_device.asm").read_text(encoding="utf-8")
+PROGRAM = for_full_speed(PROGRAM) if FULL else PROGRAM
 UART = (ROOT / "programs/uart_tx_8n1_proto.asm").read_text(encoding="utf-8")
 DEVICE = bytes.fromhex("120110010000000809120100000101020001")
 CONFIG = bytes.fromhex("0902120001010080320904000000ff000000")
@@ -49,17 +57,17 @@ class Pins:
         self.dut.ui_in.value = self.ui
 
     def sample(self):
-        """Idle pair is D- high, from the low-speed pull-up."""
+        """The pair rests at IDLE when nobody drives it."""
         oe, out = int(self.dut.uio_oe.value) & 3, int(self.dut.uio_out.value)
         assert oe in (0, 3), "the pair must be driven together"
         if oe:
             assert self.host_pair is None, "device drove the bus while the host was driving"
             return out & 1, (out >> 1) & 1, True
-        return (*(self.host_pair or (0, 1)), False)
+        return (*(self.host_pair or IDLE), False)
 
     def drive(self, pair):
         self.host_pair = pair
-        dp, dm = pair or (0, 1)
+        dp, dm = pair or IDLE
         self.dut.uio_in.value = 0xFC | dp | (dm << 1)
 
 
@@ -137,7 +145,7 @@ async def scenario(dut, rate_error, jitter_ps):
     def software():
         client.control(0)
         client.control(1)
-        client.line_setup(line_config.usb_low_speed(CLOCK_HZ), owner=0)
+        client.line_setup(LINE, owner=0)
         load(client, 0, PROGRAM, 0x10, USB_PERIOD)
         load(client, 1, UART, 0x20, 208)
         firmware = UsbFirmware(client, 0, {0x0100: DEVICE, 0x0200: CONFIG, 0x0302: TEXT}, clock=seconds)
@@ -161,7 +169,7 @@ async def scenario(dut, rate_error, jitter_ps):
     firmware = control["ready"]
     dut._log.info("device ready")
 
-    usb = UsbHost(pins, rate_error, jitter_ps)
+    usb = UsbHost(pins, rate_error, jitter_ps, full_speed=FULL)
     await usb.reset()
     await Timer(300, unit="us")
     assert await usb.control_read(bytes.fromhex("8006000100004000")) == DEVICE
@@ -171,6 +179,13 @@ async def scenario(dut, rate_error, jitter_ps):
     assert firmware.address == 0x15
     await usb.token(IN, address=0)
     assert await usb.receive() is None, "still answering the old address"
+    if FULL:  # a frame number that reads like our own token must not cost the next request
+        await Timer(100, unit="us")
+        usb.frame, usb.kept_alive = 0x15, -1e9
+        await usb.token(IN)
+        assert await usb.receive() == b"\x5a", "a frame number was taken for a token"
+        usb.frame, usb.kept_alive = 0x15, -1e9
+        await usb.give(0x2D, 0xC3, bytes.fromhex("8006000100001200"), attempts=1)
     # Neighbours, and addresses whose second token byte (with the CRC) is the same.
     twins = [a for a in range(128) if a != 0x15 and crc5(a) == crc5(0x15)]
     assert twins
@@ -233,20 +248,21 @@ async def ignores_its_own_packet(dut):
     @bridge
     def start():
         client.control(0)
-        client.line_setup(line_config.usb_low_speed(CLOCK_HZ), owner=0)
-        load(client, 0, TALK_THEN_LISTEN, 1, 16)
+        client.line_setup(LINE, owner=0)
+        load(client, 0, TALK_THEN_LISTEN, 1, USB_PERIOD)
 
     received = bridge(lambda: client.queues(0)["rx_count"])
     await start()
     await Timer(50, unit="us")
     assert await received() == 0, "the chip received its own packet"
-    usb = UsbHost(pins)
+    usb = UsbHost(pins, full_speed=FULL)
     await usb.send(b"\x5a")
     await Timer(5, unit="us")
     assert await received() == 1 and await bridge(client.get_byte)(0) == 0x5A
 
 
 @cocotb.test(timeout_time=60, timeout_unit="ms")
-@cocotb.parametrize(rate_error=[-0.015, 0.0, 0.015])
-async def enumerates(dut, rate_error):
-    await scenario(dut, rate_error, 25_000 if rate_error else 0)
+@cocotb.parametrize(side=["slow", "exact", "fast"])
+async def enumerates(dut, side):
+    sign = {"slow": -1, "exact": 0, "fast": 1}[side]
+    await scenario(dut, sign * WORST[0], WORST[1] if sign else 0)

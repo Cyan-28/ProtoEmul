@@ -84,7 +84,7 @@ words and the control word.
 
 | Program | Size | Tested in simulation |
 |---|---|---|
-| `usb_low_speed_device.asm` | 34 and 23 of 48 (two halves) | Enumeration by an independent host model at -1.5%, 0 and +1.5% bit rate, with a damaged packet, a lost acknowledgement, a bus reset, an abandoned request, a live program swap and a UART on the other channel. The same program as a USB keyboard: see below |
+| `usb_device.asm` | 36 and 23 of 48 (two halves) | Low speed, 1.5 Mbit/s, at 20 and 40 MHz: enumeration by an independent host model at -1.5%, 0 and +1.5% bit rate, with a damaged packet, a lost acknowledgement, a bus reset, an abandoned request, a live program swap and a UART on the other channel. The same program as a USB keyboard: see below |
 | `ethernet_10base_t.asm` | 45 and 28 of 48 (two halves) | Both directions at 40 MHz: frames received with up to 9 ns of random shift on every edge and 200 ppm of clock error, up to 1,514 bytes long; damaged, cut, foreign and oversized messages refused; replies and link pulses sent in between; recovery from spikes and stuck wires |
 | `ethernet_10base_t_tx.asm` | 33 of 48 | Sending only, at 20 MHz. Frames with valid CRC-32, link pulses, and a live program swap requested during a frame |
 
@@ -118,10 +118,10 @@ another `QUALIFY` could finish without waiting.
 - On a Manchester line `LGET` reports the end of a bad, empty packet whenever a whole bit passes
   without an edge, so a program should wait for the pin to move before `LNEXT`.
 - A sent symbol takes exactly one system clock, or two or more. A received one needs at
-  least two. All the USB tests use a 20 MHz clock.
+  least two. Low-speed USB is tested at 20 and 40 MHz, full-speed USB at 48 MHz.
 - Bytes are sent and received least significant bit first.
 - The USB program has endpoint 0 and one endpoint to the PC. While its second half is
   being replaced it answers every read with NAK, so the PC waits and tries again.
-- If a PC misses the acknowledgement of a SETUP and repeats it before the host software has
-  read the first copy, the queue is full and the chip stays silent until it is read.
+- If a PC misses the acknowledgement of a SETUP and repeats it, one or two copies fit in the
+  queue beside the first. After that the chip stays silent until the host software reads them.
 - Queues hold 32 bytes. Longer packets need the program to generate the rest, as the Ethernet example does.

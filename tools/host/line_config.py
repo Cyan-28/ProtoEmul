@@ -31,6 +31,12 @@ def usb_low_speed(clock_hz):
                  poly=0xA001, residue=0xB001, crc_bits=16, sync=0x80)
 
 
+def usb_full_speed(clock_hz):
+    """The same as low speed but for the rate and the idle level, which is D+ high. Needs 48 MHz."""
+    return words(clock_hz, 12e6, NRZI, stuff=6, idle_level=1, eop_level=1, eop_zero=2, eop_drive=1,
+                 tx_skip=2, rx_skip=1, poly=0xA001, residue=0xB001, crc_bits=16, sync=0x80)
+
+
 def ethernet_10base_t(clock_hz):
     """Sends on pins 0 and 1 at 20 or 40 MHz. Receives on pins 2 and 3, and needs 40 MHz for that."""
     return words(clock_hz, 20e6, MANCHESTER, eop_drive=6, eop_level=1, tx_skip=8, poly=0xEDB88320,
