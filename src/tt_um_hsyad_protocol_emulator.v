@@ -11,6 +11,13 @@ module tt_um_hsyad_protocol_emulator (
 );
     wire miso, miso_oe;
     wire [7:0] channel_oe;
+    // Reset starts at once, but ends on a clock edge, two clocks after the pin is released.
+    // The pin can change at any time, so without this parts of the chip could leave reset
+    // on different clocks.
+    (* ASYNC_REG = "TRUE" *) reg [1:0] reset_sync_q;
+    always @(posedge clk or negedge rst_n)
+        if (!rst_n) reset_sync_q <= 2'b00; else reset_sync_q <= {reset_sync_q[0], 1'b1};
+    wire reset_n = reset_sync_q[1];
 `ifdef PE_SIM_FLOP_STORE
     // Long simulations only: the latch model is several times slower to simulate.
     localparam integer LATCHES = 0;
@@ -18,7 +25,7 @@ module tt_um_hsyad_protocol_emulator (
     localparam integer LATCHES = 1;
 `endif
     pe_spi_programmable_proto #(.DEPTH(48), .USE_LATCHES(LATCHES), .EXTENDED(1), .FIFO_DEPTH(16)) core (
-        .clk_i(clk), .reset_n_i(rst_n),
+        .clk_i(clk), .reset_n_i(reset_n),
         .host_cs_n_i(ui_in[0]), .host_sck_i(ui_in[1]), .host_mosi_i(ui_in[2]),
         .host_miso_o(miso), .host_miso_oe_o(miso_oe),
         .asynchronous_pins_i(uio_in), .pin_data_o(uio_out), .pin_oe_o(channel_oe)
