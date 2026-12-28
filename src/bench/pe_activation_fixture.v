@@ -36,7 +36,7 @@ module pe_activation_fixture (
         .write_data_i(write_data_i), .write_accept_o(write_accept_o), .write_reject_o(),
         .write_pending_o(), .pending_channel_o(), .staging_locked_i({peer_lock_i,lock}),
         .promote_i({peer_promote_i,promote}), .promote_accept_o(promoted), .active_bank_o(bank_o),
-        .fetch_addr_0_i(fetch_addr_0_i), .fetch_addr_1_i(fetch_addr_1_i),
+        .fetch_addr_0_i(fetch_addr_0_i), .fetch_addr_0_bank_1_i(fetch_addr_0_i), .fetch_addr_1_i(fetch_addr_1_i), .fetch_addr_1_bank_1_i(fetch_addr_1_i),
         .fetch_data_0_o(fetch_data_0_o), .fetch_data_1_o(fetch_data_1_o)
     );
     pe_activation control (.keep_i(1'b0), .cancel_o(), .revoke_i(1'b0), 

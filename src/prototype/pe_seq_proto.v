@@ -9,7 +9,7 @@ module pe_seq_proto #(
     input wire clk_i, reset_n_i, initialize_i, active_valid_i, enable_i,
     input wire execution_allowed_i,
     input wire [15:0] instruction_i,
-    output wire [AW-1:0] address_o,
+    output wire [AW-1:0] address_o, address_1_o,  // the same address, one copy per bank
     output reg safe_o, pop_o, pin_o, launch_o,
     output reg push_o,
     output wire receive_only_o,
@@ -45,6 +45,11 @@ module pe_seq_proto #(
     input wire halves_match_i, output wire second_o
 );
     reg [AW:0] pc_q;               // one spare bit: just past the end is a fault
+    // Fetching is the slowest path on the chip, and one register would have to drive the word
+    // selection of both banks. So each bank gets its own copy of the program counter. The
+    // second is stored inverted, or synthesis would merge the two again.
+    reg [AW-1:0] fetch_q, fetch_1_n_q;
+    wire [AW:0] pc_next;
     reg [31:0] accumulator_q;
     reg [7:0] loop_remaining_q;
     reg fault_q, second_q;
@@ -58,7 +63,9 @@ module pe_seq_proto #(
     // Offers do NOT depend on execution_allowed_i: the guard needs to see them
     // to decide whether an old-program effect or a captured boundary wins.
     wire offer=reset_n_i && active_valid_i && enable_i && !initialize_i && !fault_q;
-    assign address_o=(pc_q<PROGRAM_WORDS)?pc_q[AW-1:0]:{AW{1'b0}};
+    // Not limited to the program: a bank reads as zero past its end, and nothing is legal there.
+    assign address_o=fetch_q;
+    assign address_1_o=~fetch_1_n_q;
     assign pc_o=pc_q[5:0];
     assign accumulator_o=accumulator_q;
     assign fault_o=fault_q;
@@ -175,13 +182,19 @@ module pe_seq_proto #(
             endcase
         end
     end
+    assign pc_next=branch_taken?{1'b0,target[AW-1:0]}:(pc_q+{{(AW-1){1'b0}},skip,!skip});
     always @(posedge clk_i or negedge reset_n_i) begin
-        if(!reset_n_i) begin pc_q<=0; accumulator_q<=0; fault_q<=0; loop_remaining_q<=0; second_q<=0; end
-        else if(initialize_i) begin pc_q<=0; accumulator_q<=0; fault_q<=0; loop_remaining_q<=0; second_q<=0; end
+        if(!reset_n_i) begin
+            pc_q<=0; accumulator_q<=0; fault_q<=0; loop_remaining_q<=0; second_q<=0;
+            fetch_q<=0; fetch_1_n_q<={AW{1'b1}};
+        end else if(initialize_i) begin
+            pc_q<=0; accumulator_q<=0; fault_q<=0; loop_remaining_q<=0; second_q<=0;
+            fetch_q<=0; fetch_1_n_q<={AW{1'b1}};
+        end
         else if(offer && execution_allowed_i && !legal) fault_q<=1;
         else if(retire_o) begin
             if(crossing) second_q<=!second_q;
-            pc_q<=branch_taken?{1'b0,target[AW-1:0]}:(pc_q+{{(AW-1){1'b0}},skip,!skip});
+            pc_q<=pc_next; fetch_q<=pc_next[AW-1:0]; fetch_1_n_q<=~pc_next[AW-1:0];
             case(opcode)
                 4'h0: if(line_get_o) begin
                         if(line_get_byte_i) accumulator_q<={accumulator_q[23:0],line_get_data_i};

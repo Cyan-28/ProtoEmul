@@ -21,7 +21,7 @@ module tb_store_local;
         .write_valid_i(wr), .write_channel_i(channel), .write_addr_i(addr), .write_data_i(data),
         .write_accept_o(accept), .write_reject_o(reject), .write_pending_o(pending), .pending_channel_o(owner),
         .staging_locked_i(locked), .promote_i(promote), .promote_accept_o(promoted), .active_bank_o(bank),
-        .fetch_addr_0_i(fetch_addr_0), .fetch_addr_1_i(fetch_addr_1),
+        .fetch_addr_0_i(fetch_addr_0), .fetch_addr_0_bank_1_i(fetch_addr_0), .fetch_addr_1_i(fetch_addr_1), .fetch_addr_1_bank_1_i(fetch_addr_1),
         .fetch_data_0_o(fetch[0]), .fetch_data_1_o(fetch[1])
     );
     pe_program_store #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) reference_store (
