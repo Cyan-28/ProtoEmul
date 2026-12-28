@@ -1,5 +1,5 @@
 """JPIN, WAITPINT, STOP and POPS at the chip's pins, on both channels."""
-from surprise import Timer, boot, bridge, cocotb, get, healthy, load, put
+from surprise import CLOCK_NS, Timer, boot, bridge, cocotb, get, get_sim_time, healthy, load, put
 
 PERIOD = 40     # 2 us
 
@@ -109,3 +109,41 @@ async def stop_and_shift(dut):
         return get(client, 1, 3)
     got = await word()
     assert got == [0x34, 0x12, 0xFF], got
+
+
+@cocotb.test(timeout_time=20, timeout_unit="ms")
+@cocotb.parametrize(channel=[0, 1])
+async def a_new_program_counts_from_zero(dut, channel):
+    """Swap out a program in the middle of a QUALIFY for one that starts with QUALIFY."""
+    pads, client = await boot(dut)
+    out, inp, period, wait = 4 * channel, 4 * channel + 1, 100, 20
+    pads.pull[out] = 0
+    pads.drive(out, None)
+    pads.drive(inp, 1)
+    old = """
+            PIN 1, 0, 1
+            SAFE
+            QUALIFY 1, 1, 127       ; never gets there: the swap comes first
+            PIN 1, 1, 1
+    done:   JMP done
+    """
+    new = f"""
+            QUALIFY 1, 1, {wait}
+            PIN 1, 1, 1
+    done:   SAFE
+            JMP done
+    """
+    swapped = []
+
+    async def watch():
+        await dut.user_project.core.core.bank_o.value_change
+        swapped.append(get_sim_time("ns"))
+    await bridge(load)(client, channel, old, 1, period * 30, first=True)
+    cocotb.start_soon(watch())
+    await bridge(load)(client, channel, new, 2, period)
+    assert not any(level for _, level in pads.edges(out)), "the new program did not wait"
+    await Timer(3 * wait * period * CLOCK_NS, unit="ns")
+    rise = next(t for t, level in pads.edges(out) if level)
+    waited = (rise - swapped[0]) / (period * CLOCK_NS)
+    assert wait <= waited < wait + 1, f"waited {waited:.2f} periods of {wait}"
+    await bridge(healthy)(client, channel)
