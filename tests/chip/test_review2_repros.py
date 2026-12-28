@@ -169,7 +169,7 @@ async def push_ends_a_lost_group(dut):
     dut.uio_in.value = 2
     await bus.load(image_from("""
         MOVI 0x55
-        SETLOOP 16
+        SETLOOP 32
 fill:   PUSH
         LOOP fill
         PUSHT                   ; no space
@@ -188,7 +188,7 @@ bad:    MOVI 0xee
         PUSH
         JMP done
     """), 0)
-    for _ in range(16):
+    for _ in range(32):
         assert await bus.send(Op.RX, 0) == 0x55
     await bus.send(Op.TX, 0, 0x77)
     assert await bus.send(Op.RX, 0) == 0x77
