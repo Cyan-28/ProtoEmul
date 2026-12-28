@@ -112,7 +112,7 @@ module tb_programmable_spi;
         begin
             channel=vectors[id*RECORD][0];target=vectors[id*RECORD+1][0];
             tag=vectors[id*RECORD+2];crc=vectors[id*RECORD+3];op=operation;index=address;data=value;command=1;
-            #1;check(accept && !reject && !retry,"image command accepted");tick;command=0;
+            #1;check(accept && !reject && !retry,"image command accepted");tick;command=0;tick;
         end
     endtask
     task load_image(input integer id);

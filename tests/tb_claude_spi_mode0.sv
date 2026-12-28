@@ -242,6 +242,7 @@ module tb_claude_spi_mode0;
             check(acc && !rej && !ret, "image load command accepted");
             @(posedge clk); #1;
             cmd = 1'b0;
+            @(posedge clk); #1;   // the store takes no new word while one is settling
         end
     endtask
 
