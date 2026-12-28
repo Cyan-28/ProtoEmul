@@ -27,7 +27,7 @@ class Chip:
             self.between()
             self.busy = False
 
-    def line_word(self, index, value):
+    def line_word(self, index, value, channel=0):
         self.step()
         self.words[index] = value
 

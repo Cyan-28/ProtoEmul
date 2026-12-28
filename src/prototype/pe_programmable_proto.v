@@ -37,7 +37,7 @@ module pe_programmable_proto #(
     input wire [1:0] host_tx_clear_i,
     input wire line_config_i, input wire [3:0] line_index_i,
     output wire line_config_accept_o,
-    output wire [4:0] line_status_o  // long low, underrun, busy, owner, enabled
+    output wire [7:0] line_status_o  // each channel: long low, underrun, busy, enabled
 );
     wire [1:0] live={2{reset_n_i}} & channel_reset_n_i;
     wire [1:0] halves_match;
@@ -61,35 +61,8 @@ module pe_programmable_proto #(
         .fetch_data_0_o(instruction[0]),.fetch_data_1_o(instruction[1]),
         .config_0_o(config_words[0]),.config_1_o(config_words[1])
     );
-    // One line engine, owned by one channel at a time.
-    wire line_enabled,line_owner,line_busy,line_underrun,line_long_low;
-    wire line_pos,line_neg,line_oe;
-    wire [31:0] match;
-    wire [1:0] put,line_end,line_end_crc,next,get;
-    wire [7:0] put_data[0:1];
-    wire put_ready,end_ready,next_ready,get_ready,get_byte,get_end,line_good;
-    wire [7:0] get_data;
-    wire [3:0] levels[0:1];
-    generate if(EXTENDED!=0) begin: line_engine
-        pe_line_unit line (
-            .clk_i(clk_i),.reset_n_i(reset_n_i),
-            .config_write_i(line_config_i),.config_index_i(line_index_i),.config_data_i(data_i),.config_accept_o(line_config_accept_o),
-            .enabled_o(line_enabled),.owner_o(line_owner),.long_low_o(line_long_low),.match_o(match),
-            .owner_live_i(live[line_owner]),.owner_init_i(initialize_o[line_owner]),
-            .put_i(put[line_owner]),.put_data_i(put_data[line_owner]),.put_ready_o(put_ready),
-            .end_i(line_end[line_owner]),.end_crc_i(line_end_crc[line_owner]),.end_ready_o(end_ready),
-            .next_i(next[line_owner]),.next_ready_o(next_ready),
-            .get_i(get[line_owner]),.get_ready_o(get_ready),.get_byte_o(get_byte),.get_data_o(get_data),.get_end_o(get_end),
-            .good_o(line_good),.underrun_o(line_underrun),.busy_o(line_busy),
-            .levels_i(levels[line_owner]),.pins_i(asynchronous_pins_i[line_owner*4 +: 4]),
-            .pos_o(line_pos),.neg_o(line_neg),.oe_o(line_oe)
-        );
-    end else begin: no_line_engine
-        assign {line_enabled,line_owner,line_busy,line_underrun,line_long_low,line_pos,line_neg,line_oe}=0;
-        assign {put_ready,end_ready,next_ready,get_ready,get_byte,get_end,line_good,line_config_accept_o}=0;
-        assign match=0; assign get_data=0;
-    end endgenerate
-    assign line_status_o={line_long_low,line_underrun,line_busy,line_owner,line_enabled};
+    wire [1:0] line_accept;
+    assign line_config_accept_o=line_accept[command_channel_i];
     genvar g;
     generate for(g=0;g<2;g=g+1) begin: channels
         wire safe,pop,pin_write,launch,safe_accept,pop_accept,pin_accept,launch_accept,execution_allowed;
@@ -101,13 +74,36 @@ module pe_programmable_proto #(
         wire push,push_accept,receive_only,input_ready,paired;
         wire [3:0] input_levels;
         wire [31:0] receive_data;
-        wire mine=line_enabled && line_owner==g;
         wire pop_tentative,push_tentative,tx_keep,tx_rewind,rx_keep,rx_drop,tx_any,tx_packet,rx_empty,rx_lost;
         wire [3:0] bank_data,bank_oe;
-        assign levels[g]=input_levels;
+        // Each channel has its own packet line engine.
+        wire line_enabled,line_busy,line_underrun,line_long_low,line_pos,line_neg,line_oe;
+        wire [31:0] match;
+        wire put,line_end,line_end_crc,next,get,put_ready,end_ready,next_ready,get_ready,get_byte,get_end,line_good;
+        wire [7:0] put_data,get_data;
+        if(EXTENDED!=0) begin: line_engine
+            pe_line_unit line (
+                .clk_i(clk_i),.reset_n_i(reset_n_i),
+                .config_write_i(line_config_i && command_channel_i==g),.config_index_i(line_index_i),.config_data_i(data_i),
+                .config_accept_o(line_accept[g]),.enabled_o(line_enabled),.long_low_o(line_long_low),.match_o(match),
+                .channel_live_i(live[g]),.channel_init_i(initialize_o[g]),
+                .put_i(put),.put_data_i(put_data),.put_ready_o(put_ready),
+                .end_i(line_end),.end_crc_i(line_end_crc),.end_ready_o(end_ready),
+                .next_i(next),.next_ready_o(next_ready),
+                .get_i(get),.get_ready_o(get_ready),.get_byte_o(get_byte),.get_data_o(get_data),.get_end_o(get_end),
+                .good_o(line_good),.underrun_o(line_underrun),.busy_o(line_busy),
+                .levels_i(input_levels),.pins_i(asynchronous_pins_i[g*4 +: 4]),
+                .pos_o(line_pos),.neg_o(line_neg),.oe_o(line_oe)
+            );
+        end else begin: no_line_engine
+            assign {line_enabled,line_busy,line_underrun,line_long_low,line_pos,line_neg,line_oe}=0;
+            assign {put_ready,end_ready,next_ready,get_ready,get_byte,get_end,line_good,line_accept[g]}=0;
+            assign match=0; assign get_data=0;
+        end
+        assign line_status_o[g*4 +: 4]={line_long_low,line_underrun,line_busy,line_enabled};
         // While it transmits, the line engine takes this channel's pins 0 and 1.
-        assign pin_data_o[g*4 +: 4]=(mine && line_oe) ? {bank_data[3:2],line_neg,line_pos} : bank_data;
-        assign pin_oe_o[g*4 +: 4]=bank_oe | {2'b0,{2{mine && line_oe}}};
+        assign pin_data_o[g*4 +: 4]=line_oe ? {bank_data[3:2],line_neg,line_pos} : bank_data;
+        assign pin_oe_o[g*4 +: 4]=bank_oe | {2'b0,{2{line_oe}}};
         pe_seq_proto #(.PROGRAM_WORDS(DEPTH),.EXTENDED(EXTENDED)) sequencer (
             .clk_i(clk_i),.reset_n_i(live[g]),.initialize_i(initialize_o[g]),.active_valid_i(valid_o[g]),
             .enable_i(execution_enable_i[g]),.execution_allowed_i(execution_allowed),
@@ -122,12 +118,12 @@ module pe_programmable_proto #(
             .pop_tentative_o(pop_tentative),.push_tentative_o(push_tentative),
             .tx_keep_o(tx_keep),.tx_rewind_o(tx_rewind),.rx_keep_o(rx_keep),.rx_drop_o(rx_drop),.timer_stop_o(timer_stop),
             .tx_packet_i(tx_packet),.tx_any_i(tx_any),.rx_empty_i(rx_empty),.rx_lost_i(rx_lost),
-            .line_present_i(mine),.line_busy_i(mine && line_busy),
-            .line_put_o(put[g]),.line_end_o(line_end[g]),.line_next_o(next[g]),.line_get_o(get[g]),
-            .line_end_crc_o(line_end_crc[g]),.line_put_data_o(put_data[g]),
+            .line_present_i(line_enabled),.line_busy_i(line_busy),
+            .line_put_o(put),.line_end_o(line_end),.line_next_o(next),.line_get_o(get),
+            .line_end_crc_o(line_end_crc),.line_put_data_o(put_data),
             .line_put_ready_i(put_ready),.line_end_ready_i(end_ready),.line_next_ready_i(next_ready),.line_get_ready_i(get_ready),
             .line_get_byte_i(get_byte),.line_get_data_i(get_data),
-            .line_get_end_i(mine && get_end),.line_good_i(mine && line_good),.line_underrun_i(mine && line_underrun),.match_i(match),
+            .line_get_end_i(get_end),.line_good_i(line_good),.line_underrun_i(line_underrun),.match_i(match),
             .halves_match_i(halves_match[g]),.second_o(second_o[g])
         );
         pe_channel #(.CHANNEL_ID(g),.IMAGE_WORDS(DEPTH+4),.DIV_WIDTH(16),.WATCHDOG_WIDTH(16),.INPUT_SYNC(1),.ALLOW_RX_ONLY(1),.ALLOW_PAIRED(1),.FIFO_DEPTH(FIFO_DEPTH),.TENTATIVE(EXTENDED)) channel (
@@ -159,7 +155,7 @@ module pe_programmable_proto #(
             .resident_tag_o(resident_tag_o[g*16 +: 16]),.update_pending_o(update_pending_o[g]),
             .receive_only_i(receive_only),.input_levels_o(input_levels),.paired_i(paired),
             .host_tx_clear_i(host_tx_clear_i[g]),.tx_tentative_i(pop_tentative),.tx_keep_i(tx_keep),.tx_rewind_i(tx_rewind),
-            .rx_tentative_i(push_tentative),.rx_keep_i(rx_keep),.rx_drop_i(rx_drop),.line_busy_i(mine && line_busy),.timer_stop_i(timer_stop),
+            .rx_tentative_i(push_tentative),.rx_keep_i(rx_keep),.rx_drop_i(rx_drop),.line_busy_i(line_busy),.timer_stop_i(timer_stop),
             .tx_any_o(tx_any),.tx_packet_o(tx_packet),.rx_empty_o(rx_empty),.rx_lost_o(rx_lost)
         );
     end endgenerate

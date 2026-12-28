@@ -145,7 +145,7 @@ async def scenario(dut, rate_error, jitter_ps):
     def software():
         client.control(0)
         client.control(1)
-        client.line_setup(LINE, owner=0)
+        client.line_setup(LINE, channel=0)
         load(client, 0, PROGRAM, 0x10, USB_PERIOD)
         load(client, 1, UART, 0x20, 208)
         firmware = UsbFirmware(client, 0, {0x0100: DEVICE, 0x0200: CONFIG, 0x0302: TEXT}, clock=seconds)
@@ -248,7 +248,7 @@ async def ignores_its_own_packet(dut):
     @bridge
     def start():
         client.control(0)
-        client.line_setup(LINE, owner=0)
+        client.line_setup(LINE, channel=0)
         load(client, 0, TALK_THEN_LISTEN, 1, USB_PERIOD)
 
     received = bridge(lambda: client.queues(0)["rx_count"])

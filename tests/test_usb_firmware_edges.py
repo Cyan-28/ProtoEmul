@@ -44,7 +44,7 @@ def reset_after_new_setup():
     b.chip.queues = lambda ch: real(ch) | {"line_long_low": flag[0]}
     write = b.chip.line_word
 
-    def line_word(index, value):
+    def line_word(index, value, channel=0):
         write(index, value)
         if index == 10 and value & 4:
             flag[0] = 0

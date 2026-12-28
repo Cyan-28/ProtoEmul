@@ -59,8 +59,8 @@ class Request:
             raise ValueError('word index outside largest supported image')
         if op in (Op.COMMIT, Op.COMMIT_ENABLE) and (arg >> 19 or not arg & 0xffff):
             raise ValueError('COMMIT needs a nonzero timeout, two flush bits and the keep bit')
-        if op == Op.LINE and (arg >> 20 or (arg >> 16) > 10 or self.channel):
-            raise ValueError('LINE needs channel 0, an index 0..10 and 16 data bits')
+        if op == Op.LINE and (arg >> 20 or (arg >> 16) > 10):
+            raise ValueError('LINE needs an index 0..10 and 16 data bits')
         if op == Op.TX and arg > 255:
             raise ValueError('TX argument must be a byte')
         if Op.TX1 <= op <= Op.TX4 and arg >> 8 * (op - Op.TX1 + 1):
@@ -81,7 +81,7 @@ class Request:
         if result != Result.OK and payload:
             raise ValueError('failed operation has invalid payload')
         if result == Result.OK:
-            mask = ({0: 0x3fffff, 1: 0x1fffffff, 2: 0x1f3f3f}[self.argument]
+            mask = ({0: 0x3fffff, 1: 0x1fffffff, 2: 0x1d3f3f}[self.argument]
                     if self.operation == Op.STATUS else 0xff if self.operation == Op.RX else
                     (1 << 8 * (self.operation - Op.RX1 + 1)) - 1
                     if Op.RX1 <= self.operation <= Op.RX4 else 0)
@@ -130,9 +130,9 @@ def decode_lifecycle(payload: int, depth: int = 4) -> dict:
 
 def decode_queues(payload: int) -> dict:
     """STATUS page 2, extended core: queue levels and the packet line engine."""
-    if payload & ~0x1f3f3f:
+    if payload & ~0x1d3f3f:
         raise ValueError('reserved queue status bits set')
-    names = ('line_enabled', 'line_owner', 'line_busy', 'line_underrun', 'line_long_low')
-    status = {name: bool(payload & (1 << bit)) for bit, name in enumerate(names, 16)}
+    names = {16: 'line_enabled', 18: 'line_busy', 19: 'line_underrun', 20: 'line_long_low'}
+    status = {name: bool(payload & (1 << bit)) for bit, name in names.items()}
     status['rx_count'], status['tx_used'] = payload & 63, (payload >> 8) & 63
     return status

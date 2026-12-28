@@ -118,49 +118,6 @@ async def new_program_sends_first_packet(dut):
     assert packets == [b"\xa5", b"\x3c", b"\x5a"], packets
 
 
-async def hand_over(dut, bus, packet, waiting):
-    """Channel 0 is in the middle of a slow packet when the engine goes to channel 1."""
-    await bus.line(0x4000, 0, 2, owner=0)          # 1024 clocks per bit
-    await bus.load(image_from(packet), 0)
-    await bus.load(image_from(waiting, 7), 1)
-    await FallingEdge(dut.clk)
-    dut.uio_in.value = 8                           # start it only now
-    await Timer(10, unit="us")
-    assert int(dut.uio_oe.value) & 3 == 3, "no packet on the wire"
-    await bus.send(Op.LINE, 0, (10 << 16) | 3)
-
-
-@cocotb.test(timeout_time=20, timeout_unit="ms")
-async def hand_over_keeps_safe(dut):
-    """A channel waiting for work after SAFE can still be swapped when it is given the engine."""
-    bus = await start(dut)
-    await hand_over(dut, bus, "WAITPIN 3 1\nLPUT 0xa5\nLEND\ndone: JMP done", "SAFE\nPOP\ndone: JMP done")
-    await bus.load(image_from("SAFE\ndone: JMP done", 8), 1, 0, activate=False)
-    await bus.send(Op.COMMIT, 1, 2000)
-    await Timer(200, unit="us")
-    status = await bus.send(Op.STATUS, 1, 1)
-    assert status & 0xFFFF == 8 and not status & (1 << 21), f"swap failed, status {status:#x}"
-
-
-@cocotb.test(timeout_time=20, timeout_unit="ms")
-async def hand_over_hides_old_flags(dut):
-    """The new owner has sent and received nothing, so UNDERRUN must read false on every clock."""
-    bus = await start(dut)
-    await bus.line(*SETTINGS, owner=0)
-    await bus.load(image_from("LPUT 0xa5\ndone: JMP done"), 0)
-    # Reads the flag on 46 of every 47 clocks.
-    await bus.load(image_from("again:" + "JIF UNDERRUN seen\n" * 46 + "JMP again\nseen: PIN 4 4 4", 7), 1)
-    assert await bus.send(Op.STATUS, 0, 2) & (1 << 19), "no underrun to leak"
-    for _ in range(2):
-        await bus.send(Op.LINE, 0, (10 << 16) | 3)
-        assert not int(dut.uio_oe.value) & 0x40, "channel 1 saw channel 0's underrun"
-        await bus.send(Op.LINE, 0, (10 << 16) | 1)
-        # Make a fresh underrun: restart channel 0's program.
-        await bus.send(Op.CONTROL, 0, 0)
-        await bus.send(Op.CONTROL, 0, 1)
-        await bus.load(image_from("LPUT 0xa5\ndone: JMP done"), 0)
-
-
 @cocotb.test(timeout_time=20, timeout_unit="ms")
 async def push_ends_a_lost_group(dut):
     """PUSH confirms the group, so a byte lost before it must not spoil a later group."""

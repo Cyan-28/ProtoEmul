@@ -46,7 +46,7 @@ class UsbFirmware:
         self.clear_state()
         self.client.clear_tx(self.channel)
         self.route(0)
-        self.client.line_word(10, 1 | (self.channel << 1) | 4)  # clear the reset flag
+        self.client.line_word(10, 1 | 4, self.channel)  # clear the reset flag
 
     def route(self, endpoint):
         """Say which endpoint the next queued packet belongs to. The queue must be empty.
@@ -61,7 +61,7 @@ class UsbFirmware:
             return
         for index, value in ((8, zero), (9, zero), (8, first), (9, second)):
             if self.match.get(index) != value:
-                self.client.line_word(index, value)
+                self.client.line_word(index, value, self.channel)
                 self.match[index] = value
 
     def report(self, data):

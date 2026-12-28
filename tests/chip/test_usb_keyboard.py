@@ -42,7 +42,7 @@ async def plug_in(dut, rate_error=0.0):
     @bridge
     def software():
         client.control(0)
-        client.line_setup(line_config.usb_low_speed(CLOCK_HZ), owner=0)
+        client.line_setup(line_config.usb_low_speed(CLOCK_HZ), channel=0)
         load(client, 0, PROGRAM, 0x10, BIT)
         control["board"] = board = UsbKeyboard(client, 0, clock=seconds)
         while control["run"]:

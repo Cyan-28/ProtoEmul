@@ -123,7 +123,7 @@ class Ethernet:
         cocotb.start_soon(test_ethernet.record(dut, self.bursts))
 
     def prepare(self, client):
-        client.line_setup(line_config.ethernet_10base_t(20_000_000), owner=0)
+        client.line_setup(line_config.ethernet_10base_t(20_000_000), channel=0)
 
     def feed(self, client):
         if client.queues(0)["tx_used"] == 0:

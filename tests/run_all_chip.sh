@@ -41,6 +41,7 @@ export -f one
   # The same program at full speed, 12 Mbit/s, which needs a 48 MHz clock.
   for side in slow exact fast; do echo "usb-full-$side USB_SPEED=full \$PYTHON tests/chip/run.py out/usb-full-$side test_usb side=$side"; done
   echo "usb-full-own USB_SPEED=full \$PYTHON tests/chip/run.py out/usb-full-own test_usb own_packet"
+  chip two-engines test_two_engines
   chip demo demo_live_swap
   chip review3-live test_review3_random live_channels
   chip review3-swap test_review3_random swap_during_bursts

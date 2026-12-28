@@ -1,41 +1,40 @@
 `timescale 1ns/1ps
-// The shared packet line engine: host settings, the encoder, the decoder and the
-// byte handshake with whichever channel currently owns it.
+// One channel's packet line engine: host settings, the encoder, the decoder and the
+// byte handshake with the sequencer.
 module pe_line_unit (
     input wire clk_i, input wire reset_n_i,
     // Host settings. Only the two match words and control may change while enabled.
     input wire config_write_i, input wire [3:0] config_index_i, input wire [15:0] config_data_i,
     output wire config_accept_o,
-    output wire enabled_o, output wire owner_o,
+    output wire enabled_o,
     output reg long_low_o,            // both wires stayed low for 16 cells; host clears
     output reg [31:0] match_o,
-    // Owning channel. Requests are held until accepted; accepts are same-cycle.
-    input wire owner_live_i, input wire owner_init_i,  // the owner is starting a new program
+    // The channel. Requests are held until accepted; accepts are same-cycle.
+    input wire channel_live_i, input wire channel_init_i,  // it is starting a new program
     input wire put_i, input wire [7:0] put_data_i, output wire put_ready_o,
     input wire end_i, input wire end_crc_i, output wire end_ready_o,
     input wire next_i, output wire next_ready_o,
     input wire get_i, output wire get_ready_o, output wire get_byte_o, output wire [7:0] get_data_o,
     output wire get_end_o,            // the latest get found the end, not a byte
     output wire good_o, output wire underrun_o, output wire busy_o,
-    input wire [3:0] levels_i,        // the owner's pins, synchronized
+    input wire [3:0] levels_i,        // the channel's pins, synchronized
     input wire [3:0] pins_i,          // the same pins straight from the pads
     output wire pos_o, output wire neg_o, output wire oe_o
 );
     reg [15:0] cfg [0:7];
-    reg enabled_q, owner_q;
+    reg enabled_q;
     wire control = config_index_i == 10;
     wire match_word = config_index_i == 8 || config_index_i == 9;
     assign config_accept_o = config_write_i && reset_n_i && config_index_i <= 10 &&
         (control || match_word || !enabled_q);
     assign enabled_o = enabled_q;
-    assign owner_o = owner_q;
     integer word_index;
     always @(posedge clk_i or negedge reset_n_i) begin
         if (!reset_n_i) begin
             for (word_index = 0; word_index < 8; word_index = word_index + 1) cfg[word_index] <= 0;
-            match_o <= 0; enabled_q <= 0; owner_q <= 0;
+            match_o <= 0; enabled_q <= 0;
         end else if (config_accept_o) begin
-            if (control) begin enabled_q <= config_data_i[0]; owner_q <= config_data_i[1]; end
+            if (control) enabled_q <= config_data_i[0];
             else if (config_index_i == 8) match_o[15:0] <= config_data_i;
             else if (config_index_i == 9) match_o[31:16] <= config_data_i;
             else cfg[config_index_i[2:0]] <= config_data_i;
@@ -53,10 +52,8 @@ module pe_line_unit (
     always @* for (bit_index = 0; bit_index < 32; bit_index = bit_index + 1)
         init[bit_index] = cfg[7][6] && (bit_index < crc_bits);
 
-    // Losing the owner or the enable stops everything and releases the wires.
-    // So does handing it to the other channel, which must not inherit a packet.
-    wire handover = config_accept_o && control && config_data_i[1] != owner_q;
-    wire live = enabled_q && owner_live_i && !handover;
+    // Resetting the channel or clearing the enable stops everything and releases the wires.
+    wire live = enabled_q && channel_live_i;
     reg run_q;
     always @(posedge clk_i or negedge reset_n_i)
         if (!reset_n_i) run_q <= 0; else run_q <= live;
@@ -90,7 +87,7 @@ module pe_line_unit (
             if (end_i && end_ready_o) begin
                 ending_q <= 1; ending_crc_q <= end_crc_i; spoiled_q <= 0;
             end else if (ending_q && !held_q && !tx_busy) ending_q <= 0;
-            if (owner_init_i) spoiled_q <= 0;
+            if (channel_init_i) spoiled_q <= 0;
         end
     end
     pe_line_tx tx (

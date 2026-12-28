@@ -96,9 +96,10 @@ flowchart TB
     b2 --> b3["Timer, counter, shift register"]
     b4["32-byte send and receive queues"] --- b2
   end
-  line["Shared packet line engine: line code, stuffing, CRC, sync, end marker"]
-  A <--> line
-  B <--> line
+  lineA["Packet line engine: line code, stuffing, CRC, sync, end marker"]
+  lineB["Packet line engine: the same"]
+  A <--> lineA
+  B <--> lineB
   A --> p0["4 pins"]
   B --> p1["4 pins"]
 ```
@@ -109,8 +110,8 @@ flowchart TB
   per channel affordable. They are also harder to get right, which is why they have their own proofs.
 - **The spare bank has a second use.** A program too long for one bank can keep its second
   half there. It can still be replaced while it runs: once loading starts, it carries on in its first half.
-- **One line engine is shared.** Only one channel can run a packet protocol at a time. Two would
-  have cost area that program space and queues used better.
+- **Each channel has its own line engine.** An earlier version shared one between them. A second
+  costs about 5% of the chip, and lets USB run beside Ethernet, each replaceable on its own.
 - **USB is split three ways.** The line engine handles bits, the program answers within the
   bus deadline, and the host decides what the answers say. That is why the same
   chip program is either a plain device or a keyboard.
@@ -176,7 +177,7 @@ replacing running logic, comes from the author's MSc thesis on a reconfigurable 
 - Receiving Ethernet needs a 40 MHz clock. It works in simulation, but no layout at that speed has
   finished yet; at 20 MHz Ethernet can only send. CAN cannot acknowledge, and USB is low speed with two endpoints.
 - I2C is controller only.
-- Only one channel can use the packet engine at a time, and queues hold 32 bytes. An Ethernet frame
+- Queues hold 32 bytes. An Ethernet frame
   carries at most 15 bytes from the host; the program fills the rest.
 - The test peers are our own models of the published standards. Real devices may differ.
 - Continuous UART reception at 32 clocks per bit tolerates 2% of speed difference, and

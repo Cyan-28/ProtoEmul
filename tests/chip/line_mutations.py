@@ -28,8 +28,9 @@ MUTATIONS = [
      ".flush_i(flush_applied_o[1] || host_tx_clear_i),\n            .push_i(program_rx_push_i && program_allow_i), .push_tentative_i", RECEIVE, ""),
     ("tail_after_gap", UNIT, "!spoiled_q && !tx_underrun", "!tx_underrun", SEND, ""),
     ("swap_during_packet", "pe_channel.v", ".quiescent_i(quiescent && !line_busy_i)", ".quiescent_i(quiescent)", SEND, "swap"),
-    ("hand_over_mid_packet", UNIT, "owner_live_i && !handover", "owner_live_i", SEND, ""),
-    ("flags_reach_peer", TOP, ".line_underrun_i(mine && line_underrun)", ".line_underrun_i(line_underrun)", SEND, "saw a line flag"),
+    ("reset_keeps_packet", UNIT, "enabled_q && channel_live_i", "enabled_q", SEND, ""),
+    ("switch_off_ignored", UNIT, "enabled_q && channel_live_i", "channel_live_i", SEND, ""),
+    ("settings_reach_peer", TOP, "line_config_i && command_channel_i==g", "line_config_i", SEND, ""),
     ("start_stalls_peer", TOP, ".enable_i(execution_enable_i[g])", ".enable_i(execution_enable_i[g] && !initialize_o[1-g])",
      SEND, "timing moved"),
 ]

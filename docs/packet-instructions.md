@@ -33,7 +33,7 @@ bad and `GOOD` reads false. Swapping programs undoes whatever is unconfirmed.
 
 ## Line instructions
 
-Only the channel that owns the line engine may use these. On the other channel they
+Each channel has its own line engine, which the host must switch on first. With it off they
 stop the program with a fault.
 
 | Instruction | Effect |
@@ -66,7 +66,7 @@ branch on a condition:
 
 | Command | Effect |
 |---|---|
-| `0x40` | Write line engine setting 0-10; see `tools/host/line_config.py` |
+| `0x40` | Write setting 0-10 of a channel's line engine; see `tools/host/line_config.py` |
 | `0x34`-`0x37` | Queue 1 to 4 bytes. They fill the low end of the argument, first byte highest; the rest must be 0 |
 | `0x38`-`0x3b` | Read 1 to 4 bytes, returned in the same order |
 | `0x32` | Discard bytes waiting in a channel's send queue |
@@ -108,7 +108,8 @@ another `QUALIFY` could finish without waiting.
 
 ## Limits
 
-- One line engine is shared, so only one channel can run a packet protocol at a time.
+- Both channels can run packet protocols at once. A USB device beside Ethernet in both directions
+  is tested at 40 MHz.
 - Ethernet receive needs a 40 MHz clock. At 20 MHz the signal is sampled too coarsely: in
   simulation 6 of 30 frames were lost even without jitter. Sending works at 20 or 40 MHz.
 - With 40 MHz, random edge shifts up to 13.5 ns lost none of 30 frames; 16 ns lost 14.

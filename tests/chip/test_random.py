@@ -342,10 +342,10 @@ class Host:
             assert status & 0xFFFF == image.tag and (status >> 19) & 3 == bank | 2, hex(status)
 
     async def line(self, *words, owner):
-        await self.send(Op.LINE, 0, 10 << 16)
+        await self.send(Op.LINE, owner, 10 << 16)
         for index, word in enumerate(words):
-            await self.send(Op.LINE, 0, index << 16 | word)
-        await self.send(Op.LINE, 0, (10 << 16) | 1 | (owner << 1))
+            await self.send(Op.LINE, owner, index << 16 | word)
+        await self.send(Op.LINE, owner, (10 << 16) | 1)
 
 
 def image_from(source, tag=1, period=4):

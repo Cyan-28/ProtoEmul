@@ -232,7 +232,7 @@ async def sending_round(dut, rng, watch):
     for _ in range(3):
         outcomes.add(await one_pass(rng.randrange(1, 256)))
     # Lifecycle events at any moment of a pass.
-    for event in ("swap", "swap", "swap", "hand over", rng.choice(("reset", "timeout", "pause"))):
+    for event in ("swap", "swap", "swap", "switch off", rng.choice(("reset", "timeout", "pause"))):
         length = sum(len(line.cells(whole)) for whole, _ in packets) * line.ticks
         moment = rng.randrange(-20, length + 20)
         await event_in_pass(dut, rng, bus, watch, line, owner, peer, event, moment, packets, text, settle)
@@ -285,8 +285,8 @@ async def event_in_pass(dut, rng, bus, watch, line, owner, peer, event, moment, 
         # Too little time to reach SAFE: ERROR, unless the program was already there.
         await bus.load(image_from("end: JMP end", 60), owner, bank, activate=False)
         await act(Op.COMMIT, owner, 1)
-    elif event == "hand over":
-        await act(Op.LINE, 0, 10 << 16 | 1 | peer << 1)
+    elif event == "switch off":
+        await act(Op.LINE, owner, 10 << 16)
     elif event == "pause":
         await act(Op.CONTROL, owner, 1)
         await Timer(settle * NS, unit="ns")
@@ -304,8 +304,8 @@ async def event_in_pass(dut, rng, bus, watch, line, owner, peer, event, moment, 
         assert [g[0] for g in got] == [0, 1] or packets[0] == packets[1], f"pause: {got}"
         await drain(bus, owner)
         return
-    if event == "hand over":
-        await bus.send(Op.LINE, 0, 10 << 16 | 1 | owner << 1)
+    if event == "switch off":
+        await bus.send(Op.LINE, owner, 10 << 16 | 1)
     await restart(bus, owner, line, text, 1)
 
 
