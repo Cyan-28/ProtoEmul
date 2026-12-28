@@ -9,8 +9,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: p60-hold10, set: '{"CLOCK_PERIOD": 16.5, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1}'}
-          - {name: p48-hold10, set: '{"CLOCK_PERIOD": 20.6, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1}'}
+          - {name: c60, set: '{"CLOCK_PERIOD": 16.5}'}
+          - {name: c48, set: '{"CLOCK_PERIOD": 20.6}'}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v7
