@@ -11,6 +11,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[2]
 SEND, RECEIVE, RETRY = "random_sending", "random_receiving", "random_retries"
+APART = "one_stops"             # in test_engine_isolation; the others are in test_line_random
 UNIT, FIFO, QUEUES, TOP = ("pe_line_unit.v", "pe_packet_fifo.v", "pe_channel_queues.v",
                            "prototype/pe_programmable_proto.v")
 
@@ -28,9 +29,9 @@ MUTATIONS = [
      ".flush_i(flush_applied_o[1] || host_tx_clear_i),\n            .push_i(program_rx_push_i && program_allow_i), .push_tentative_i", RECEIVE, ""),
     ("tail_after_gap", UNIT, "!spoiled_q && !tx_underrun", "!tx_underrun", SEND, ""),
     ("swap_during_packet", "pe_channel.v", ".quiescent_i(quiescent && !line_busy_i)", ".quiescent_i(quiescent)", SEND, "swap"),
-    ("reset_keeps_packet", UNIT, "enabled_q && channel_live_i", "enabled_q", SEND, ""),
-    ("switch_off_ignored", UNIT, "enabled_q && channel_live_i", "channel_live_i", SEND, ""),
-    ("settings_reach_peer", TOP, "line_config_i && command_channel_i==g", "line_config_i", SEND, ""),
+    ("reset_keeps_packet", UNIT, "enabled_q && channel_live_i", "enabled_q", APART, "still driven"),
+    ("switch_off_ignored", UNIT, "enabled_q && channel_live_i", "channel_live_i", APART, "still driven"),
+    ("settings_reach_peer", TOP, "line_config_i && command_channel_i==g", "line_config_i", APART, ""),
     ("start_stalls_peer", TOP, ".enable_i(execution_enable_i[g])", ".enable_i(execution_enable_i[g] && !initialize_o[1-g])",
      SEND, "timing moved"),
 ]
@@ -60,10 +61,10 @@ def main():
         log = out / name / "run.log"
         with log.open("w", encoding="utf-8") as stream:
             run = subprocess.run([sys.executable, "-B", str(ROOT / "tests/chip/run.py"), str(out / name / "sim"),
-                                  "test_line_random", test, str(rtl)], stdout=stream, stderr=subprocess.STDOUT, cwd=ROOT,
+                                  "test_engine_isolation" if test == APART else "test_line_random", test, str(rtl)], stdout=stream, stderr=subprocess.STDOUT, cwd=ROOT,
                                  env={"PE_RANDOM_ROUNDS": "6", **os.environ}, check=False)
         errors = [line.strip() for line in log.read_text(encoding="utf-8", errors="replace").splitlines()
-                  if "AssertionError: seed" in line]
+                  if "AssertionError: " in line]
         caught = run.returncode == 1 and errors and message in errors[-1]
         if not caught:
             missed.append(name)
