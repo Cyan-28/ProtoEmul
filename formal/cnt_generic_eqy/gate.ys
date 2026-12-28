@@ -1,6 +1,0 @@
-read_verilog ../build/claude/netlist_generic_pe_cnt.v
-prep -top pe_cnt
-opt_clean
-check -initdrv
-setundef -undriven -undef
-write_rtlil cnt_generic_eqy/gate.il

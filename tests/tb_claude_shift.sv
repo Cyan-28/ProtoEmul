@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Independent SHIFT acceptance tests, written from the contract in
-// docs/gpt-benchmark-handoff.md section 3. The lead testbench is not reused.
+// docs/development-notes/gpt-benchmark-handoff.md section 3. The lead testbench is not reused.
 // Expected values are derived from the documented wire order, not from GPT code.
 module tb_claude_shift;
     reg clk = 1'b0;

@@ -16,8 +16,8 @@ Two separate things are checked, and neither reads tools/assembler/proto_asm.py:
    us has misread the source.
 
 2. ENCODING, from the documented ISA tables in
-   docs/gpt-programmable-rx-handoff.md ("Generic instruction extension") and
-   docs/gpt-programmable-spi-handoff.md ("Generic paired transfer"), plus the
+   docs/development-notes/gpt-programmable-rx-handoff.md ("Generic instruction extension") and
+   docs/development-notes/gpt-programmable-spi-handoff.md ("Generic paired transfer"), plus the
    earlier TX encodings. Each instruction is encoded here and compared word for
    word against the image the assembler emits.
 
@@ -67,7 +67,7 @@ def _pin(ops):
 
 
 def _pxfer(ops):
-    # docs/gpt-programmable-spi-handoff.md: "PXFER count occupies even encodings
+    # docs/development-notes/gpt-programmable-spi-handoff.md: "PXFER count occupies even encodings
     # 7040..707e. Bits 5:0 encode an even half-cycle count; zero selects the
     # image's configured count. Odd encoded counts trap, and the assembler
     # rejects them."
@@ -78,7 +78,7 @@ def _pxfer(ops):
 
 
 def _setloop(ops):
-    # docs/gpt-sequencer-loop-handoff.md: "SETLOOP N | f101..f1ff | Set one private
+    # docs/development-notes/gpt-sequencer-loop-handoff.md: "SETLOOP N | f101..f1ff | Set one private
     # 8-bit counter to N (1..255)". A count of zero is not encodable, which is why
     # f100 itself stays illegal.
     n = _num(ops[0], 255, low=1)
@@ -86,7 +86,7 @@ def _setloop(ops):
 
 
 def _sample(ops):
-    # docs/gpt-programmable-proto-handoff.md encoding table:
+    # docs/development-notes/gpt-programmable-proto-handoff.md encoding table:
     #   b108..b10b  SAMPLE pin       replace accumulator with the zero-extended level
     return 0xB108 | _num(ops[0], 3)
 

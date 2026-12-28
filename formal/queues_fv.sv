@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Formal harness for pe_channel_queues: P10 component properties requested in
-// docs/gpt-queues-handoff.md section 7 item 2 - default preservation, frozen
+// docs/development-notes/gpt-queues-handoff.md section 7 item 2 - default preservation, frozen
 // policy, exactly-once flush, abort priority, and no accepted host effect on a
 // retry edge. Plus the three-outcome host contract from section 3.
 //

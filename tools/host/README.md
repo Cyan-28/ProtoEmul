@@ -2,7 +2,7 @@
 
 ## Programmable SPI device in simulation
 
-The [device/client scenario](../../docs/gpt-spi-device-client-handoff.md) uses the
+The [device/client scenario](../../docs/development-notes/gpt-spi-device-client-handoff.md) uses the
 Python SPI host client to upload, swap and recover a programmable SPI peripheral,
 while a separate simulated controller supplies device traffic and a UART peer runs.
 
@@ -16,10 +16,10 @@ single-byte reply and requires external CS-qualified MISO gating on a shared bus
 
 ## UART echo hardware check
 
-For offline image creation, see the [development image packer](../../docs/gpt-host-image-handoff.md).
+For offline image creation, see the [development image packer](../../docs/development-notes/gpt-host-image-handoff.md).
 It targets the existing loader profile and does not communicate over UART.
 
-This is host software for the fixed [FPGA echo demo](../../docs/gpt-fpga-echo-handoff.md).
+This is host software for the fixed [FPGA echo demo](../../docs/development-notes/gpt-fpga-echo-handoff.md).
 It sends one byte, waits for its echo, then sends the next byte. Each round covers
 all 256 values, including NUL and software-flow-control characters. Two selected
 ports run concurrently with different patterns. Four rounds (1,024 bytes per
@@ -103,7 +103,7 @@ port names, not a URL loopback transport.
 ## Single-byte I2C read response helper
 
 [i2c_read1.py](i2c_read1.py) encodes requests and validates the development FIFO
-responses from the [37-word direct-read program](../../docs/gpt-i2c-read-handoff.md).
+responses from the [37-word direct-read program](../../docs/development-notes/gpt-i2c-read-handoff.md).
 It performs no transport or hardware access. `request_byte(0x50)` returns `0xa1`;
 `decode_response(0x50, [0x42, 0x96])` returns `0x96`, while `[0x43]` returns
 `None` for address NACK. ACK requires exactly two bytes, NACK exactly one.
@@ -122,7 +122,7 @@ Run `python -m unittest discover -s tools/host -p test_i2c_read1.py -v` to check
 ## Multi-byte I2C read session
 
 [i2c_read.py](i2c_read.py) supplies `ReadSession(address, length)` for the
-[39-word host-paced read program](../../docs/gpt-i2c-multiread-handoff.md).
+[39-word host-paced read program](../../docs/development-notes/gpt-i2c-multiread-handoff.md).
 It performs no transport access. Call `next_token()` for the address, pass the
 FIFO response to `accept_response()`, then repeat for each data byte. The helper
 emits ACK tokens for intermediate bytes and one final NACK token. It refuses a

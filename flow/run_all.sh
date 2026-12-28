@@ -706,7 +706,7 @@ else
 fi
 
 echo "================ GROUP 33: client fault injection, real client on RTL ================"
-# Answers the explicit ask in docs/gpt-spi-client-rtl-handoff.md. The REAL SpiClient,
+# Answers the explicit ask in docs/development-notes/gpt-spi-client-rtl-handoff.md. The REAL SpiClient,
 # the real request/response codec and the real pin-level Icarus bridge all run
 # unmodified; faults are injected at the one seam the client exposes, its
 # caller-supplied 17-byte transport.

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Independent fault-injection exercise of the REAL SpiClient against RTL.
 #
-# Answers the explicit ask in docs/gpt-spi-client-rtl-handoff.md: "Claude should
+# Answers the explicit ask in docs/development-notes/gpt-spi-client-rtl-handoff.md: "Claude should
 # independently exercise the real client with bad framing, delayed responses, additional
 # swap/timeout phases and peer traffic, retaining its existing tests."
 #

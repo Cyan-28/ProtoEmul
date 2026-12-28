@@ -67,7 +67,7 @@
 // records the digest of both the RTL and the assembler with every verdict.
 //
 // UNDOCUMENTED AT THE TIME OF WRITING: the encoding table in
-// docs/gpt-programmable-rx-handoff.md lists 0xC000 PUSH and no 0xC001. The RTL
+// docs/development-notes/gpt-programmable-rx-handoff.md lists 0xC000 PUSH and no 0xC001. The RTL
 // and the assembler agree that 0xC001 exists; the prose table lags them. The
 // predicate follows the two implementations, and the gap is reported.
 //   SETLOOP N = 0xF100|N with N limited to 1..255, so the assembler can never
@@ -75,7 +75,7 @@
 //   LOOP target = 0xF200|target, target bounded to the bank
 //                                -> opcode f legal when [11:5]==7'h10 and
 //                                   [4:0] < PROGRAM_WORDS
-//     Both come from docs/gpt-sequencer-loop-handoff.md, whose table states the
+//     Both come from docs/development-notes/gpt-sequencer-loop-handoff.md, whose table states the
 //     ranges f101..f1ff and f200..f21f and says every other fxxx word stays
 //     illegal, f000 and f100 included.
 //   TRAP = 0xF000 is emitted, and is also the PADDING the assembler writes into
@@ -372,7 +372,7 @@ module seq_fv #(
 
         // ---- transfer mode selection (PXFER) -----------------------------
         // M1  The paired-transfer mode line tracks the PXFER encoding exactly.
-        //     docs/gpt-programmable-spi-handoff.md pins PXFER to 7040..707e,
+        //     docs/development-notes/gpt-programmable-spi-handoff.md pins PXFER to 7040..707e,
         //     i.e. opcode 7 with bit 6 set, so the mode line is asserted for
         //     exactly those words and no others. Asserted both directions.
         assert (paired == (opc == 4'h7 && instruction[6]));
@@ -458,7 +458,7 @@ module seq_fv #(
             assert (!safe_off && !pop_off && !pin_off && !launch_off && !push_off);
 
         // ---- ODBIT, the open-drain bit driver --------------------------------
-        // Derived from the prose contract in docs/gpt-i2c-probe-handoff.md, not
+        // Derived from the prose contract in docs/development-notes/gpt-i2c-probe-handoff.md, not
         // from the RTL: "It offers exactly one ordinary pin action, with mask
         // 1 << pin, data zero and output enable equal to that mask for
         // accumulator zero, or zero for accumulator one. Thus it drives low or
