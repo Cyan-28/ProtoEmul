@@ -37,6 +37,10 @@ module pe_line_rx #(
     wire [NCO_WIDTH:0] phase_next = {1'b0, phase_q} + {1'b0, step_i};
     wire sample = phase_next[NCO_WIDTH] && !moved;
     assign low_sample_o = sample && both_low;
+    // A transition is a cell boundary, so the next sample is half a cell on. The transition was
+    // up to a clock before it was seen: half a clock on average, and a quarter more keeps
+    // the sum clear of a whole number of clocks at 5 clocks a cell.
+    wire [NCO_WIDTH-1:0] after_edge = {1'b1, {(NCO_WIDTH-1){1'b0}}} + {1'b0, step_i[NCO_WIDTH-1:1]} + {2'b0, step_i[NCO_WIDTH-1:2]};
     wire value = manchester_i ? bit_value_i : nrzi_i ? (level == bit_level_q) : level;
     wire take = manchester_i ? bit_valid_i : sample && !both_low;
     wire stop = manchester_i ? bit_lost_i : sample && both_low;
@@ -55,8 +59,7 @@ module pe_line_rx #(
         end else begin
             valid_o <= 0; done_o <= 0;
             last_level_q <= level;
-            // A transition is a cell boundary, so the next sample is half a cell on.
-            phase_q <= moved ? {1'b1, {(NCO_WIDTH-1){1'b0}}} : phase_next[NCO_WIDTH-1:0];
+            phase_q <= moved ? after_edge : phase_next[NCO_WIDTH-1:0];
             if (!enable_i) begin
                 active_o <= 0; seen_q <= 0;
             end else if (stop) begin

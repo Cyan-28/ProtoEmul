@@ -52,6 +52,9 @@ export -f one
   at60 ethernet-answer-60mhz test_ethernet_duplex answers
   at60 demo demo_live_swap
   at60 showcase test_showcase
+  at60 usb-full-poor-60mhz test_usb_stress
+  echo 'usb-full-poor USB_SPEED=full $PYTHON tests/chip/run.py out/usb-full-poor test_usb_stress'
+  at40 usb-poor-40mhz test_usb_stress -
   for name in poor_line close_frames; do
     chip ethernet-$name test_ethernet_stress $name
     at60 ethernet-$name-60mhz test_ethernet_stress $name

@@ -14,7 +14,7 @@ MUTANTS = {
     "tx_manchester_inverted": ("pe_line_tx.v", "(manchester ? !next_bit : next_bit)", "next_bit"),
     "tx_underrun_silent": ("pe_line_tx.v", "if (need_byte && !end_i) underrun_o <= 1;", ""),
     "tx_stale_crc": ("pe_line_tx.v", "crc_q <= crc_init_i;", ""),
-    "rx_no_recentre": ("pe_line_rx.v", "phase_q <= moved ? {1'b1, {(NCO_WIDTH-1){1'b0}}} : ", "phase_q <= "),
+    "rx_no_recentre": ("pe_line_rx.v", "phase_q <= moved ? after_edge : ", "phase_q <= "),
     "rx_ignores_stuff_error": ("pe_line_rx.v", "if (value) stuff_error_q <= 1;", ""),
     "rx_ignores_crc": ("pe_line_rx.v", "count_q == 0 && crc_ok) ||", "count_q == 0) ||"),
     "rx_early_sync": ("pe_line_rx.v", " && seen_q >= 7", ""),
