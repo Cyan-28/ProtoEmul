@@ -4,7 +4,7 @@
 ; The period must make 63 periods last 8 to 24 ms (10160 clocks at 40 MHz).
 ;
 ; Frames both ways use EtherType 88b5 and carry a message at the start of the payload:
-; a length of 1 to 15, then that many bytes. The host reads and writes it in that form.
+; a length of 1 to 31, then that many bytes. The host reads and writes it in that form.
 ; MATCH0 holds the last two bytes of this device's address, MATCH1 those of broadcast, ffff.
 ; A frame is shown to the host only if its CRC is right and the whole message fitted.
 ; Otherwise nothing is shown. It cannot hear while it sends.
@@ -38,7 +38,7 @@ head:   LGET
         SHR 8
         SKEQ 0x88
         JMP rest
-        LGET                    ; length: more than 15 cannot fit, so GOOD will be false
+        LGET                    ; length: more than 31 cannot fit, so GOOD will be false
         SKNE 0
         JMP rest
         PUSHT

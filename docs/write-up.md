@@ -178,7 +178,7 @@ replacing running logic, comes from the author's MSc thesis on a reconfigurable 
   finished yet; at 20 MHz Ethernet can only send. CAN cannot acknowledge, and USB is low speed with two endpoints.
 - I2C is controller only.
 - Queues hold 32 bytes. An Ethernet frame
-  carries at most 15 bytes from the host; the program fills the rest.
+  carries at most 31 bytes from the host; the program fills the rest.
 - The test peers are our own models of the published standards. Real devices may differ.
 - Continuous UART reception at 32 clocks per bit tolerates 2% of speed difference, and
   3% at 115,200 baud.
