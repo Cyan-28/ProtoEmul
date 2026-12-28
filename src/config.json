@@ -2,9 +2,9 @@
   "//": "Tiny Tapeout ttihp27a defaults, plus the project-specific settings in this first block.",
 
   "//": "Slightly faster than clock_hz in info.yaml.",
-  "CLOCK_PERIOD": 24.8,
+  "CLOCK_PERIOD": 20.6,
 
-  "//": "A 40 MHz trial layout with these settings met timing with 4.4 ns to spare and routed cleanly, with slew warnings.",
+  "//": "A trial layout with these settings met timing with 1.4 ns to spare and routed cleanly, with slew warnings.",
   "PL_TARGET_DENSITY_PCT": 60,
 
   "//": "Program storage is deliberately latch-based; this waives two reviewed source lines only.",
