@@ -51,6 +51,11 @@ export -f one
   at60 ethernet-receive-60mhz test_ethernet_duplex receives
   at60 ethernet-answer-60mhz test_ethernet_duplex answers
   at60 demo demo_live_swap
+  at60 showcase test_showcase
+  for name in poor_line close_frames; do
+    chip ethernet-$name test_ethernet_stress $name
+    at60 ethernet-$name-60mhz test_ethernet_stress $name
+  done
   # Two whole chips side by side: reprogramming one channel must not change the other by one clock.
   echo 'swap-compare sh flow/live_swap_test.sh'
   echo 'wide-select WIDE_SELECT=1 $PYTHON tests/chip/run.py out/wide-select test_review3_random swap_during_bursts'
