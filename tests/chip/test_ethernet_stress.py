@@ -67,6 +67,10 @@ async def poor_line(dut):
         good = await score(dut, client, 12, **line)
         dut._log.info(f"{name}: {good} of 12")
         assert good == 12, name
+    if ethernet.CLOCK_HZ == 60_000_000:
+        good = await score(dut, client, 60, jitter=13.5, worst=True)
+        dut._log.info(f"every edge 13.5 ns off: {good} of 60")
+        assert good >= 30, "the preamble no longer steadies the receiver"
     if os.environ.get("STRESS_FIND"):
         for key, values, more in (("jitter", (13.5, 15, 17, 19), {}), ("jitter", (9, 11, 13.5, 15), {"worst": True}),
                                   ("uneven", (12, 16, 20, 24, -12, -16, -20, -24), {}),
