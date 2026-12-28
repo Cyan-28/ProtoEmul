@@ -107,9 +107,9 @@ class UsbFirmware:
     def receive(self, count):
         self.progress = self.clock()
         first = self.client.get_byte(self.channel)
-        # A SETUP is 12 bytes and can follow a waiting status packet. Nothing else
-        # queues behind an unread packet, so the lengths are unambiguous.
-        count = 12 if first == SETUP else count - 12 if count > 12 else count
+        # Only SETUPs, of 12 bytes each, can queue behind an unread packet, and no
+        # packet is longer than that. So the lengths are unambiguous.
+        count = 12 if first == SETUP else (count - 1) % 12 + 1
         if first == SETUP:  # the rest stays unread until the old reply is gone
             self.client.clear_tx(self.channel)
             self.stalling, self.stall_ends = False, None
