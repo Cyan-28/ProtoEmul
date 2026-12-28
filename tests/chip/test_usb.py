@@ -145,7 +145,7 @@ async def scenario(dut, rate_error, jitter_ps):
         queue = list(uart_text)
         while control["run"]:
             firmware.poll()
-            if queue and client.queues(1)["tx_used"] < 16:
+            if queue and client.queues(1)["tx_used"] < 32:
                 client.put_byte(1, queue.pop(0))
             if control["swap"] > control["swapped"]:
                 load(client, 0, PROGRAM, 0x11, USB_PERIOD)

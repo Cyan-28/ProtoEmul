@@ -40,7 +40,7 @@ class Uart:
         pass
 
     def feed(self, client):
-        room = 16 - client.queues(0)["tx_used"]
+        room = 32 - client.queues(0)["tx_used"]
         if room >= 8:
             data = random.randbytes(4)
             client.put_bytes(0, data)

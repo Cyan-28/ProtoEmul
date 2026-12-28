@@ -81,7 +81,7 @@ class Request:
         if result != Result.OK and payload:
             raise ValueError('failed operation has invalid payload')
         if result == Result.OK:
-            mask = ({0: 0x1fffff, 1: 0xfffffff, 2: 0x1f1f1f}[self.argument]
+            mask = ({0: 0x3fffff, 1: 0x1fffffff, 2: 0x1f3f3f}[self.argument]
                     if self.operation == Op.STATUS else 0xff if self.operation == Op.RX else
                     (1 << 8 * (self.operation - Op.RX1 + 1)) - 1
                     if Op.RX1 <= self.operation <= Op.RX4 else 0)
@@ -102,20 +102,20 @@ class Response:
 
 
 def decode_status(payload: int) -> dict:
-    if not 0 <= payload <= 0x1fffff:
+    if not 0 <= payload <= 0x3fffff:
         raise ValueError('reserved status bits set')
     names = ('reset_released', 'enabled', 'bank', 'image_ready', 'active_valid',
              'error', 'sequencer_fault', 'rx_overflow', 'runtime_active')
     status = {name: bool(payload & (1 << bit)) for bit, name in enumerate(names)}
     status['pc'] = (payload >> 9) & 63
-    status['tx_count'] = (payload >> 15) & 31
-    status['second_half'] = bool(payload >> 20)  # pc is in the inactive bank
+    status['tx_count'] = (payload >> 15) & 31 | (payload >> 21) << 5
+    status['second_half'] = bool(payload >> 20 & 1)  # pc is in the inactive bank
     return status
 
 
 def decode_lifecycle(payload: int, depth: int = 4) -> dict:
     """STATUS page 1 is one atomic snapshot; tag is active only when valid is true."""
-    if not 0 <= payload <= 0xfffffff:
+    if not 0 <= payload <= 0x1fffffff:
         raise ValueError('reserved lifecycle bits set')
     names = ('bank', 'active_valid', 'error', 'reset_released', 'enabled',
              'update_pending', 'timeout_seen')
@@ -123,16 +123,16 @@ def decode_lifecycle(payload: int, depth: int = 4) -> dict:
     status['resident_tag'] = payload & 0xffff
     status['rx_count'] = ((payload >> 16) & 7) | ((payload >> 26) << 3)
     status['rx_empty'] = status['rx_count'] == 0
-    # Queue depth is 4 on the basic core and 16 on the extended one.
+    # Queue depth is 4 on the basic core and 32 on the extended one.
     status['rx_full'] = status['rx_count'] == depth
     return status
 
 
 def decode_queues(payload: int) -> dict:
     """STATUS page 2, extended core: queue levels and the packet line engine."""
-    if payload & ~0x1f1f1f:
+    if payload & ~0x1f3f3f:
         raise ValueError('reserved queue status bits set')
     names = ('line_enabled', 'line_owner', 'line_busy', 'line_underrun', 'line_long_low')
     status = {name: bool(payload & (1 << bit)) for bit, name in enumerate(names, 16)}
-    status['rx_count'], status['tx_used'] = payload & 31, (payload >> 8) & 31
+    status['rx_count'], status['tx_used'] = payload & 63, (payload >> 8) & 63
     return status

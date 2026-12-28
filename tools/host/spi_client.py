@@ -57,7 +57,7 @@ class SpiClient:
         self.command(Op.CONTROL, channel, int(released) | (int(enabled) << 1))
 
     def status(self, channel):
-        return decode_lifecycle(self.command(Op.STATUS, channel, 1), 16 if self.depth > 32 else 4)
+        return decode_lifecycle(self.command(Op.STATUS, channel, 1), 32 if self.depth > 32 else 4)
 
     def basic_status(self, channel):
         return decode_status(self.command(Op.STATUS, channel))

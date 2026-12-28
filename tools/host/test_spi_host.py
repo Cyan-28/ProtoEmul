@@ -1,5 +1,5 @@
 import unittest
-from spi_host import Request, Response, Op, Result, decode_status, decode_lifecycle
+from spi_host import Request, Response, Op, Result, decode_status, decode_lifecycle, decode_queues
 
 
 class CodecTests(unittest.TestCase):
@@ -46,6 +46,13 @@ class CodecTests(unittest.TestCase):
         self.assertEqual(status['pc'], 7)
         self.assertTrue(status['active_valid'])
         self.assertTrue(status['enabled'])
+        # A full 32-byte queue sets the count bit above the second-half flag.
+        full = decode_status(1 << 21)
+        self.assertEqual((full['tx_count'], full['second_half']), (32, False))
+        self.assertEqual(decode_status(31 << 15 | 1 << 20)['tx_count'], 31)
+        self.assertTrue(decode_status(31 << 15 | 1 << 20)['second_half'])
+        self.assertEqual(decode_queues(32 << 8 | 32)['tx_used'], 32)
+        self.assertEqual(decode_queues(32 << 8 | 32)['rx_count'], 32)
 
     def test_lifecycle_and_atomic_commit(self):
         self.assertEqual(Request(9, Op.COMMIT_ENABLE, 1, 0x20020).frame()[:8],
@@ -66,7 +73,7 @@ class CodecTests(unittest.TestCase):
             self.assertEqual(decoded['rx_full'],count==4)
             self.assertTrue(decoded['update_pending'] and decoded['timeout_seen'])
         with self.assertRaises(ValueError):
-            decode_lifecycle(1 << 28)
+            decode_lifecycle(1 << 29)
 
 
 if __name__ == '__main__':

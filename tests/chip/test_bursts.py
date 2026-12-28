@@ -33,27 +33,27 @@ async def random_bursts(dut):
         ch = rng.randrange(2)
         sending, ready = waiting[ch]
         kind = rng.random()
-        if kind < 0.12:
+        if kind < 0.06:
             # Let the echo program run. One byte can be held between its queues.
             await bus.send(Op.CONTROL, ch, 3)
-            await Timer(200 * CLOCK_PS, unit="ps")
-            if len(ready) + len(sending) <= 16:
+            await Timer(400 * CLOCK_PS, unit="ps")
+            if len(ready) + len(sending) <= 32:
                 await bus.send(Op.CONTROL, ch, 1)
                 ready += sending
                 sending.clear()
             else:                             # full: take some and let it finish
-                while len(ready) + len(sending) > 16:
+                while len(ready) + len(sending) > 32:
                     got = await bus.send(Op.RX4, ch)
                     ready += sending
                     assert got == number(ready[:4]), (step, hex(got), ready)
-                    sending[:], ready[:] = ready[20:], ready[4:20]
-                await Timer(200 * CLOCK_PS, unit="ps")
+                    sending[:], ready[:] = ready[36:], ready[4:36]
+                await Timer(400 * CLOCK_PS, unit="ps")
                 await bus.send(Op.CONTROL, ch, 1)
                 ready += sending
                 sending.clear()
         elif kind < 0.62:
             data = [rng.randrange(256) for _ in range(rng.randint(1, 4))]
-            fits = len(sending) + len(data) <= 16
+            fits = len(sending) + len(data) <= 32
             op = Op.TX if len(data) == 1 and rng.random() < 0.3 else Op.TX1 + len(data) - 1
             await bus.send(op, ch, number(data), result=Result.OK if fits else Result.WOULD_BLOCK)
             sending += data if fits else []
@@ -68,13 +68,13 @@ async def random_bursts(dut):
                 del ready[:count]
             seen.add((op, enough))
         levels = await bus.send(Op.STATUS, ch, 2)
-        assert (levels & 31, levels >> 8 & 31) == (len(ready), len(sending)), (step, hex(levels))
+        assert (levels & 63, levels >> 8 & 63) == (len(ready), len(sending)), (step, hex(levels))
     for op in (*range(Op.TX2, Op.TX4 + 1), *range(Op.RX2, Op.RX4 + 1)):
         assert {(op, True), (op, False)} <= seen, f"{Op(op).name} not covered: {seen}"
     for op, arg in ((Op.TX1, 0x100), (Op.TX2, 0x10000), (Op.TX3, 1 << 24), (Op.RX4, 1), (0x3C, 0), (0x33, 0)):
         await bus.send(op, 0, arg, result=Result.BAD_COMMAND)
     levels = await bus.send(Op.STATUS, 0, 2)
-    assert (levels & 31, levels >> 8 & 31) == tuple(map(len, reversed(waiting[0])))
+    assert (levels & 63, levels >> 8 & 63) == tuple(map(len, reversed(waiting[0])))
 
 
 def program(first):
@@ -96,7 +96,7 @@ async def change_during(dut, op, arg):
         await upload(bus.send, image_from(program(new[0]), 2 + trial), 0, trial % 2)
         await bus.send(Op.COMMIT, 0, 3 << 16 | 60000)       # pending until the pin rises
         levels = await bus.send(Op.STATUS, 0, 2)
-        assert levels & 0x1F1F == len(ready), (trial, hex(levels))
+        assert levels & 0x3F3F == len(ready), (trial, hex(levels))
 
         async def pulse():
             await FallingEdge(dut.clk)
@@ -110,7 +110,7 @@ async def change_during(dut, op, arg):
         status = await bus.send(Op.STATUS, 0, 1)
         assert status & 0xFFFF == 2 + trial and not status >> 24 & 1, hex(status)
         levels = await bus.send(Op.STATUS, 0, 2)
-        left, sent = levels & 31, levels >> 8 & 31
+        left, sent = levels & 63, levels >> 8 & 63
         outcomes.append((Result(result).name, payload, sent, left, number(ready[:4]), number(new[:4])))
         await bus.send(Op.CLEAR_TX, 0)
         ready = new[-left:]

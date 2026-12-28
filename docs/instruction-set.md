@@ -10,7 +10,7 @@ Each program has:
 
 - a 32-bit accumulator, `A`, and one 8-bit loop counter
 - four pins, numbered 0 to 3, each driven high, driven low or released
-- a queue of 16 bytes from the host (send) and one to the host (receive)
+- a queue of 32 bytes from the host (send) and one to the host (receive)
 - a timer and 32-bit shift register that move bits without the program's help
 - settings loaded with it: first delay, period, bit count, width (8, 16 or 32) and bit order
 
