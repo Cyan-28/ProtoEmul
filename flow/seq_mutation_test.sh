@@ -119,19 +119,19 @@ run_mutant no_trap \
   detect "illegal instruction no longer raises a trap"
 
 run_mutant pop_without_grant \
-  "s|4'h3: retire_o=pop_accept_i;|4'h3: retire_o=1'b1;|" \
+  "s@(is_pop && pop_accept_i)@is_pop@" \
   detect "POP retires without a queue grant"
 
 run_mutant jmp_unbounded \
-  "s|4'h9: legal=(instruction_i\[11:6\]==0 && target<PROGRAM_WORDS);|4'h9: legal=(instruction_i[11:6]==0);|" \
+  "s@(op==4'h9 && word_i\[11:6\]==0 && in_program)@(op==4'h9 \&\& word_i[11:6]==0)@" \
   detect "JMP target no longer bounded to the bank"
 
 run_mutant fault_not_latched \
-  "s| && !fault_q;|;|" \
+  "s@enable_i && !fault_q &&@enable_i \&\&@" \
   detect "a trapped sequencer keeps offering channel effects"
 
 run_mutant retire_ignores_veto \
-  "s|if(execution_allowed_i) case(opcode)|if(1'b1) case(opcode)|" \
+  "s@run && execution_allowed_i && (at_once@run \&\& (at_once@" \
   detect "retirement ignores the execution permission veto"
 
 run_mutant pc_free_runs \
@@ -144,13 +144,13 @@ run_mutant pc_free_runs \
 # inert. The sweep reported it undetected, which was correct -- that is what an
 # equivalent mutant looks like -- and it is replaced by two that reach real
 # reserved encodings.
-run_mutant opcode0_any_legal "s@4'h0: legal=(instruction_i==0 .*;@4'h0: legal=1;@" detect "every opcode-0 word becomes legal, not just NOP and ODBIT"
+run_mutant opcode0_any_legal "s@at_once=(word_i==0)@at_once=(op==0)@" detect "every opcode-0 word becomes legal, not just NOP and ODBIT"
 
-run_mutant setloop_zero_legal "s@instruction_i\[11:8\]==4'h1 && instruction_i\[7:0\]!=0@instruction_i[11:8]==4'h1@" detect "SETLOOP accepts a zero count, making the reserved f100 legal"
+run_mutant setloop_zero_legal "s@word_i\[11:8\]==4'h1 && word_i\[7:0\]!=0@word_i[11:8]==4'h1@" detect "SETLOOP accepts a zero count, making the reserved f100 legal"
 
 # --- TRYPUSH streaming semantics, all must be caught --------------------------
 run_mutant trypush_blocks \
-  "s@4'hc: retire_o=(instruction_i\[1:0\]!=0) || push_accept_i;@4'hc: retire_o=push_accept_i;@" \
+  "s@(!push_waits || push_accept_i)@push_accept_i@" \
   detect "TRYPUSH blocks on a full FIFO instead of discarding"
 
 run_mutant drop_never_flagged \
@@ -165,7 +165,7 @@ run_mutant overflow_not_sticky \
 # PXFER forbids an odd half-cycle count; the assembler rejects one outright. If
 # the RTL accepted odd counts the two would disagree, which is exactly what the
 # differential S8 exists to catch.
-run_mutant pxfer_odd_count_legal "s@4'h7: legal=(instruction_i\[11:7\]==0 && (!instruction_i\[6\] || !instruction_i\[0\]));@4'h7: legal=(instruction_i[11:7]==0);@" detect "PXFER accepts an odd half-cycle count the assembler rejects"
+run_mutant pxfer_odd_count_legal "s@word_i\[11:7\]==0 && (!word_i\[6\] || !word_i\[0\])@word_i[11:7]==0@" detect "PXFER accepts an odd half-cycle count the assembler rejects"
 
 # --- transfer mode selection --------------------------------------------------
 run_mutant paired_mode_on_plain_xfer "s@assign paired_o=(opcode==4'h7 && instruction_i\[6\]);@assign paired_o=(opcode==4'h7);@" detect "plain XFER also selects paired transfer mode"
@@ -180,16 +180,16 @@ run_mutant odbit_wrong_polarity "s@? 4'b0 : bit_pin)@? bit_pin : 4'b0)@" detect 
 
 run_mutant odbit_wrong_pin_field "s@wire \[3:0\] bit_pin=4'b0001 << instruction_i\[1:0\];@wire [3:0] bit_pin=4'b0001 << instruction_i[3:2];@" detect "ODBIT selects the pin from the wrong instruction field"
 
-run_mutant odbit_retires_without_grant "s@4'h0: retire_o=odbit ? .*;@4'h0: retire_o=1'b1;@" detect "ODBIT retires without the pin grant"
+run_mutant odbit_retires_without_grant "s@(is_pin && pin_accept_i)@is_pin@" detect "ODBIT retires without the pin grant"
 
-run_mutant sample_ignores_ready "s@(sample_pin || sample_shift) ? input_ready_i :@(sample_pin || sample_shift) ? 1'b1 :@" detect "SAMPLE and SAMPLESHIFT retire before the synchronized input reports ready"
+run_mutant sample_ignores_ready "s@(when_input && input_ready_i)@when_input@" detect "SAMPLE and SAMPLESHIFT retire before the synchronized input reports ready"
 
 # --- SAMPLESHIFT and the SAMPLE reserved boundary ------------------------------
 # Both property groups passed on their first run, so each needs a mutant that
 # proves it can fail.
 run_mutant sshift_wrong_direction "s@accumulator_q<={accumulator_q\[30:0\],input_levels_i\[instruction_i\[1:0\]\]}@accumulator_q<={input_levels_i[instruction_i[1:0]],accumulator_q[31:1]}@" detect "SAMPLESHIFT shifts right instead of left, so a received byte comes out reversed"
 
-run_mutant sample_reserved_legal "s@wire sample_pin=(instruction_i\[15:2\]==14'h2c42);@wire sample_pin=(instruction_i[15:3]==13'h1621);@" detect "the reserved words b10c..b10f become legal SAMPLE encodings"
+run_mutant sample_reserved_legal "s@(word_i\[15:2\]==14'h2c42)@(word_i[15:3]==13'h1621)@" detect "the reserved words b10c..b10f become legal SAMPLE encodings"
 
 # --- scope control, expected to survive ---------------------------------------
 # The harness checks the CONTROL plane: legality, retirement, containment, trap

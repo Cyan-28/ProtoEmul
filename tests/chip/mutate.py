@@ -21,7 +21,7 @@ MUTANTS = {
     "reset_never_reported": (USB, "pe_line_unit.v", "if (low_q[4]) long_low_o <= 1;", "if (1'b0) long_low_o <= 1;"),
     "crc_on_every_packet": (USB, "pe_line_unit.v", "ending_crc_q ? crc_bits : 6'd0", "crc_bits"),
     "match_ignores_high_byte": (USB, "prototype/pe_seq_proto.v", "accumulator_q[15:0]==match_i[15:0]", "accumulator_q[7:0]==match_i[7:0]"),
-    "swap_during_packet": (ETH, "prototype/pe_seq_proto.v", "safe_o=!(ext && line_busy_i)", "safe_o=1'b1"),
+    "swap_during_packet": (ETH, "prototype/pe_seq_proto.v", "is_safe && !(EXTENDED!=0 && line_busy_i)", "is_safe"),
     "put_overwrites_waiting_byte": (ETH, "pe_line_unit.v", "!ending_q && (!held_q || tx_take)", "!ending_q"),
     "setloopa_off_by_one": (USB, "prototype/pe_seq_proto.v", "loop_remaining_q<=accumulator_q[7:0]", "loop_remaining_q<=accumulator_q[7:0]+1'b1"),
 }

@@ -1,0 +1,16 @@
+# The selector cells of the layout against the plain read. No state, so one step is complete.
+[options]
+mode bmc
+depth 1
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal -DPE_WIDE_SELECT pe_program_bank.v wide_select_fv.sv
+prep -top wide_select_fv
+check -assert
+
+[files]
+../src/pe_program_bank.v
+wide_select_fv.sv
