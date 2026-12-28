@@ -115,13 +115,19 @@ async def usb_beside_ethernet(dut):
 
     async def ethernet_side():
         heard, replies = [], []
-        for size in (1, 15, 7, 2, 11, 4):
-            message, reply = ethernet.message_of(size), ethernet.message_of(random.randint(1, 15))
+        for size in (1, 31, 15, 2, 27, 4):
+            message, reply = ethernet.message_of(size), ethernet.message_of(random.randint(1, 31))
             await ethernet.transmit(wires, ethernet.frame(message))
             state.send.append(reply)
-            await Timer(700, unit="us")
             heard.append(message)
             replies.append(reply)
+            # The program cannot hear while it sends, so the peer waits for the reply, as on a shared cable.
+            for _ in range(200):
+                await Timer(50, unit="us")
+                if sum(len(b) > 1 for b in bursts) == len(replies):
+                    break
+            else:
+                raise AssertionError(f"no reply to message {len(heard)}")
         state.done = True
         return heard, replies
 
@@ -133,7 +139,8 @@ async def usb_beside_ethernet(dut):
     for status, queues in await task:
         assert status["active_valid"] and not status["sequencer_fault"] and not status["error"], status
         assert queues["line_enabled"] and not queues["line_underrun"], queues
-    assert state.heard == heard, (state.heard, heard)
+    got = [message.hex() for message in state.heard]
+    assert got == [message.hex() for message in heard], "\n".join(["got", *got, "sent", *(m.hex() for m in heard)])
     frames = [frame_bytes(b) for b in bursts if len(b) > 1]
     source = bytes.fromhex("020000000001") + b"\x88\xb5"
     assert [f[8:-4] for f in frames] == [b"\xff" * 6 + source + r.ljust(46, b"\0") for r in replies]

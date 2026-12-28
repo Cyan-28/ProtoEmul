@@ -102,7 +102,7 @@ async def healthy(dut, client):
 async def receives(dut):
     random.seed(SEED)       # cocotb reseeds the generator for each test
     client, bursts = await boot(dut)
-    for size in (1, 15, 7, 2):
+    for size in (1, 31, 15, 2):
         for to in (ADDRESS, BROADCAST):
             message = message_of(size)
             await transmit(dut, frame(message, to), ppm=random.choice((-200, 200)))
@@ -116,7 +116,7 @@ async def receives(dut):
         dict(body=frame(message, bytes.fromhex("020000000003"))),
         dict(body=frame(message, kind=b"\x08\x00")),
         dict(body=frame(message, kind=b"\x86\xb5")),
-        dict(body=frame(b"\0")), dict(body=frame(b"\x10" + bytes(16))), dict(body=frame(b"\xff" * 40)),
+        dict(body=frame(b"\0")), dict(body=frame(b"\x20" + bytes(32))), dict(body=frame(b"\xff" * 40)),
         dict(body=good, flip=64 + 8 * 20), dict(body=good, flip=64 + 8 * 62), dict(body=good, bits=300),
         dict(body=good, bits=64 + 8 * 40), dict(body=good, bits=20), dict(body=good, bits=64),
     ]
@@ -125,8 +125,9 @@ async def receives(dut):
         assert await read_message(client) == b"", case
         await transmit(dut, good)
         assert await read_message(client) == message, ("not received after", case)
-    await transmit(dut, good)
-    await transmit(dut, frame(message_of(9)))           # the host has not read the first
+    message = message_of(20)
+    await transmit(dut, frame(message))
+    await transmit(dut, frame(message_of(20)))          # the host has not read the first
     assert await read_message(client) == message, "the unread message must survive"
     await healthy(dut, client)
 
@@ -149,10 +150,10 @@ async def answers_and_keeps_the_link(dut):
             await Timer(width, unit="ns")
             dut.uio_in.value = 0xF8
             await Timer(random.randint(300, 30_000), unit="ns")
-        message = message_of(random.randint(1, 15))
+        message = message_of(random.randint(1, 31))
         await transmit(dut, frame(message))
         assert await read_message(client) == message
-        reply = message_of(random.randint(1, 15))
+        reply = message_of(random.randint(1, 31))
         await write_message(client, reply)
         await Timer(500, unit="us")
         sent.append(BROADCAST + bytes.fromhex("020000000001") + b"\x88\xb5" + reply.ljust(46, b"\0"))
