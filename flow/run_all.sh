@@ -369,6 +369,13 @@ elif [ "$FORMAL_OK" -eq 1 ]; then
   if [ "$SBYSX_RC" -ne 0 ] || [ "$PSX" -ne 4 ]; then
     fail "extended sequencer formal (expected 4 DONE(PASS), got $PSX, rc=$SBYSX_RC)"
   fi
+  run_sby prefetch.sby prefetch build/claude/sby_prefetch.log
+  SBYPR_RC=$?
+  grep -E "DONE \(PASS|DONE \(FAIL" build/claude/sby_prefetch.log
+  PPR=$(grep -c "DONE (PASS" build/claude/sby_prefetch.log)
+  if [ "$SBYPR_RC" -ne 0 ] || [ "$PPR" -ne 2 ]; then
+    fail "instruction prefetch formal (expected 2 DONE(PASS), got $PPR, rc=$SBYPR_RC)"
+  fi
 else
   skip_formal "assembled channel formal"
 fi
@@ -436,6 +443,10 @@ if [ "$FORMAL_OK" -eq 1 ]; then
   SX_RC=$?
   grep -E "^detected|^MISSED|^ERROR|^PASS|^FAIL" build/claude/g20ext.log
   [ "$SX_RC" -eq 0 ] || fail "extended sequencer mutation detection (rc=$SX_RC)"
+  bash flow/prefetch_mutation_test.sh > build/claude/g20pre.log 2>&1
+  PM_RC=$?
+  grep -E "^detected|^MISSED|^ERROR|^PASS|^FAIL" build/claude/g20pre.log
+  [ "$PM_RC" -eq 0 ] || fail "prefetch mutation detection (rc=$PM_RC)"
   # The production sequencer must be byte-identical after a mutation sweep.
   if [ "$(sha256sum src/prototype/pe_seq_proto.v | cut -c1-64)" != "$SEQ_SRC_HASH" ]; then
     fail "sequencer mutation left production RTL modified"
