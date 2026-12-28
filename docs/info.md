@@ -7,14 +7,15 @@ This file is used to generate the Tiny Tapeout datasheet.
 This chip emulates serial protocols in software. It has two independent channels,
 each with four bidirectional pins and its own small processor. The host uploads a
 program of up to 48 instructions, or two halves of 48, to a channel, and that program decides whether
-the pins behave as a UART, an SPI controller, an SPI device, an I2C controller, a low-speed USB
-device or a 10BASE-T Ethernet transmitter.
+the pins behave as a UART, an SPI controller, an SPI device, an I2C controller, a USB
+device (low or full speed) or a 10BASE-T Ethernet port.
 
 Each channel holds two program images. The host can write a new image into the
 spare bank while the current program keeps running, then ask for a swap. A program
 marks the points between transactions with a `SAFE` instruction, and the hardware
 only swaps while that marker holds. If the program does not reach a safe point
-before a host-set deadline, the channel stops and reports an error. The other
+before a host-set deadline, either the swap is cancelled and the old program carries on, or
+the channel stops and reports an error, as the host chose. The other
 channel keeps running throughout.
 
 Uploads carry a CRC-16, so the hardware refuses to activate an incomplete or
@@ -56,7 +57,9 @@ transmits. `tests/chip/` does the same for USB enumeration, a USB keyboard, Ethe
 
 - An SPI host to load programs, such as the microcontroller on the demo board.
 - Pull-up resistors on I2C lines, and on MISO for the open-drain SPI device program.
-- For USB, a 1.5 kohm pull-up from `uio[1]` (D-) to 3.3 V, and series resistors.
-- For Ethernet, a 10BASE-T transformer and matching network on `uio[0]` and `uio[1]`.
+- For USB, a 1.5 kohm pull-up to 3.3 V and series resistors. The pull-up goes on `uio[1]` (D-) for low speed
+  and on `uio[0]` (D+) for full speed.
+- For Ethernet, a 10BASE-T transformer and matching network on `uio[0]` and `uio[1]` to send, and a line receiver
+  that turns the incoming pair into logic levels on `uio[2]` and `uio[3]`.
 - `uo[0]` always drives. If the host's MISO line is shared with other devices, add a
   tristate buffer enabled by `uo[1]`.

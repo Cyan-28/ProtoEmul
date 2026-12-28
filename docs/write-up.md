@@ -9,19 +9,19 @@ The chip has two channels of four pins. Each runs a program of up to 48 instruct
 host uploads over SPI. The program decides what the pins are: a UART, an I2C controller, a
 USB keyboard. Nothing in the hardware knows any of these protocols by name.
 
-Everything runs from one 20 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
+Everything runs from one 60 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
 
 | Protocol | Role | Words of 48 | Handled by |
 |---|---|---|---|
 | UART | Send, receive | 12 | Program |
 | SPI | Controller in all four modes, simple device | 11 to 31 | Program |
 | I2C | Controller: write, read, register read, bus recovery | 27 to 43 | Program |
-| USB, low speed | Device: enumeration, and a keyboard | 34 + 23 | Program and line engine |
-| 10BASE-T Ethernet | Send only, one kind of short broadcast frame | 33 | Program and line engine |
-| JTAG, SWD | Controller, host | 29, 47 | Program |
+| USB, low and full speed | Device: enumeration, and a keyboard | 36 + 23 | Program and line engine |
+| 10BASE-T Ethernet | Send and receive, one at a time: messages of up to 31 bytes, sent as broadcasts | 45 + 28 | Program and line engine |
+| JTAG, SWD | Controller, host | 28, 48 | Program |
 | PS/2 | Host, both directions | 45 | Program |
 | 1-Wire, MDIO | Controller | 29, 34 | Program |
-| WS2812 LEDs, NEC infrared | Send; send and receive | 29 to 47 | Program |
+| WS2812 LEDs, NEC infrared | Send; send and receive | 26 to 45 | Program |
 | CAN 2.0A | Send and listen, but no acknowledge | 36, 20 | Program, with the host doing CRC and bit stuffing |
 
 All of this is tested in simulation. Nothing has been tried on real hardware.
@@ -29,8 +29,9 @@ All of this is tested in simulation. Nothing has been tried on real hardware.
 ## Can it run a protocol it was not designed for?
 
 This is the question that matters most, so we tested it. After the instruction set and the
-packet hardware were fixed, we took eight protocols nobody had planned for (JTAG, SWD, PS/2,
-1-Wire, MDIO, WS2812, NEC infrared and CAN) and wrote programs for them with **no hardware changes**.
+packet hardware were fixed, we wrote programs for eight more protocols (JTAG, SWD, PS/2, 1-Wire, MDIO, WS2812,
+NEC infrared and CAN) with **no hardware changes**. The competition page suggests four of them, but the
+hardware had been designed for UART, SPI, I2C, USB and Ethernet.
 Seven worked, though the PS/2 and infrared receivers could not recover from a frame cut off halfway. CAN worked in part: it can send, arbitrate and listen, but a receiver must
 acknowledge within a few microseconds of the checksum, and the chip cannot check a CAN checksum itself.
 
@@ -42,12 +43,12 @@ the limits and the ideas we rejected are in [protocols it was not designed for](
 As a rough guide to a new protocol:
 
 - **Fits a program alone** if it needs a few instructions per bit. An instruction takes
-  50 ns, so this suits rates up to a few Mbit/s when the timer or shift register moves the
+  17 ns, so this suits rates up to a few Mbit/s when the timer or shift register moves the
   bits, and a few hundred kbit/s when the program decides on every bit.
 - **Needs the line engine** if it is faster, or sends packets with stuffing and a CRC. The engine
   is set up with numbers, not modes: line code, stuffing length, CRC polynomial and width,
   sync pattern and end marker.
-- **Does not fit** if it needs more than four pins per channel, symbols under 50 ns,
+- **Does not fit** if it needs more than four pins per channel, symbols under 33 ns,
   or an answer that depends on a checksum the line engine cannot compute.
 
 ## The unusual part: swapping while running
@@ -111,7 +112,7 @@ flowchart TB
 - **The spare bank has a second use.** A program too long for one bank can keep its second
   half there. It can still be replaced while it runs: once loading starts, it carries on in its first half.
 - **Each channel has its own line engine.** An earlier version shared one between them. A second
-  costs about 5% of the chip, and lets USB run beside Ethernet, each replaceable on its own.
+  lets USB run beside Ethernet, each replaceable on its own.
 - **USB is split three ways.** The line engine handles bits, the program answers within the
   bus deadline, and the host decides what the answers say. That is why the same
   chip program is either a plain device or a keyboard.
@@ -138,7 +139,7 @@ No single method was trusted. In rough order of how much each one found:
 - **Independent review.** Three times, a separate AI session was asked to break the design with
   tests of its own.
 - **The finished netlist.** This checks function, not speed. The Tiny Tapeout flow runs UART, SPI and a live swap on the gates, and
-  now short USB and Ethernet tests.
+  full-speed USB beside Ethernet in both directions, both at 60 MHz.
 
 ### What went wrong
 
@@ -174,15 +175,16 @@ replacing running logic, comes from the author's MSc thesis on a reconfigurable 
 ## Known limits
 
 - Simulation only. No board, no real USB port, no real Ethernet link.
-- Receiving Ethernet needs a 40 MHz clock. It works in simulation, but no layout at that speed has
-  finished yet; at 20 MHz Ethernet can only send. CAN cannot acknowledge, and USB is low speed with two endpoints.
+- CAN cannot acknowledge. USB has two endpoints.
+- Ethernet has no collision detection or resend, and does not receive while it sends. It carries short messages in
+  its own frame type, so it is a link between programs and not a general network port.
 - I2C is controller only.
 - Queues hold 32 bytes. An Ethernet frame
   carries at most 31 bytes from the host; the program fills the rest.
 - The test peers are our own models of the published standards. Real devices may differ.
 - Continuous UART reception at 32 clocks per bit tolerates 2% of speed difference, and
   3% at 115,200 baud.
-- The host link carries a byte every 14 us at best, about 70 kB/s.
+- The host link carries a byte about every 5 us at best, roughly 200 kB/s.
 
 ## Try it
 

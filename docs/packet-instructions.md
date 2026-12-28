@@ -75,7 +75,7 @@ branch on a condition:
 Reads and writes of several bytes do all or nothing: without enough space or data the
 answer is `WOULD_BLOCK` and nothing has moved. If a program change empties the queue during
 one, the result is as if the change came just before or just after it, never a mixture.
-At the 2.5 MHz limit they carry a byte every 14 us, against 56 us for the single-byte commands.
+At the 7.5 MHz limit of a 60 MHz clock they carry a byte about every 5 us, against 19 us for the single-byte commands.
 
 Settings can change only while the engine is off. The exceptions are the two match
 words and the control word.
@@ -84,8 +84,8 @@ words and the control word.
 
 | Program | Size | Tested in simulation |
 |---|---|---|
-| `usb_device.asm` | 36 and 23 of 48 (two halves) | Low speed, 1.5 Mbit/s, at 20 and 40 MHz: enumeration by an independent host model at -1.5%, 0 and +1.5% bit rate, with a damaged packet, a lost acknowledgement, a bus reset, an abandoned request, a live program swap and a UART on the other channel. The same program as a USB keyboard: see below |
-| `ethernet_10base_t.asm` | 45 and 28 of 48 (two halves) | Both directions at 40 MHz: frames received with up to 9 ns of random shift on every edge and 200 ppm of clock error, up to 1,514 bytes long; damaged, cut, foreign and oversized messages refused; replies and link pulses sent in between; recovery from spikes and stuck wires |
+| `usb_device.asm` | 36 and 23 of 48 (two halves) | Low speed, 1.5 Mbit/s, at 20, 40 and 60 MHz, and full speed, 12 Mbit/s, at 48 and 60 MHz. At low speed: enumeration by an independent host model at -1.5%, 0 and +1.5% bit rate, with a damaged packet, a lost acknowledgement, a bus reset, an abandoned request, a live program swap and a UART on the other channel. The same program as a USB keyboard: see below |
+| `ethernet_10base_t.asm` | 45 and 28 of 48 (two halves) | Both directions at 40 and 60 MHz: messages of 1 to 31 bytes, in frames padded to anything up to the longest allowed, received with up to 9 ns of random shift on every edge and 200 ppm of clock error; damaged, cut, foreign and oversized messages refused; replies and link pulses sent in between; recovery from spikes and stuck wires |
 | `ethernet_10base_t_tx.asm` | 33 of 48 | Sending only, at 20 MHz. Frames with valid CRC-32, link pulses, and a live program swap requested during a frame |
 
 `tools/host/usb_keyboard.py` turns the same USB program into a keyboard, with only host
@@ -109,10 +109,11 @@ another `QUALIFY` could finish without waiting.
 ## Limits
 
 - Both channels can run packet protocols at once. A USB device beside Ethernet in both directions
-  is tested at 40 MHz.
-- Ethernet receive needs a 40 MHz clock. At 20 MHz the signal is sampled too coarsely: in
-  simulation 6 of 30 frames were lost even without jitter. Sending works at 20 or 40 MHz.
-- With 40 MHz, random edge shifts up to 13.5 ns lost none of 30 frames; 16 ns lost 14.
+  is tested at 40 MHz with low-speed USB, and at 60 MHz with full-speed USB.
+- Ethernet receive needs a 40 or 60 MHz clock. At 20 MHz the signal is sampled too coarsely: in
+  simulation 6 of 30 frames were lost even without jitter. Sending works at 20, 40 or 60 MHz.
+- IEEE 802.3 allows each edge to move by 13.5 ns. At 60 MHz random shifts of that size lost no frames. With every
+  edge moved by the full amount, 43 of 60 frames arrived.
 - A Manchester message missing only its last bit is still accepted if that bit was a 1 after a 0,
   because the end marker looks the same. The missing bit is filled in correctly and the CRC still checks.
 - The Ethernet programs cannot receive while they send.
@@ -125,4 +126,6 @@ another `QUALIFY` could finish without waiting.
   being replaced it answers every read with NAK, so the PC waits and tries again.
 - If a PC misses the acknowledgement of a SETUP and repeats it, one or two copies fit in the
   queue beside the first. After that the chip stays silent until the host software reads them.
-- Queues hold 32 bytes. Longer packets need the program to generate the rest, as the Ethernet example does.
+- Queues hold 32 bytes. Longer packets need the program to supply or discard the rest, as the Ethernet example does.
+- The Ethernet program sends every frame to the broadcast address, with a fixed source address and EtherType `88b5`,
+  which is reserved for experiments.
