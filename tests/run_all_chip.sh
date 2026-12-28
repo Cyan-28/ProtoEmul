@@ -43,6 +43,13 @@ export -f one
   echo "usb-full-own USB_SPEED=full \$PYTHON tests/chip/run.py out/usb-full-own test_usb own_packet"
   chip two-engines test_two_engines
   chip engine-isolation test_engine_isolation
+  # One 60 MHz clock serves both full-speed USB and Ethernet.
+  at60() { echo "$1 USB_SPEED=full USB_CLOCK_HZ=60000000 ETH_CLOCK_HZ=60000000 \$PYTHON tests/chip/run.py out/$1 $2 '${3:--}'"; }
+  at60 two-engines-60mhz test_two_engines
+  at60 usb-full-slow-60mhz test_usb side=slow
+  at60 usb-full-fast-60mhz test_usb side=fast
+  at60 ethernet-receive-60mhz test_ethernet_duplex receives
+  at60 ethernet-answer-60mhz test_ethernet_duplex answers
   chip demo demo_live_swap
   chip review3-live test_review3_random live_channels
   chip review3-swap test_review3_random swap_during_bursts

@@ -57,7 +57,8 @@ module long_program_fv (input wire clk);
         .write_accept_o(store_accept), .write_reject_o(), .write_pending_o(pending), .pending_channel_o(),
         .staging_locked_i({1'b1, locked || second}), .promote_i({1'b0, promoting}), .promote_accept_o(),
         .active_bank_o(active), .fetch_second_i({1'b0, second}),
-        .fetch_addr_0_i(5'd0), .fetch_addr_0_bank_1_i(5'd0), .fetch_addr_1_i(5'd0), .fetch_addr_1_bank_1_i(5'd0), .fetch_data_0_o(), .fetch_data_1_o());
+        .fetch_addr_0_i(5'd0), .fetch_addr_0_bank_1_i(5'd0), .fetch_addr_1_i(5'd0), .fetch_addr_1_bank_1_i(5'd0),
+        .away_addr_0_i(5'd0), .away_addr_1_i(5'd0), .away_far_i(2'b0), .away_data_0_o(), .away_data_1_o(), .fetch_data_0_o(), .fetch_data_1_o());
 
     // What each bank really holds: whole from an accepted FINISH until its next write.
     reg [1:0] whole;
@@ -80,6 +81,11 @@ module long_program_fv (input wire clk);
             fetched_whole: assert (whole[fetch_bank]);
             same_tag: assert (held_tag[fetch_bank] == held_tag[active[0]]);
             untouched: assert (age == 0 || written != fetch_bank);
+        end
+        // The first word of the other half is fetched in the clock of the jump itself.
+        if (jump) begin
+            target_whole: assert (whole[!fetch_bank] && held_tag[!fetch_bank] == held_tag[active[0]]);
+            target_untouched: assert (age == 0 || written != !fetch_bank);
         end
         if (second && !locked && command) asked_to_retry: assert (retry && !accept && !reject);
         c_long: cover (second && running && active[0]);

@@ -36,6 +36,7 @@ module pe_loader_fixture #(
         .write_reject_o(), .write_pending_o(pending), .pending_channel_o(pending_channel),
         .staging_locked_i(locked), .promote_i(promote), .promote_accept_o(promoted), .active_bank_o(bank_o),
         .fetch_addr_0_i(fetch_addr_0_i), .fetch_addr_0_bank_1_i(fetch_addr_0_i), .fetch_addr_1_i(fetch_addr_1_i), .fetch_addr_1_bank_1_i(fetch_addr_1_i),
+        .away_addr_0_i(fetch_addr_0_i), .away_addr_1_i(fetch_addr_1_i), .away_far_i(2'b0), .away_data_0_o(), .away_data_1_o(),
         .fetch_data_0_o(fetch_0_o), .fetch_data_1_o(fetch_1_o)
     );
     genvar g;

@@ -59,7 +59,8 @@ module pe_system_fixture #(
         .write_addr_i(selected_index[4:0]),.write_data_i(write_data[command_channel_i]),
         .write_accept_o(store_accept),.write_reject_o(),.write_pending_o(pending),.pending_channel_o(pending_channel),
         .staging_locked_i(locked),.promote_i(promote),.promote_accept_o(promoted),.active_bank_o(bank_o),
-        .fetch_addr_0_i(fetch_addr_0_i), .fetch_addr_0_bank_1_i(fetch_addr_0_i),.fetch_addr_1_i(fetch_addr_1_i), .fetch_addr_1_bank_1_i(fetch_addr_1_i),.fetch_data_0_o(fetch_0_o),.fetch_data_1_o(fetch_1_o)
+        .fetch_addr_0_i(fetch_addr_0_i), .fetch_addr_0_bank_1_i(fetch_addr_0_i),.fetch_addr_1_i(fetch_addr_1_i), .fetch_addr_1_bank_1_i(fetch_addr_1_i),
+        .away_addr_0_i(fetch_addr_0_i), .away_addr_1_i(fetch_addr_1_i), .away_far_i(2'b0), .away_data_0_o(), .away_data_1_o(),.fetch_data_0_o(fetch_0_o),.fetch_data_1_o(fetch_1_o)
     );
     end else begin: configured_image
     pe_image_store #(.PROGRAM_WORDS(DEPTH),.CONFIG_WORDS(CONFIG_WORDS),.USE_LATCHES(USE_LATCHES)) store (.fetch_second_i(2'b0), 
@@ -68,7 +69,8 @@ module pe_system_fixture #(
         .write_index_i(selected_index),.write_data_i(write_data[command_channel_i]),
         .write_accept_o(store_accept),.write_reject_o(),.write_pending_o(pending),.pending_channel_o(pending_channel),
         .staging_locked_i(locked),.promote_i(promote),.promote_accept_o(promoted),.active_bank_o(bank_o),
-        .fetch_addr_0_i(fetch_addr_0_i), .fetch_addr_0_bank_1_i(fetch_addr_0_i),.fetch_addr_1_i(fetch_addr_1_i), .fetch_addr_1_bank_1_i(fetch_addr_1_i),.fetch_data_0_o(fetch_0_o),.fetch_data_1_o(fetch_1_o),
+        .fetch_addr_0_i(fetch_addr_0_i), .fetch_addr_0_bank_1_i(fetch_addr_0_i),.fetch_addr_1_i(fetch_addr_1_i), .fetch_addr_1_bank_1_i(fetch_addr_1_i),
+        .away_addr_0_i(fetch_addr_0_i), .away_addr_1_i(fetch_addr_1_i), .away_far_i(2'b0), .away_data_0_o(), .away_data_1_o(),.fetch_data_0_o(fetch_0_o),.fetch_data_1_o(fetch_1_o),
         .config_0_o(config_0_o),.config_1_o(config_1_o)
     );
     end endgenerate

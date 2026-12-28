@@ -45,7 +45,10 @@ module pe_programmable_proto #(
     wire store_accept,pending,pending_channel;
     wire [IW-1:0] write_index[0:1];
     wire [15:0] write_data[0:1],instruction[0:1];
-    wire [((DEPTH>32) ? 6 : 5)-1:0] address[0:1],address_1[0:1];
+    localparam integer AW=(DEPTH>32) ? 6 : 5;
+    wire [AW-1:0] ahead[0:1],ahead_bank_1[0:1],away[0:1];
+    wire [15:0] ahead_data[0:1],away_data[0:1];
+    wire [1:0] away_far;
     wire [63:0] config_words[0:1];
     assign load_accept_o=accept[command_channel_i];
     assign load_retry_o=retry[command_channel_i];
@@ -56,9 +59,11 @@ module pe_programmable_proto #(
         .write_index_i(write_index[command_channel_i]),.write_data_i(write_data[command_channel_i]),
         .write_accept_o(store_accept),.write_reject_o(),.write_pending_o(pending),.pending_channel_o(pending_channel),
         .staging_locked_i(locked | second_o),.fetch_second_i(second_o),.promote_i(promote),.promote_accept_o(promoted),.active_bank_o(bank_o),
-        .fetch_addr_0_i(address[0]),.fetch_addr_1_i(address[1]),
-        .fetch_addr_0_bank_1_i(address_1[0]),.fetch_addr_1_bank_1_i(address_1[1]),
-        .fetch_data_0_o(instruction[0]),.fetch_data_1_o(instruction[1]),
+        .fetch_addr_0_i(ahead[0]),.fetch_addr_1_i(ahead[1]),
+        .fetch_addr_0_bank_1_i(ahead_bank_1[0]),.fetch_addr_1_bank_1_i(ahead_bank_1[1]),
+        .fetch_data_0_o(ahead_data[0]),.fetch_data_1_o(ahead_data[1]),
+        .away_addr_0_i(away[0]),.away_addr_1_i(away[1]),.away_far_i(away_far),
+        .away_data_0_o(away_data[0]),.away_data_1_o(away_data[1]),
         .config_0_o(config_words[0]),.config_1_o(config_words[1])
     );
     wire [1:0] line_accept;
@@ -104,10 +109,17 @@ module pe_programmable_proto #(
         // While it transmits, the line engine takes this channel's pins 0 and 1.
         assign pin_data_o[g*4 +: 4]=line_oe ? {bank_data[3:2],line_neg,line_pos} : bank_data;
         assign pin_oe_o[g*4 +: 4]=bank_oe | {2'b0,{2{line_oe}}};
+        wire goes_away;
+        pe_prefetch #(.AW(AW)) prefetch (
+            .clk_i(clk_i),.reset_n_i(live[g]),.initialize_i(initialize_o[g]),
+            .retire_i(retire_o[g]),.away_i(goes_away),.instruction_o(instruction[g]),
+            .ahead_o(ahead[g]),.ahead_bank_1_o(ahead_bank_1[g]),.ahead_data_i(ahead_data[g]),
+            .away_o(away[g]),.away_far_o(away_far[g]),.away_data_i(away_data[g])
+        );
         pe_seq_proto #(.PROGRAM_WORDS(DEPTH),.EXTENDED(EXTENDED)) sequencer (
             .clk_i(clk_i),.reset_n_i(live[g]),.initialize_i(initialize_o[g]),.active_valid_i(valid_o[g]),
             .enable_i(execution_enable_i[g]),.execution_allowed_i(execution_allowed),
-            .instruction_i(instruction[g]),.address_o(address[g]),.address_1_o(address_1[g]),.safe_o(safe),.pop_o(pop),.pin_o(pin_write),.launch_o(launch),
+            .instruction_i(instruction[g]),.address_o(),.away_o(goes_away),.safe_o(safe),.pop_o(pop),.pin_o(pin_write),.launch_o(launch),
             .pin_mask_o(mask),.pin_data_o(pin_data),.pin_oe_o(pin_oe),.transfer_count_o(count),.accumulator_o(accumulator),
             .safe_accept_i(safe_accept),.pop_accept_i(pop_accept),.pin_accept_i(pin_accept),.launch_accept_i(launch_accept),
             .pop_data_i(pop_data),.runtime_active_i(runtime_active_o[g]),.retire_o(retire_o[g]),.fault_o(seq_fault_o[g]),.pc_o(pc_o[g*6 +: 6]),

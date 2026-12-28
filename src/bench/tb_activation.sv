@@ -46,6 +46,7 @@ module tb_activation;
         .staging_locked_i(locked), .promote_i(promote & ~deny_promote),
         .promote_accept_o(store_promote_accept), .active_bank_o(bank),
         .fetch_addr_0_i(5'd0), .fetch_addr_0_bank_1_i(5'd0), .fetch_addr_1_i(5'd0), .fetch_addr_1_bank_1_i(5'd0),
+        .away_addr_0_i(5'd0), .away_addr_1_i(5'd0), .away_far_i(2'b0), .away_data_0_o(), .away_data_1_o(),
         .fetch_data_0_o(fetch[0]), .fetch_data_1_o(fetch[1])
     );
     genvar g;

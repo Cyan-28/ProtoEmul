@@ -1,4 +1,6 @@
-"""Two packet protocols at once at 40 MHz: a USB device on channel 0 and 10BASE-T, both ways, on channel 1.
+"""Two packet protocols at once: a USB device on channel 0 and 10BASE-T, both ways, on channel 1.
+
+Low-speed USB at 40 MHz, or with USB_SPEED=full and both clock settings at 60 MHz, full speed.
 
 Each half is the check used when that protocol runs alone; neither may disturb the other.
 """
@@ -21,14 +23,14 @@ import line_config  # noqa: E402
 from usb_firmware import UsbFirmware  # noqa: E402
 from usb_host import UsbHost  # noqa: E402
 
-CLOCK_HZ = 40_000_000
+CLOCK_HZ = ethernet.CLOCK_HZ
 
 
 class Wires:
     """All eight pins. Channel 1 looks like a chip of its own to the Ethernet helpers."""
 
     def __init__(self, dut):
-        self.dut, self.usb, self.eth = dut, 2, 0xF8
+        self.dut, self.usb, self.eth = dut, chip.IDLE[0] | chip.IDLE[1] << 1, 0xF8
         self.uio_in = self                  # the helpers write dut.uio_in.value
         self.uio_out = self.port(dut.uio_out)
         self.uio_oe = self.port(dut.uio_oe)
@@ -62,7 +64,7 @@ class Pins(chip.Pins):
         self.host_pair = pair
         if not hasattr(self, "wires"):
             self.wires = Wires(self.dut)
-        dp, dm = pair or (0, 1)
+        dp, dm = pair or chip.IDLE
         self.wires.usb = dp | dm << 1
         self.wires.show()
 
@@ -70,7 +72,9 @@ class Pins(chip.Pins):
 @cocotb.test(timeout_time=60, timeout_unit="ms")
 async def usb_beside_ethernet(dut):
     random.seed(ethernet.SEED)
-    chip.CLOCK_HZ, chip.CLOCK_PS, chip.Pins, chip.loopback = CLOCK_HZ, 25_000, Pins, loopback
+    assert not chip.FULL or chip.CLOCK_HZ == CLOCK_HZ, "set USB_CLOCK_HZ and ETH_CLOCK_HZ alike"
+    line = chip.LINE if chip.FULL else line_config.usb_low_speed(CLOCK_HZ)
+    chip.CLOCK_PS, chip.Pins, chip.loopback = ethernet.CLOCK_PS, Pins, loopback
     pins, client = await chip.boot(dut)
     wires, bursts = pins.wires, []
     cocotb.start_soon(record(SimpleNamespace(uio_out=wires.uio_out, uio_oe=wires.uio_oe), bursts))
@@ -80,11 +84,11 @@ async def usb_beside_ethernet(dut):
     def software():
         client.control(0)
         client.control(1)
-        client.line_setup(line_config.usb_low_speed(CLOCK_HZ), channel=0)
+        client.line_setup(line, channel=0)
         client.line_setup(line_config.ethernet_10base_t(CLOCK_HZ), channel=1)
         client.line_word(8, ethernet.ADDRESS[4] << 8 | ethernet.ADDRESS[5], channel=1)
         client.line_word(9, 0xFFFF, channel=1)
-        chip.load(client, 0, chip.PROGRAM, 1, 32)
+        chip.load(client, 0, chip.PROGRAM, 1, chip.USB_PERIOD if chip.FULL else 32)
         chip.load(client, 1, ethernet.PROGRAM, 1, ethernet.PERIOD)
         firmware = UsbFirmware(client, 0, {0x0100: chip.DEVICE, 0x0200: chip.CONFIG, 0x0302: chip.TEXT},
                                clock=chip.seconds)
@@ -102,7 +106,7 @@ async def usb_beside_ethernet(dut):
     while state.ready is None:
         await Timer(20, unit="us")
         assert not task.done(), task.result()
-    usb = UsbHost(pins, 0.015, 25_000)
+    usb = UsbHost(pins, *chip.WORST, full_speed=chip.FULL)
 
     async def usb_side():
         await usb.reset()

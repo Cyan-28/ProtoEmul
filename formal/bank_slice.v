@@ -12,7 +12,9 @@ module pe_program_bank_slice #(
     input  wire [AW-1:0] write_addr_i,
     input  wire [15:0] write_data_i,
     input  wire [AW-1:0] read_addr_i,
-    output wire [15:0] read_data_o
+    output wire [15:0] read_data_o,
+    input  wire [AW-1:0] read_addr_2_i,
+    output wire [15:0] read_data_2_o
 );
     reg [15:0] word;
     generate if (USE_LATCHES != 0) begin : g_latch
@@ -21,6 +23,7 @@ module pe_program_bank_slice #(
         always @(posedge clk_i) if (write_enable_i && write_addr_i == read_addr_i) word <= write_data_i;
     end endgenerate
     assign read_data_o = (read_addr_i < DEPTH) ? word : 16'b0;
+    assign read_data_2_o = read_data_o;   // only for a second address equal to the first
 endmodule
 `ifdef SLICE_AS_BANK
 module pe_program_bank #(
@@ -33,7 +36,9 @@ module pe_program_bank #(
     input  wire [AW-1:0] write_addr_i,
     input  wire [15:0] write_data_i,
     input  wire [AW-1:0] read_addr_i,
-    output wire [15:0] read_data_o
+    output wire [15:0] read_data_o,
+    input  wire [AW-1:0] read_addr_2_i,
+    output wire [15:0] read_data_2_o
 );
     pe_program_bank_slice #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) slice (.*);
 endmodule

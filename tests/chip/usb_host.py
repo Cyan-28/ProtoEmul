@@ -146,7 +146,8 @@ class UsbHost:
         await self.keep_alive()
         value = (self.address if address is None else address) | (endpoint << 7)
         await self.send(bytes([pid]) + (value | (crc5(value) << 11)).to_bytes(2, "little"))
-        await self.bits(2)
+        if pid != IN:                   # after IN the device may answer from two bits on
+            await self.bits(2)
 
     async def give(self, pid, toggle, data, attempts=4000, flip_first=None):
         # Real host controllers give up after three unanswered tries. OUT may be

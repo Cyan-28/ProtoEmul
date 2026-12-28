@@ -14,5 +14,6 @@ src/pe_fifo.v
 src/pe_channel_queues.v
 src/pe_pin_bank.v
 src/pe_channel.v
+src/pe_prefetch.v
 src/prototype/pe_seq_proto.v
 src/prototype/pe_programmable_proto.v

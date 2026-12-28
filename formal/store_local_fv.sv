@@ -44,6 +44,7 @@ module store_local_fv #(
         .staging_locked_i(staging_locked), .promote_i(promote),
         .promote_accept_o(promote_accept), .active_bank_o(active_bank),
         .fetch_addr_0_i(fetch_addr_0), .fetch_addr_0_bank_1_i(fetch_addr_0), .fetch_addr_1_i(fetch_addr_1), .fetch_addr_1_bank_1_i(fetch_addr_1),
+        .away_addr_0_i(fetch_addr_0), .away_addr_1_i(fetch_addr_1), .away_far_i(2'b0), .away_data_0_o(), .away_data_1_o(),
         .fetch_data_0_o(fetch_data_0), .fetch_data_1_o(fetch_data_1)
     );
 
