@@ -17,11 +17,11 @@ P
   if [ -n "$HIT" ]; then echo "detected $1: $HIT"; else echo "MISSED $1"; fi | tee "$D.result"
 }
 mutant branch_overwrites_loop "if(instruction_i[11:8]==4'h1) loop" "if(instruction_i[8]) loop" &
-mutant second_qualify_skips_wait "|| period_i==0 || retire_o)" "|| period_i==0)" &
-mutant line_without_ownership "(extended && (!line_op || line_present_i))" "extended" &
+mutant second_qualify_skips_wait "(qualified && execution_allowed_i)) begin" "1'b0) begin" &
+mutant line_without_ownership "legal_kind && (!line_kind || line_present_i)" "legal_kind" &
 mutant good_ignores_lost_bytes "line_good_i && !rx_lost_i" "line_good_i" & wait
 mutant jbit_loses_high_target "{instruction_i[11],instruction_i[4:0]}" "{1'b0,instruction_i[4:0]}" &
-mutant safe_ignores_line "!(ext && line_busy_i)" "1" &
+mutant safe_ignores_line "!(EXTENDED!=0 && line_busy_i)" "1" &
 mutant get_shifts_without_byte "if(line_get_byte_i) accum" "accum" &
 mutant match0_uses_match1 "3'd6: condition=(accumulator_q[15:0]==match_i[15:0])" "3'd6: condition=(accumulator_q[15:0]==match_i[31:16])" & wait
 mutant skne_always_skips "(skip_ne && !same_byte)" "skip_ne" &

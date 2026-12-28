@@ -23,7 +23,7 @@ MUTATIONS = [
     ("pops_can_be_undone", SEQ, "pop_tentative_o=(instruction_i==16'h3001)",
      "pop_tentative_o=(instruction_i==16'h3001 || instruction_i==16'h3002)", LIVE, "seed="),
     ("wait_ignores_timer", SEQ, "(level_match || !runtime_active_i)", "level_match", LIVE, "seed="),
-    ("effect_keeps_safe", "pe_safe_drain.v", "|| accepted_effect || unsafe_i)", ")", LIVE, "seed="),
+    ("effect_keeps_safe", "pe_safe_drain.v", "|| accepted_effect || revoke_i)", ")", LIVE, "seed="),
     ("stop_keeps_count", "pe_transfer_engine.v", ".stop_i(initialize_i || stop_q), .count_i(count_i)",
      ".stop_i(initialize_i), .count_i(count_i)", LIVE, "seed="),
     ("write_after_flush", HOST, "left_q<=flushed ? 2'd0 : byte_select", "left_q<=byte_select", SWAP, "SPI seed="),

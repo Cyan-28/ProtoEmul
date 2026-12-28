@@ -118,7 +118,7 @@ done
 
 # ---- covers: pinned counts, with the Unreached-contains-reached trap handled ----
 echo
-for spec in "sync_cover:inputsync_fv:5" "ldr_cover:loader_fv:8" "act_cover:activation_fv:7"; do
+for spec in "sync_cover:inputsync_fv:5" "ldr_cover:loader_fv:8" "act_cover:activation_fv:8"; do
   T=$(echo "$spec" | cut -d: -f1); H=$(echo "$spec" | cut -d: -f2); WANT=$(echo "$spec" | cut -d: -f3)
   run_task blocks.sby blocks "$T"
   NUN=$(grep -c "Unreached cover statement" "$OUT/$T.log")
@@ -291,15 +291,15 @@ run_mutant act_success_unheld activation_fv 16 "$ACT_SRC" src/pe_activation.v pe
   "AC1 and AC2: success would not require the guard to be held" \
   "assert (held)"
 run_mutant act_commit_no_lock activation_fv 16 "$ACT_SRC" src/pe_activation.v pe_activation \
-  "((!cold && (state_q != RUN)) || commit_accept_o || error_o);" \
-  "((!cold && (state_q != RUN)) || error_o);" \
-  "AC7: accepting a commit would not lock staging" \
+  "(!cold && (state_q != RUN)) || error_o;" \
+  "error_o;" \
+  "AC7: a change in progress would not lock staging" \
   "assert (staging_locked)"
 run_mutant act_ignore_resident_tag activation_fv 16 "$ACT_SRC" src/pe_activation.v pe_activation \
-  "wire resident_ok = selection_ok && resident_valid_i && (resident_tag_i == tag_q);" \
-  "wire resident_ok = selection_ok && resident_valid_i;" \
+  "resident_ok_q <= selection_ok && resident_valid_i && (resident_tag_i == tag_q);" \
+  "resident_ok_q <= selection_ok && resident_valid_i;" \
   "AC1: release would ignore the resident tag" \
-  "assert (resident_tag == expected_tag_out)"
+  "resident_tag == expected_tag_out));"
 
 echo
 if [ "$FAILED" -eq 0 ]; then
