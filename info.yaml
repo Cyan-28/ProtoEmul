@@ -1,11 +1,11 @@
-# Receiving 10BASE-T Ethernet needs 40 MHz. Everything else also works at 20 MHz.
+# The fastest clock, and the one that gives full-speed USB and 10BASE-T Ethernet together.
 project:
   title: "Safely replaceable protocol channels"
   author: "hsyad"
   discord: ""
   description: "Two programmable channels with independently replaceable protocol programs"
   language: "Verilog"
-  clock_hz: 40000000
+  clock_hz: 60000000
   tiles: "8x4"
   top_module: "tt_um_hsyad_protocol_emulator"
   source_files:

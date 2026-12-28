@@ -24,7 +24,7 @@ programmable bit-rate timer, a shift engine and open-drain output support.
 Each channel also has a packet line engine. It handles the parts of
 a packet protocol that are too fast for instructions: line coding (NRZ, NRZI or
 Manchester), bit stuffing, CRC up to 32 bits, sync detection and end-of-packet
-markers. Receiving 10BASE-T Ethernet needs a 40 MHz clock; sending works at 20 MHz. All of these are host settings, so USB and Ethernet use the same hardware.
+markers. Receiving 10BASE-T Ethernet needs a 40 or 60 MHz clock; sending works at 20 MHz. All of these are host settings, so USB and Ethernet use the same hardware.
 Packet contents, replies and retries stay in the program.
 `docs/packet-instructions.md` has the details.
 
@@ -34,15 +34,15 @@ in `programs/`, and the design is described in `docs/architecture.md`.
 ## How to test
 
 The host interface is SPI mode 0, most significant bit first. SCK high and low
-times must each be at least four system clocks. At 40 MHz that allows up to
-5 MHz.
+times must each be at least four system clocks. At 60 MHz that allows up to
+7.5 MHz.
 
-1. Apply a 40 MHz clock and hold `rst_n` low, then release it.
+1. Apply a 60 MHz clock and hold `rst_n` low, then release it.
 2. Release a channel from reset, upload a program image, commit it and enable the
    channel. `tools/host/spi_client.py` implements these steps in Python over any
    function that performs one 17-byte SPI exchange.
 3. For a UART transmitter, load `programs/uart_tx_8n1_proto.asm` into channel 0
-   with a period of 347 clocks. This gives about 115200 baud on `uio[0]`.
+   with a period of 521 clocks. This gives about 115200 baud on `uio[0]`.
 4. Queue bytes with the client's `put_byte` and watch them on a serial terminal.
 
 The program memory is lost when the design is deselected or powered off, so upload
