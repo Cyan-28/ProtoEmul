@@ -9,11 +9,11 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: h40, set: '{"CLOCK_PERIOD": 24.8}'}
-          - {name: h40-m25, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25}'}
-          - {name: h40-norepair, set: '{"CLOCK_PERIOD": 24.8, "RUN_POST_GRT_DESIGN_REPAIR": false}'}
-          - {name: h40-m25-norepair, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "RUN_POST_GRT_DESIGN_REPAIR": false}'}
-          - {name: h40-m25-plain, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "RUN_POST_GRT_DESIGN_REPAIR": false, "PL_TARGET_DENSITY_PCT": 55}'}
+          - {name: s40-s15, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "PL_RESIZER_SETUP_SLACK_MARGIN": 1.5}'}
+          - {name: s40-s25, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "PL_RESIZER_SETUP_SLACK_MARGIN": 2.5}'}
+          - {name: s40-s15-grt, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "PL_RESIZER_SETUP_SLACK_MARGIN": 1.5, "RUN_POST_GRT_RESIZER_TIMING": true, "GRT_RESIZER_SETUP_SLACK_MARGIN": 0.5}'}
+          - {name: s40-s15-fan16, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "PL_RESIZER_SETUP_SLACK_MARGIN": 1.5, "MAX_FANOUT_CONSTRAINT": 16}'}
+          - {name: s40-s15-delay, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "PL_RESIZER_SETUP_SLACK_MARGIN": 1.5, "SYNTH_STRATEGY": "DELAY 1"}'}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v7
