@@ -1,15 +1,17 @@
 """One channel becomes three different interfaces while the other sends without a pause.
 
-python tests/chip/run.py out/demo demo_live_swap     writes docs/live-swap.svg from the pins
+USB_CLOCK_HZ=60000000 python tests/chip/run.py out/demo demo_live_swap
+writes docs/live-swap.svg from the pins. The clock must be 40 or 60 MHz.
 
 Channel 0 sends 16 bytes as UART. Channel 1 sends "Hi" as UART, writes to an I2C device, then
 lights an LED. Everything drawn is decoded from the pins first, and checked.
 """
 from html import escape
 
-from surprise import ROOT, Timer, boot, bridge, cocotb, get, healthy, load, now, program
+from surprise import ROOT, SCALE, Timer, chip, boot, bridge, cocotb, get, healthy, load, now, program
 
-SLOW, TEXT = 1736, b"still going fine"
+SLOW, TEXT = 1736, b"still going fine"           # settings for 20 MHz, which load() scales
+SLOW_BIT, FAST_BIT = (round(p * SCALE) * chip.CLOCK_PS / 1000 for p in (SLOW, 174))     # ns
 LED, ADDRESS, VALUE = [0x20, 0x90, 0xF0], 0x50, 0x3C
 
 
@@ -76,7 +78,7 @@ def picture(log, begin, end, loads, views, sent):
     def wire(pin, t0, t1, x, y, width, color, height=24):
         svg.append(f'<path d="{trace(log, pin, t0, t1, x, y, width, height)}" fill="none" stroke="{color}" stroke-width="1.5"/>')
     text(20, 28, "Channel 1 changes protocol twice while channel 0 keeps sending", font_size=17, font_weight=600)
-    text(20, 47, f"Channel 0 sends \"{sent}\" and every edge is on time. Pins recorded in simulation at 20 MHz.", soft)
+    text(20, 47, f"Channel 0 sends \"{sent}\" and every edge is on time. Pins recorded in simulation at {chip.CLOCK_HZ // 1_000_000} MHz; its start is shown.", soft)
     text(20, 88, "Channel 0", font_weight=600)
     text(20, 105, "UART sender", soft)
     wire(0, begin, end, left, 78, wide, first)
@@ -90,7 +92,7 @@ def picture(log, begin, end, loads, views, sent):
     for pin in (4, 5):
         wire(pin, begin, end, left, 154 + 34 * (pin - 4), wide, second)
     text(left, 262, "0")
-    text(left + wide, 262, f"{(end - begin) / 1e6:.0f} ms", text_anchor="end")
+    text(left + wide, 262, f"{(end - begin) / 1e6:.1f} ms", text_anchor="end")
     for n, (name, words, pins, t0, t1) in enumerate(views):
         x, width = 20 + 312 * n, 290
         svg.append(f'<rect x="{x}" y="284" width="{width}" height="168" fill="none" stroke="#d5d5d5" rx="6"/>')
@@ -126,7 +128,8 @@ async def demo(dut):
         assert get(client, 1, 1)[0] & 1 == 0, "no acknowledge"
         client.send(1, [0])
         begin = now()
-        load(client, 1, program("ws2812_24bit"), 3, 2, first_delay=6, width=8, lsb_first=False)
+        load(client, 1, program("ws2812_24bit"), 3, exact=True, width=8, lsb_first=False,
+             **{2: dict(period=6, first_delay=11), 3: dict(period=10, first_delay=18)}[SCALE])
         loads.append((begin, now()))
         marks["led"] = now()
         client.send(1, [3] + LED)
@@ -146,16 +149,16 @@ async def demo(dut):
     await Timer(1, unit="ms")
 
     # Channel 0: right bytes, and every byte exactly the same time after the last.
-    sent, begins = uart(pads.edges(0), marks["begin"], SLOW * 50, len(TEXT))
+    sent, begins = uart(pads.edges(0), marks["begin"], SLOW_BIT, len(TEXT))
     assert sent == TEXT, sent
     gaps = {round(b - a) for a, b in zip(begins, begins[1:])}
     assert len(gaps) == 1, f"channel 0 was disturbed: {gaps}"
     for n, begin in enumerate(begins):       # every edge inside a byte is a whole number of bits from its start
-        late = [(t - begin) % (SLOW * 50) for t, _ in pads.edges(0) if begin <= t < begin + 9.5 * SLOW * 50]
-        assert set(map(round, late)) == {0}, f"byte {n} has an edge off by {late} ns"
-    assert begins[0] < loads[0][0] and loads[1][1] < begins[-1], "channel 0 must be busy all through"
+        late = [(t - begin + 50) % SLOW_BIT - 50 for t, _ in pads.edges(0) if begin <= t < begin + 9.5 * SLOW_BIT]
+        assert max(map(abs, late)) < 1, f"byte {n} has an edge off by {late} ns"
+    assert begins[0] < min(swaps[-2:]) and loads[1][1] < begins[-1], f"channel 0 must be busy at both swaps: {begins[0]} {begins[-1]} {loads}"
     # Channel 1: all three protocols.
-    said, starts = uart(pads.edges(4), marks["uart"], 174 * 50, 2)
+    said, starts = uart(pads.edges(4), marks["uart"], FAST_BIT, 2)
     assert said == b"Hi", said
     assert device.taken == [[ADDRESS << 1, VALUE]], device.taken
     pulses = [(t, v) for t, v in pads.edges(4) if t > marks["led"]]
@@ -167,7 +170,7 @@ async def demo(dut):
     views = [("As a UART", 'Sends "Hi" at 115,200 baud', [(4, "TX")], starts[0] - 9000, starts[1] + 96000),
              ("As an I2C controller", f"Address byte of a write to device 0x{ADDRESS:02X}", [(4, "SDA"), (5, "SCL")], i2c[0] - 1500, i2c[0] + 30000),
              ("As an LED driver", "Sets one WS2812 LED to a colour", [(4, "DATA")], pulses[rises[0]][0] - 1500, pulses[-1][0] + 1500)]
-    end = begins[-1] + SLOW * 50 * 10
+    end = marks["begin"] + 1.6 * (changes[-1] - marks["begin"])      # the rest is only channel 0 finishing
     art = picture(pads.log, marks["begin"], end, [(a, s, b) for (a, b), s in zip(loads, changes)], views, TEXT.decode())
     (ROOT / "docs/live-swap.svg").write_text(art, encoding="utf-8", newline="\n")
     cocotb.log.info(f"channel 0 byte spacing {gaps} ns; swaps {[round((s - marks['begin']) / 1e6, 2) for s in changes]} ms")

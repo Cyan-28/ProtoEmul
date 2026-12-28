@@ -191,6 +191,6 @@ With Python, `cocotb` 2.1.0 and Icarus Verilog:
 ```sh
 python tests/chip/run.py out/usb test_usb_keyboard      # the chip as a USB keyboard
 python tests/chip/run.py out/can test_can               # CAN arbitration
-python tests/chip/run.py out/demo demo_live_swap        # draws the picture above
+USB_CLOCK_HZ=60000000 python tests/chip/run.py out/demo demo_live_swap  # draws the picture above
 bash tests/run_all_chip.sh                              # every chip-level test
 ```

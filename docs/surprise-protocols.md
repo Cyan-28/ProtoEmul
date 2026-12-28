@@ -5,24 +5,36 @@ Eight protocols added after the hardware was fixed, with programs and settings o
 Nothing in `src/` changed for them. Three of the instructions they suggested (`JPIN`, a
 timed pin wait with `STOP`, and `POPS`) were added afterwards, and the PS/2 and infrared
 receivers now use the first two. So were host commands that move four bytes. Each has a chip-pin test in `tests/chip/` against a peer
-written from the published protocol. Everything here is simulation at 20 MHz with the
-RTL; nothing has been tried on real devices or on the hardened netlist.
+written from the published protocol. Everything here is simulation with the RTL; nothing has
+been tried on real devices or on the hardened netlist. The table was measured at 20 MHz except
+for WS2812; the next section covers the faster clocks.
 
 ## Results
 
 | Protocol | Program | Words of 48 | Measured at the pins | Published limit |
 |---|---|---|---|---|
 | 1-Wire controller | `onewire_controller.asm` | 29 | Reset 500.2 us; write-0 low 65.5 us; write-1 low 5.2 us; read sampled about 10 us after the edge; shortest slot 70.7 us; recovery at least 5.2 us | 480-960; 60-120; 1-15; before 15; 60 or more; 1 or more (DS18B20) |
-| WS2812, 8-bit colour | `ws2812_24bit.asm` | 29 | High 350 / 700 ns, low 850 / 500 ns for 0 / 1, no jitter | High 250-500 / 650-850, low 700-950 / 450-600 (common to WS2812 and WS2812B) |
-| WS2812, 4-bit colour | `ws2812_12bit.asm` | 47 | High 350 / 700 ns, low 800-950 / 450-600 ns | As above; the lows reach both ends of the window |
-| JTAG controller | `jtag_controller.asm` | 29 | TCK 2.5 MHz at most; TMS and TDI setup 150 ns, hold 200 ns; works with TDO 90 ns late | Set by the target; no common figure |
-| SWD host | `swd_host.asm` | 47 | SWCLK up to 4 MHz, phases of 100 ns or more, setup and hold 100 ns; works with SWDIO 60 ns late; longest pause inside a transfer 330 us | Phases 10 ns to 500 us (ADIv5) |
+| WS2812, 8-bit colour | `ws2812_24bit.asm` | 26 | At 60 MHz: high 317 / 683 ns with no jitter, low 833-933 / 467-567 ns for 0 / 1 | High 250-500 / 650-850, low 700-950 / 450-600 (common to WS2812 and WS2812B) |
+| WS2812, 4-bit colour | `ws2812_12bit.asm` | 43 | The same | As above |
+| JTAG controller | `jtag_controller.asm` | 28 | TCK 2.5 MHz at most; TMS and TDI setup 150 ns, hold 200 ns; works with TDO 90 ns late | Set by the target; no common figure |
+| SWD host | `swd_host.asm` | 48 | At 60 MHz SWCLK up to 6 MHz, phases of 33 ns or more, setup 100 ns, hold 33 ns; works with SWDIO 60 ns late; longest pause inside a transfer 330 us | Phases 10 ns to 500 us (ADIv5) |
 | NEC infrared, send | `nec_ir_tx.asm` | 45 | Carrier 37.88 kHz; every mark and space within 1.6% of nominal | 38 kHz; 9, 4.5, 2.25, 1.6875 and 0.5625 ms |
 | NEC infrared, receive | `nec_ir_rx.asm` | 34 | Accepts a remote 5% slow with marks 0.1 ms long, and 5% fast with marks 0.05 ms short | As above |
 | PS/2 host, both ways | `ps2_host.asm` | 45 | Clock held 107 us to ask for the bus; data changed only with the clock low; device clock 12.5 kHz | At least 100 us; only while the clock is low |
 | MDIO controller | `mdio_controller.asm` | 34 | MDC 1.18 MHz, low 400 ns, high 450 ns, setup 350 ns, hold 500 ns; works with a PHY 300 ns late | 2.5 MHz; 160; 160; 10; 10; 300 (802.3 clause 22) |
 | CAN 2.0A sender | `can_tx.asm` | 36 | 125 and 500 kbit/s, edges within 0.1% of a bit; sampled 76% / 65% into the bit by design | See below |
 | CAN 2.0A listener | `can_listen.asm` | 20 | Same rates | See below |
+
+## At other clocks
+
+The same programs were run again from a 60 MHz clock, the one that full-speed USB and Ethernet
+can share. 1-Wire, PS/2 and MDIO needed only their settings scaled, because they take
+every delay from the timer. JTAG, SWD and WS2812 had counted instructions as delays and failed. They
+now use the timer too. CAN needed settings worked out again, as part of each bit is instructions.
+The lesson for a new program: use `QUALIFY` or `RXFER` for a delay, never `NOP`.
+
+A faster clock also speeds up the host link. At 40 and 60 MHz the 8-bit WS2812 program sent
+24 LEDs with no pause.
 
 What the tests also show, and what each one does to prove that it can fail:
 
@@ -41,7 +53,7 @@ What the tests also show, and what each one does to prove that it can fail:
 
 **WS2812.** The wire takes a byte every 10 us. Commands that queue four bytes deliver one
 every 14 us at the host link's 2.5 MHz limit. (These tests first used one byte per command,
-56 us each: strips longer than 10 LEDs then had pauses of up to 47 us.) So:
+56 us each: strips longer than 10 LEDs then had pauses of up to 47 us.) So, at 20 MHz:
 
 - With 4-bit colours a queued byte lasts 20 us. 30 LEDs go out with no pause, and longer
   strips should too, as long as the host keeps up.

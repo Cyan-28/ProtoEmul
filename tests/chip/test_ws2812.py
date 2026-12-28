@@ -3,11 +3,12 @@
 The strip shifts, passes on and latches as the datasheet's cascade figure shows. It
 latches after 50 us of low, the shortest of the common parts.
 """
-from surprise import bridge, boot, cocotb, fails, healthy, load, mutate, program, Timer
+from surprise import SCALE, bridge, boot, cocotb, fails, healthy, load, mutate, program, Timer
 from spi_client import CommandRejected
 
 DATA = 4
-SETTINGS = dict(period=2, first_delay=6, width=8, lsb_first=False)
+SETTINGS = dict(exact=True, width=8, lsb_first=False,
+                **{2: dict(period=6, first_delay=11), 3: dict(period=10, first_delay=18)}[SCALE])
 # Nanoseconds. WS2812 0.35/0.8, 0.7/0.6 us and WS2812B 0.4/0.85, 0.8/0.45 us, all +-150 ns.
 HIGH = {0: (250, 500), 1: (650, 850)}
 LOW = {0: (700, 950), 1: (450, 600)}
@@ -132,7 +133,9 @@ async def full_colour(dut):
             load(client, 1, text, tag, first=tag == 1, **{**SETTINGS, **settings})
         if tag == 3:                 # this program gives up, so in the end the queue stays full
             try:
-                client.send(1, [15] + data, max_tries=20)
+                client.send(1, [15] + data[:15])
+                drained(client)      # a host that is late, at any link speed
+                client.send(1, data[15:], max_tries=20)
             except CommandRejected:
                 pass
         else:
@@ -159,7 +162,7 @@ async def full_colour(dut):
     cocotb.log.info(f"measured ns: {strip.report()}")
     # A slow bit edge, and a program that gives up instead of waiting for the host.
     strip.clear()
-    await show(five, 2, good, first_delay=12)
+    await show(five, 2, good, first_delay=SETTINGS["first_delay"] * 2)
     await Timer(500, unit="us")
     fails(strip.check, "outside", [five])
     strip.clear()

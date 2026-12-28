@@ -1,5 +1,5 @@
 ; JTAG controller. Pins 0 = TDI, 1 = TCK, 2 = TDO, 3 = TMS.
-; Settings: period = half a TCK cycle in bulk shifts, width 8, least significant bit first.
+; Settings: period = half a TCK cycle in bulk shifts and a little less in single steps, width 8, least significant bit first.
 ; Host sends 0 then a byte for four TCK cycles with any TMS: bits 7 and 6 are TMS and
 ; TDI of the first cycle, 5 and 4 of the second, and so on. The reply has TDO of the
 ; four cycles in bits 6, 4, 2 and 0.
@@ -26,11 +26,10 @@ step:   PIN 9, 0, 9             ; TCK is low, so TMS and TDI may move freely
 tdi:    JBIT 6, 0, sample
         PIN 1, 1, 1
 sample: SHL 1
+        QUALIFY 1, 0, 1         ; one period with TCK low, whatever the chip's clock
         SAMPLESHIFT 2           ; TDO has been settling since the falling edge
         PIN 2, 2, 2
-        NOP
-        NOP
-        NOP
+        QUALIFY 1, 1, 1
         PIN 2, 0, 2
         LOOP step
         PUSH

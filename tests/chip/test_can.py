@@ -4,7 +4,7 @@ The bus is the AND of every transmitter. Two other nodes are full CAN controller
 written from the Bosch specification: they stuff, arbitrate, check the CRC,
 acknowledge, and resynchronise on falling edges with a 16-quantum bit sampled at 75%.
 """
-from surprise import Timer, bridge, boot, cocotb, get, healthy, load, mutate, now, program
+from surprise import SCALE, Timer, bridge, boot, cocotb, get, healthy, load, mutate, now, program
 
 import can_frame
 
@@ -14,6 +14,11 @@ RATES = {
     125: dict(tx=dict(first_delay=26, period=95), rx=dict(first_delay=156, period=105)),
     500: dict(tx=dict(first_delay=2, period=23), rx=dict(first_delay=36, period=26)),
 }
+if SCALE == 3:
+    RATES = {
+        125: dict(tx=dict(first_delay=93, period=281), rx=dict(first_delay=476, period=315)),
+        500: dict(tx=dict(first_delay=19, period=69), rx=dict(first_delay=116, period=78)),
+    }
 
 
 class Bus:
@@ -198,7 +203,7 @@ class Can:
     def start(self, rate, tag=1, sender=None):
         for channel, name, key in ((0, "can_listen", "rx"), (1, "can_tx", "tx")):
             text = sender if channel and sender else program(name)
-            load(self.client, channel, text, tag, first=tag == 1, width=8, lsb_first=False, **RATES[rate][key])
+            load(self.client, channel, text, tag, first=tag == 1, exact=True, width=8, lsb_first=False, **RATES[rate][key])
 
     def queue(self, identifier, data, before_last=lambda: None):
         self.bits = can_frame.line_bits(identifier, data)
@@ -306,7 +311,7 @@ async def mistakes_are_noticed(dut):
     @bridge
     def listen(tag):
         can.client.control(1, released=False)
-        load(can.client, 0, program("can_listen"), tag, first=False, width=8, lsb_first=False, **RATES[500]["rx"])
+        load(can.client, 0, program("can_listen"), tag, first=False, exact=True, width=8, lsb_first=False, **RATES[500]["rx"])
         while can.client.queues(0)["rx_count"]:
             can.client.get_byte(0)
         a.pending.append((0x2A5, [0x55] * 8))

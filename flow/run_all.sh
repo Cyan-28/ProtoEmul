@@ -295,6 +295,11 @@ if [ "$FORMAL_OK" -eq 1 ]; then
   if [ "$SBY2_RC" -ne 0 ] || [ "$P2" -ne 8 ]; then
     fail "storage formal (expected 8 DONE(PASS), got $P2, rc=$SBY2_RC)"
   fi
+  # The layout reads each bank through selector cells; prove them equal to the plain read.
+  run_sby wide_select.sby wide_select build/claude/sby_wide_select.log
+  WS_RC=$?
+  grep -E "DONE \(PASS|DONE \(FAIL" build/claude/sby_wide_select.log
+  [ "$WS_RC" -eq 0 ] || fail "selector cells against the plain read (rc=$WS_RC)"
 else
   skip_formal "storage formal (sby)"
 fi
