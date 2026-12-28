@@ -57,8 +57,9 @@ module pe_program_store_local #(
         wire [15:0] data_0, data_1, away_0, away_1;
         wire fetch_bank = active_bank_q[channel] ^ fetch_second_i[channel];
         wire away_bank = fetch_bank ^ away_far_i[channel];
-        assign promote_accept_o[channel] = local_reset_n && promote_i[channel] &&
-            staging_locked_i[channel] && !pending_q[channel];
+        // Reset is not repeated here: it holds the register that this drives, and the activation
+        // control that asks.
+        assign promote_accept_o[channel] = promote_i[channel] && staging_locked_i[channel] && !pending_q[channel];
 
         always @(posedge clk_i or negedge local_reset_n) begin
             if (!local_reset_n) begin

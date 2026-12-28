@@ -6,7 +6,7 @@ module pe_channel #(
     parameter integer INDEX_WIDTH=$clog2(IMAGE_WORDS+1),
     parameter integer DIV_WIDTH=16, WATCHDOG_WIDTH=16,
     parameter integer INPUT_SYNC=0, SERIAL_INPUT_PIN=0, ALLOW_RX_ONLY=0, ALLOW_PAIRED=0,
-    parameter integer FIFO_DEPTH=4, TENTATIVE=0, FW=$clog2(FIFO_DEPTH)+1
+    parameter integer FIFO_DEPTH=4, TENTATIVE=0, ONE_REQUEST=0, STEADY_CONFIG=0, FW=$clog2(FIFO_DEPTH)+1
 ) (
     input wire clk_i, input wire reset_n_i,
     // Development loader commands and private-store connection.
@@ -69,7 +69,9 @@ module pe_channel #(
     output wire tx_any_o, tx_packet_o, rx_empty_o, rx_lost_o
 );
     wire [4:0] requests={pin_write_i,rx_push_i,tx_pop_i,launch_i,safe_i};
-    wire single_action=(requests & (requests-5'd1))==0;
+    // The sequencer can only ask for one thing at a time (formal/prefetch_fv.sv), and says so
+    // with ONE_REQUEST. The check would otherwise sit in the path of every instruction.
+    wire single_action=(ONE_REQUEST!=0) || (requests & (requests-5'd1))==0;
     assign instruction_invalid_o=reset_n_i && !single_action;
     wire tx_ready, rx_ready, launch_effect, event_effect, instruction_allow, autonomous_allow;
     wire quiescent, abort_update, pin_hold, serial;
@@ -130,7 +132,8 @@ module pe_channel #(
         .safe_request_i(safe_i && single_action),
         .instruction_effect_i(launch_effect || (tx_pop_i && single_action && tx_ready) ||
                              (rx_push_i && single_action && rx_ready) || pin_request),
-        .autonomous_effect_i(event_effect),.revoke_i(tx_keep_i || rx_keep_i),.instruction_effect_accept_o(instruction_allow),
+        .autonomous_effect_i(event_effect),.revoke_i(tx_keep_i || rx_keep_i),.instruction_effect_accept_o(),
+        .instruction_permit_o(instruction_allow),
         .autonomous_effect_accept_o(autonomous_allow),.safe_accept_o(safe_accept_o),.execution_allowed_o(execution_allowed_o),
         .commit_i(commit_i),.image_ready_i(image_ready_o),.timeout_i(timeout_i),.keep_i(keep_i),.expected_tag_i(ready_tag),
         .commit_accept_o(commit_accept_o),.commit_reject_o(commit_reject_o),
@@ -140,7 +143,7 @@ module pe_channel #(
         .boundary_capture_o(capture_o),.timeout_o(stopped),.cancel_o(cancel),.pin_hold_o(pin_hold),.active_valid_o(active_valid_o),
         .safe_o(),.drain_o(),.held_o(),.error_o(error_o),.target_bank_o(),.expected_tag_o()
     );
-    pe_transfer_engine #(.DIV_WIDTH(DIV_WIDTH),.ALLOW_PAIRED(ALLOW_PAIRED)) runtime (
+    pe_transfer_engine #(.DIV_WIDTH(DIV_WIDTH),.ALLOW_PAIRED(ALLOW_PAIRED),.STEADY_CONFIG(STEADY_CONFIG)) runtime (
         .clk_i(clk_i),.reset_n_i(reset_n_i),.initialize_i(initialize_o),.stop_i(timer_stop_i),.hold_i(!active_valid_o || !input_ready_o),.timer_enable_i(1'b1),
         .launch_i(launch_i && single_action && input_ready_o && (!launch_from_fifo_i || tx_ready)),.instruction_allow_i(instruction_allow),
         .first_delay_i(first_delay_i),.period_i(period_i),.count_i(count_i),.width_i(width_i),.lsb_first_i(lsb_first_i),

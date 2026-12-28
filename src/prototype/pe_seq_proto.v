@@ -3,12 +3,13 @@
 // EXTENDED adds compare-and-skip, condition and pin branches, timed pin waits, tentative queue access and
 // the packet line instructions. With EXTENDED=0 all of those remain illegal.
 module pe_seq_proto #(
-    parameter integer PROGRAM_WORDS=16, EXTENDED=0,
+    parameter integer PROGRAM_WORDS=16, EXTENDED=0, DECODED=0,
     parameter integer AW=(PROGRAM_WORDS>32) ? 6 : 5
 ) (
     input wire clk_i, reset_n_i, initialize_i, active_valid_i, enable_i,
     input wire execution_allowed_i,
     input wire [15:0] instruction_i,
+    input wire [16:0] kind_i,      // with DECODED, pe_decode of instruction_i, from a register
     output wire [AW-1:0] address_o,
     output wire away_o,            // going to a jump target or skipping, if this retires
     output reg safe_o, pop_o, pin_o, launch_o,
@@ -53,13 +54,14 @@ module pe_seq_proto #(
     assign second_o=second_q;
     reg [15:0] qualify_ticks_q;
     reg [6:0] qualify_periods_q;
-    reg legal;
     wire [3:0] opcode=instruction_i[15:12];
     wire odbit=(instruction_i[15:7]==9'h010);
     wire [3:0] bit_pin=4'b0001 << instruction_i[1:0];
     // Offers do NOT depend on execution_allowed_i: the guard needs to see them
     // to decide whether an old-program effect or a captured boundary wins.
-    wire offer=active_valid_i && enable_i && !initialize_i && !fault_q;
+    // With DECODED, as in the chip, an offer may also be made with no program running. The guard
+    // refuses it (needs_program in formal/channel_fv.sv), and execution_allowed_i is low.
+    wire offer=enable_i && !fault_q && (DECODED!=0 || (active_valid_i && !initialize_i));
     // Not limited to the program: a bank reads as zero past its end, and nothing is legal there.
     assign address_o=pc_q[AW-1:0];
     assign pc_o=pc_q[5:0];
@@ -84,10 +86,6 @@ module pe_seq_proto #(
     wire [3:0] sub=instruction_i[3:0];
     localparam [3:0] LNEXT=0, LGET=1, LPUTA=2, LEND=3, LENDCRC=4,
                      KEEPTX=5, REWIND=6, KEEPRX=7, DROPRX=8, SETLOOPA=9, STOP=10;
-    wire line_op=put_imm || (misc && sub<=LENDCRC);
-    wire extended=skip_eq || skip_ne || put_imm || (misc && sub<=STOP);
-    wire extended_ready=!line_op || ((put_imm || sub==LPUTA) ? line_put_ready_i :
-        (sub==LNEXT) ? line_next_ready_i : (sub==LGET) ? line_get_ready_i : line_end_ready_i);
     wire jump_if=ext && instruction_i[15:10]==6'b111101;
     wire jump_pin=ext && instruction_i[15:9]==7'b1111100;
     // FJMP does nothing if the other half is not loaded, or is being replaced.
@@ -125,58 +123,42 @@ module pe_seq_proto #(
     wire qualify=(instruction_i[15:10]==6'b101101);
     wire sample_pin=(instruction_i[15:2]==14'h2c42);
     wire sample_shift=(instruction_i[15:2]==14'h2c44);
-    wire timed_wait=ext && instruction_i[15:3]==13'h1623;  // ends at the level or with the timer
     wire level_match=input_ready_i && (input_levels_i[instruction_i[1:0]]==instruction_i[2]);
-    wire qualified=(period_i!=0 && qualify_periods_q>=instruction_i[9:3]);
+    // With DECODED the period last changed at least a clock before the program ran.
+    reg period_set_q;
+    always @(posedge clk_i or negedge reset_n_i)
+        if(!reset_n_i) period_set_q<=0; else period_set_q<=(period_i!=0);
+    wire period_set=(DECODED!=0) ? period_set_q : (period_i!=0);
+    wire qualified=(period_set && qualify_periods_q>=instruction_i[9:3]);
     wire branch_taken=(opcode==4'h9) || crossing ||
         (opcode==4'hd && accumulator_q[instruction_i[10:6]]==instruction_i[5]) ||
         (instruction_i[15:6]==10'h3c8 && loop_remaining_q>8'd1) || (jump_if && condition==instruction_i[6]) ||
         (jump_pin && input_levels_i[instruction_i[8:7]]==instruction_i[6]);
+    // What kind of instruction this is, from pe_decode. Every kind but the first two is legal.
+    wire [16:0] kind;
+    generate if(DECODED!=0) assign kind=kind_i;
+    else pe_decode #(.PROGRAM_WORDS(PROGRAM_WORDS),.EXTENDED(EXTENDED)) decode (.word_i(instruction_i),.kind_o(kind)); endgenerate
+    wire legal_kind,line_kind,at_once,is_pin,is_safe,is_pop,is_launch,is_push,push_waits,
+         when_idle,when_input,when_timed,when_level,is_put,is_next,is_get,is_end;
+    assign {legal_kind,line_kind,at_once,is_pin,is_safe,is_pop,is_launch,is_push,push_waits,
+            when_idle,when_input,when_timed,when_level,is_put,is_next,is_get,is_end}=kind;
+    wire in_program=(pc_q<PROGRAM_WORDS);
+    wire legal=in_program && legal_kind && (!line_kind || line_present_i);
+    wire run=offer && in_program;
     always @* begin
-        legal=0; safe_o=0; pop_o=0; pin_o=0; launch_o=0; push_o=0; retire_o=0;
-        if(pc_q<PROGRAM_WORDS) case(opcode)
-            4'h0: legal=(instruction_i==0 || odbit || (extended && (!line_op || line_present_i)));
-            4'h2,4'h8: legal=(instruction_i[11:0]==0);
-            4'h3: legal=(instruction_i[11:0]==0) || (ext && pop_tentative_o) || pop_shift;
-            4'hc: legal=(instruction_i[11:1]==0) || (ext && push_tentative_o);
-            4'h1,4'h4,4'h5: legal=1;
-            4'h6,4'he: legal=(instruction_i[11:5]==0);
-            4'h7: legal=(instruction_i[11:7]==0 && (!instruction_i[6] || !instruction_i[0]));
-            4'ha: legal=(instruction_i[11:6]==0);
-            4'h9: legal=(instruction_i[11:6]==0 && target<PROGRAM_WORDS);
-            4'hb: legal=(instruction_i==16'hb000 || sample_pin || sample_shift || timed_wait || instruction_i[11:3]==9'h020 ||
-                        (qualify && instruction_i[9:3]!=0));
-            4'hd: legal=(target<PROGRAM_WORDS);
-            4'hf: legal=(instruction_i[11:8]==4'h1 && instruction_i[7:0]!=0) ||
-                        ((instruction_i[11:6]==6'h08 || jump_if || jump_pin || jump_far) && target<PROGRAM_WORDS);
-            default: legal=0;
-        endcase
-        if(offer && legal) begin
-            case(opcode)
-                4'h0: pin_o=odbit;
-                4'h1: pin_o=1;
-                4'h2: safe_o=!(ext && line_busy_i);  // the line engine is part of being quiescent
-                4'h3: pop_o=1;
-                4'h7,4'ha: launch_o=1;
-                4'hc: push_o=1;
-                default: begin end
-            endcase
-            if(execution_allowed_i) case(opcode)
-                4'h0: retire_o=odbit ? pin_accept_i : (!extended || extended_ready);
-                4'h1: retire_o=pin_accept_i;
-                4'h2: retire_o=safe_accept_i;
-                4'h3: retire_o=pop_accept_i;
-                4'h7,4'ha: retire_o=launch_accept_i;
-                4'h8: retire_o=!runtime_active_i;
-                4'hb: retire_o=(instruction_i==16'hb000) ? !runtime_active_i :
-                    (sample_pin || sample_shift) ? input_ready_i :
-                    timed_wait ? (level_match || !runtime_active_i) :
-                    (level_match && (!qualify || qualified));
-                4'hf: retire_o=!jump_pin || input_ready_i;
-                4'hc: retire_o=(instruction_i[1:0]!=0) || push_accept_i;
-                default: retire_o=1;
-            endcase
-        end
+        pin_o=run && is_pin;
+        safe_o=run && is_safe && !(EXTENDED!=0 && line_busy_i);  // the line engine is part of being quiescent
+        pop_o=run && is_pop;
+        launch_o=run && is_launch;
+        push_o=run && is_push;
+        retire_o=run && execution_allowed_i && (at_once ||
+            (is_pin && pin_accept_i) || (is_safe && safe_accept_i) || (is_pop && pop_accept_i) ||
+            (is_launch && launch_accept_i) || (is_push && (!push_waits || push_accept_i)) ||
+            (when_idle && !runtime_active_i) || (when_input && input_ready_i) ||
+            (when_timed && (level_match || !runtime_active_i)) ||
+            (when_level && level_match && (!qualify || qualified)) ||
+            (line_present_i && ((is_put && line_put_ready_i) || (is_next && line_next_ready_i) ||
+                                (is_get && line_get_ready_i) || (is_end && line_end_ready_i))));
     end
     assign away_o=branch_taken || skip;
     assign pc_next=branch_taken?{1'b0,target[AW-1:0]}:(pc_q+{{(AW-1){1'b0}},skip,!skip});
@@ -221,7 +203,9 @@ module pe_seq_proto #(
     // clears qualification. This observes pins and never drives a channel effect.
     always @(posedge clk_i or negedge reset_n_i) begin
         if(!reset_n_i) begin qualify_ticks_q<=0; qualify_periods_q<=0; end
-        else if(!offer || !legal || !qualify || !level_match || period_i==0 || retire_o) begin
+        // The last term is a retiring QUALIFY, given the others: shorter than retire_o itself.
+        else if(!run || !qualify || !when_level || !level_match || !period_set ||
+                (qualified && execution_allowed_i)) begin
             qualify_ticks_q<=0; qualify_periods_q<=0;
         end else if(!qualified) begin
             if(qualify_ticks_q>=period_i-1'b1) begin
@@ -232,4 +216,47 @@ module pe_seq_proto #(
 `ifndef SYNTHESIS
     initial if(PROGRAM_WORDS!=16 && PROGRAM_WORDS!=32 && PROGRAM_WORDS!=48 && PROGRAM_WORDS!=64) $fatal(1,"Prototype depth must be 16, 32, 48 or 64");
 `endif
+endmodule
+
+// Sorts one program word by what it needs before it can retire. pe_prefetch does this as the
+// word arrives and keeps the answer in a register, so that running it starts from a few bits
+// instead of all sixteen. A word that is not legal has every bit clear.
+module pe_decode #(
+    parameter integer PROGRAM_WORDS=16, EXTENDED=0
+) (
+    input wire [15:0] word_i,
+    // legal, needs a line engine, retires at once, pin write, SAFE, pop, launch, push, push that waits,
+    // waits for idle, for the inputs, for a level or the timer, for a level; line put, next, get, end
+    output wire [16:0] kind_o
+);
+    wire ext=(EXTENDED!=0);
+    wire [3:0] op=word_i[15:12];
+    wire [11:0] rest=word_i[11:0];
+    wire [5:0] target=(op==4'hd) ? {word_i[11],word_i[4:0]} : word_i[5:0];
+    wire in_program=(target<PROGRAM_WORDS);
+    wire misc=ext && word_i[15:4]==12'h040;
+    wire put=(ext && word_i[15:8]==8'h03) || (misc && word_i[3:0]==4'd2);
+    wire next=misc && word_i[3:0]==4'd0;
+    wire get=misc && word_i[3:0]==4'd1;
+    wire ends=misc && (word_i[3:0]==4'd3 || word_i[3:0]==4'd4);
+    wire line=put || next || get || ends;
+    wire pin=(op==4'h1) || (word_i[15:7]==9'h010);
+    wire safe=(op==4'h2 && rest==0);
+    wire pop=(op==4'h3) && (rest==0 || (ext && (rest==12'd1 || rest==12'd2)));
+    wire launch=(op==4'h7 && word_i[11:7]==0 && (!word_i[6] || !word_i[0])) || (op==4'ha && word_i[11:6]==0);
+    wire push=(op==4'hc) && (word_i[11:1]==0 || (ext && rest==12'd2));
+    wire idle=(op==4'h8 && rest==0) || (word_i==16'hb000);
+    wire jump_pin=ext && word_i[15:9]==7'b1111100;
+    wire inputs=(word_i[15:2]==14'h2c42) || (word_i[15:2]==14'h2c44) || (jump_pin && in_program);
+    wire timed=ext && word_i[15:3]==13'h1623;
+    wire level=(word_i[15:3]==13'h1620) || (word_i[15:10]==6'b101101 && word_i[9:3]!=0);
+    wire at_once=(word_i==0) || (ext && (word_i[15:8]==8'h01 || word_i[15:8]==8'h02)) ||
+        (misc && word_i[3:0]>=4'd5 && word_i[3:0]<=4'd10) || (op==4'h4) || (op==4'h5) ||
+        ((op==4'h6 || op==4'he) && word_i[11:5]==0) || (op==4'h9 && word_i[11:6]==0 && in_program) ||
+        (op==4'hd && in_program) || (op==4'hf && word_i[11:8]==4'h1 && word_i[7:0]!=0) ||
+        (op==4'hf && in_program && (word_i[11:6]==6'h08 ||
+            (ext && (word_i[11:10]==2'b01 || word_i[11:6]==6'h28))));
+    wire legal=at_once || pin || safe || pop || launch || push || idle || inputs || timed || level || line;
+    assign kind_o={legal,line,at_once,pin,safe,pop,launch,push,push && word_i[1:0]==0,
+                   idle,inputs,timed,level,put,next,get,ends};
 endmodule

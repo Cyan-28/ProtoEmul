@@ -43,6 +43,7 @@ module activation_fv #(
     wire commit_accept, commit_reject;
     wire promote, staging_locked;
     wire initialize, activation_success, activation_abort;
+    wire permit;
     wire capture, timed_out, pin_hold, active_valid;
     wire safe, drain, held, error, target_bank;
     wire [TAG_WIDTH-1:0] expected_tag_out;
@@ -52,7 +53,7 @@ module activation_fv #(
         .execution_enable_i(execution_enable), .quiescent_i(quiescent),
         .safe_request_i(safe_request), .instruction_effect_i(instruction_effect),
         .autonomous_effect_i(autonomous_effect),
-        .instruction_effect_accept_o(instr_acc),
+        .instruction_effect_accept_o(instr_acc), .instruction_permit_o(permit),
         .autonomous_effect_accept_o(auto_acc),
         .safe_accept_o(safe_acc), .execution_allowed_o(exec_allowed),
         .commit_i(commit), .image_ready_i(image_ready), .timeout_i(timeout),
@@ -161,6 +162,8 @@ module activation_fv #(
             if ($past(initialize)) assert (!initialize);
             // pe_prefetch reads word 0 in the clock after the start.
             if (initialize || $past(initialize)) assert (!active_valid);
+            runs_only_loaded: assert (!(exec_allowed || safe_acc || permit) || (active_valid && !initialize && !held));
+            permit_is_accept: assert (instr_acc == (permit && instruction_effect));  // what pe_channel relies on
             if ($past(activation_success)) assert (!activation_success);
 
             // AC16: a cancelled update leaves the running program exactly as it was and
@@ -199,5 +202,11 @@ module activation_fv #(
             cover ($past(cancel) && active_valid);            // a swap is given up
             cover (active_valid);                             // a valid live image
         end
+    end
+    // The program store and the queues rely on this instead of testing the reset themselves.
+    reg seen_clock = 0;
+    always @(posedge clk) begin
+        seen_clock <= 1;
+        if (seen_clock && !reset_n) quiet_in_reset: assert (!promote && !initialize && !activation_success && !permit && !safe_acc);
     end
 endmodule

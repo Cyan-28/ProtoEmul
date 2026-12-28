@@ -56,7 +56,11 @@ module pe_spi_host #(
         rx_level=0; rx_level[0 +: FW]=rx_count_i[ch*FW +: FW];
     end
     wire flushed=opcode[3] ? rx_retry_i[ch] : tx_retry_i[ch];
-    wire enabled_command=reset_n_i && command_i && legal;
+    // Checked while the request waits its one clock for command_i, to shorten the command itself.
+    reg legal_q;
+    always @(posedge clk_i or negedge reset_n_i)
+        if (!reset_n_i) legal_q<=0; else legal_q<=legal;
+    wire enabled_command=command_i && legal_q;
     wire control_write=enabled_command && opcode==8'h01;
     reg [7:0] result;
     reg [31:0] payload;

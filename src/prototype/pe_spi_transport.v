@@ -16,7 +16,7 @@ module pe_spi_transport (
     reg sck_last_q;
     reg [7:0] bits_q;
     reg [63:0] request_q, response_q;
-    reg command_q;
+    reg command_q, last_q;           // the request is complete one clock before the command
     wire rise = sck_q[1] && !sck_last_q;
     wire fall = !sck_q[1] && sck_last_q;
     assign command_o = command_q;
@@ -27,13 +27,13 @@ module pe_spi_transport (
         if (!reset_n_i) begin
             cs_q <= 3; sck_q <= 0; mosi_q <= 0; sck_last_q <= 0;
             bits_q <= 0; request_q <= 0; response_q <= 0;
-            command_q <= 0; miso_o <= 0;
+            command_q <= 0; last_q <= 0; miso_o <= 0;
         end else begin
             cs_q <= {cs_q[0], cs_n_i};
             sck_q <= {sck_q[0], sck_i};
             mosi_q <= {mosi_q[0], mosi_i};
             sck_last_q <= sck_q[1];
-            command_q <= 0;
+            command_q <= last_q; last_q <= 0;
             // Capture the result on the same edge that resolves the core offer.
             if (command_q) response_q <= response_i;
             else if (append_i) begin
@@ -49,7 +49,7 @@ module pe_spi_transport (
                 if (rise && bits_q < 136) begin
                     bits_q <= bits_q + 1'b1;
                     if (bits_q < 64) request_q <= {request_q[62:0], mosi_q[1]};
-                    if (bits_q == 63) command_q <= 1;
+                    if (bits_q == 63) last_q <= 1;
                 end
                 if (fall) begin
                     if (bits_q >= 72 && bits_q < 136) begin

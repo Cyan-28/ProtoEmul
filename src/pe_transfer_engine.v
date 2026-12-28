@@ -5,7 +5,7 @@ module pe_transfer_engine #(
     parameter integer DIV_WIDTH=16,
     parameter integer CNT_WIDTH=6,
     parameter integer PINS=4,
-    parameter integer ALLOW_PAIRED=0
+    parameter integer ALLOW_PAIRED=0, STEADY_CONFIG=0
 ) (
     input wire clk_i, input wire reset_n_i,
     input wire initialize_i,
@@ -40,7 +40,13 @@ module pe_transfer_engine #(
         if (!reset_n_i) stop_q <= 0; else stop_q <= stop_i && active_o;
     wire paired_request=(ALLOW_PAIRED!=0) ? paired_i : 1'b0;
     wire div_active, cnt_active, timer_valid;
-    wire legal = (first_delay_i != 0) && (period_i != 0) &&
+    // With STEADY_CONFIG the delay and period last changed at least a clock before any launch, as
+    // in the chip, where they come from the program's bank. Then their tests can be a clock old.
+    wire delays_set = (first_delay_i != 0) && (period_i != 0);
+    reg delays_set_q;
+    always @(posedge clk_i or negedge reset_n_i)
+        if (!reset_n_i) delays_set_q <= 0; else delays_set_q <= delays_set;
+    wire legal = (STEADY_CONFIG != 0 ? delays_set_q : delays_set) &&
                  (count_i != 0) && (width_i != 2'b11) && (!paired_request || !count_i[0]);
     wire [PINS-1:0] rising, falling;
     assign active_o = div_active || cnt_active;
