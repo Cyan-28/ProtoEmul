@@ -9,8 +9,8 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: c60, set: '{"CLOCK_PERIOD": 16.5}'}
-          - {name: c48, set: '{"CLOCK_PERIOD": 20.6}'}
+          - {name: d60, set: '{"CLOCK_PERIOD": 16.5}'}
+          - {name: d48, set: '{"CLOCK_PERIOD": 20.6}'}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v7
