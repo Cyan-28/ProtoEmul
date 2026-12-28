@@ -21,7 +21,8 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
 
     (* anyseq *) wire halves;
     wire second;
-    wire [AW-1:0] address, address_1;
+    wire [AW-1:0] address;
+    wire away;
     wire safe, pop, pin, launch, push, retire, fault, drop_flag;
     wire [31:0] acc;
     wire [5:0] pc;
@@ -29,7 +30,7 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
     wire [7:0] put_data;
     pe_seq_proto #(.PROGRAM_WORDS(WORDS), .EXTENDED(1)) dut (
         .clk_i(clk), .reset_n_i(reset_n), .initialize_i(init), .active_valid_i(valid), .enable_i(enable),
-        .execution_allowed_i(allowed), .instruction_i(ins), .address_o(address), .address_1_o(address_1),
+        .execution_allowed_i(allowed), .instruction_i(ins), .address_o(address), .away_o(away),
         .safe_o(safe), .pop_o(pop), .pin_o(pin), .launch_o(launch), .push_o(push),
         .receive_only_o(), .paired_o(), .pin_mask_o(), .pin_data_o(), .pin_oe_o(), .transfer_count_o(),
         .accumulator_o(acc), .safe_accept_i(safe_ok), .pop_accept_i(pop_ok), .pin_accept_i(pin_ok),
@@ -146,7 +147,8 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
         // ASSUMPTION: a waiting QUALIFY and its period do not change under it.
         if (past && $past(live && qualify && !go) && live) assume (ins == $past(ins) && period == $past(period));
         if (past && reset_n) begin
-            same_pc: assert (pc == m_pc[5:0] && address == m_pc[AW-1:0] && address_1 == address);
+            same_pc: assert (pc == m_pc[5:0] && address == m_pc[AW-1:0]);
+            if (retire) same_way: assert (away == (taken || skip));
             same_acc: assert (acc == m_acc);
             same_fault: assert (fault == m_fault);
             same_half: assert (second == m_second);

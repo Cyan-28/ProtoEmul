@@ -1,0 +1,25 @@
+# pe_prefetch with the real sequencer. Unbounded, by induction, at the chip's 48 words.
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 3
+cover: mode cover
+cover: depth 16
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal pe_prefetch.v pe_seq_proto.v
+read -formal prefetch_fv.sv
+prep -top prefetch_fv
+check -assert
+async2sync
+
+[files]
+../src/pe_prefetch.v
+../src/prototype/pe_seq_proto.v
+prefetch_fv.sv

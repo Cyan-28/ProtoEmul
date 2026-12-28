@@ -10,6 +10,7 @@ project:
   top_module: "tt_um_hsyad_protocol_emulator"
   source_files:
     - "pe_program_bank.v"
+    - "pe_prefetch.v"
     - "pe_program_store_local.v"
     - "pe_image_store.v"
     - "pe_image_loader.v"

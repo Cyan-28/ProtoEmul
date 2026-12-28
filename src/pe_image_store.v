@@ -17,6 +17,8 @@ module pe_image_store #(
     input wire [AW-1:0] fetch_addr_0_i, input wire [AW-1:0] fetch_addr_1_i,
     input wire [AW-1:0] fetch_addr_0_bank_1_i, input wire [AW-1:0] fetch_addr_1_bank_1_i,
     output wire [15:0] fetch_data_0_o, output wire [15:0] fetch_data_1_o,
+    input wire [AW-1:0] away_addr_0_i, input wire [AW-1:0] away_addr_1_i, input wire [1:0] away_far_i,
+    output wire [15:0] away_data_0_o, output wire [15:0] away_data_1_o,
     output wire [16*CONFIG_WORDS-1:0] config_0_o,
     output wire [16*CONFIG_WORDS-1:0] config_1_o
 );
@@ -35,7 +37,9 @@ module pe_image_store #(
         .write_accept_o(program_accept),.write_reject_o(),.write_pending_o(write_pending_o),.pending_channel_o(pending_channel_o),
         .staging_locked_i(staging_locked_i),.promote_i(promote_i),.promote_accept_o(promote_accept_o),.active_bank_o(active_bank_o),
         .fetch_second_i(fetch_second_i),.fetch_addr_0_i(fetch_addr_0_i),.fetch_addr_1_i(fetch_addr_1_i),
-        .fetch_addr_0_bank_1_i(fetch_addr_0_bank_1_i),.fetch_addr_1_bank_1_i(fetch_addr_1_bank_1_i),.fetch_data_0_o(fetch_data_0_o),.fetch_data_1_o(fetch_data_1_o)
+        .fetch_addr_0_bank_1_i(fetch_addr_0_bank_1_i),.fetch_addr_1_bank_1_i(fetch_addr_1_bank_1_i),.fetch_data_0_o(fetch_data_0_o),.fetch_data_1_o(fetch_data_1_o),
+        .away_addr_0_i(away_addr_0_i),.away_addr_1_i(away_addr_1_i),.away_far_i(away_far_i),
+        .away_data_0_o(away_data_0_o),.away_data_1_o(away_data_1_o)
     );
     genvar channel,bank,word_index;
     generate for(channel=0;channel<2;channel=channel+1) begin:g_channel

@@ -157,6 +157,8 @@ module activation_fv #(
             // on the immediately following edge, because the phase advances.
             if ($past(promote)) assert (!promote);
             if ($past(initialize)) assert (!initialize);
+            // pe_prefetch reads word 0 in the clock after the start.
+            if (initialize || $past(initialize)) assert (!active_valid);
             if ($past(activation_success)) assert (!activation_success);
 
             // AC16: a cancelled update leaves the running program exactly as it was and

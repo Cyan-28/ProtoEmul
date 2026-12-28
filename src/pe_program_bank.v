@@ -10,7 +10,9 @@ module pe_program_bank #(
     input  wire [AW-1:0] write_addr_i,
     input  wire [15:0] write_data_i,
     input  wire [AW-1:0] read_addr_i,
-    output wire [15:0] read_data_o
+    output wire [15:0] read_data_o,
+    input  wire [AW-1:0] read_addr_2_i,   // a second, independent read
+    output wire [15:0] read_data_2_o
 );
     reg [15:0] words [0:DEPTH-1];
 `ifdef PE_SIM_FLOP_STORE
@@ -38,4 +40,5 @@ module pe_program_bank #(
 `endif
 
     assign read_data_o = (read_addr_i < DEPTH) ? words[read_addr_i] : 16'b0;
+    assign read_data_2_o = (read_addr_2_i < DEPTH) ? words[read_addr_2_i] : 16'b0;
 endmodule

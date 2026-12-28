@@ -32,6 +32,6 @@ mutant timed_wait_never_ends "(level_match || !runtime_active_i)" "level_match" 
 mutant pops_replaces "pop_shift ? {accumulator_q[23:0],pop_data_i}" "pop_shift ? {24'b0,pop_data_i}" & wait
 mutant far_jump_ignores_missing_half "jump_far && (second_q || halves_match_i)" "jump_far" &
 mutant far_jump_cannot_return "jump_far && (second_q || halves_match_i)" "jump_far && halves_match_i" &
-mutant second_bank_address_lags "fetch_1_n_q<=~pc_next[AW-1:0]" "fetch_1_n_q<=~pc_q[AW-1:0]" & wait
+mutant skip_not_announced "away_o=branch_taken || skip" "away_o=branch_taken" & wait
 N=$(grep -l "^detected" $OUT/*.result | wc -l)
 if [ "$N" -eq 17 ]; then echo "PASS seq-ext-mutation: 17/17 detected"; else echo "FAIL seq-ext-mutation: $N/17 detected"; exit 1; fi

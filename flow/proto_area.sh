@@ -25,7 +25,7 @@ set -u
 LIB=.local-tools/dl/sg13g2_stdcell.lib
 TOP=pe_programmable_proto
 OUT=build/claude/proto-area
-SRC="src/pe_program_bank.v src/pe_program_store_local.v src/pe_image_store.v src/pe_image_loader.v src/pe_safe_drain.v src/pe_activation.v src/pe_div.v src/pe_cnt.v src/pe_shift.v src/pe_edge.v src/pe_input_sync.v src/pe_transfer_engine.v src/pe_fifo.v src/pe_channel_queues.v src/pe_pin_bank.v src/pe_channel.v src/prototype/pe_seq_proto.v src/prototype/pe_programmable_proto.v"
+SRC="src/pe_program_bank.v src/pe_program_store_local.v src/pe_image_store.v src/pe_image_loader.v src/pe_safe_drain.v src/pe_activation.v src/pe_div.v src/pe_cnt.v src/pe_shift.v src/pe_edge.v src/pe_input_sync.v src/pe_transfer_engine.v src/pe_fifo.v src/pe_channel_queues.v src/pe_pin_bank.v src/pe_channel.v src/pe_prefetch.v src/prototype/pe_seq_proto.v src/prototype/pe_programmable_proto.v"
 
 # Utilization is pinned at 0.50 BEFORE measurement, not chosen afterwards to make
 # a number fit.

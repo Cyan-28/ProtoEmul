@@ -58,13 +58,15 @@ module pe_program_store #(
                 .clk_i(clk_i),
                 .write_enable_i(reset_n_i && pending_here && !write_bank_q),
                 .write_addr_i(write_addr_q), .write_data_i(write_data_q),
-                .read_addr_i(fetch_addr), .read_data_o(bank_0_data)
+                .read_addr_i(fetch_addr), .read_data_o(bank_0_data),
+                .read_addr_2_i(fetch_addr), .read_data_2_o()
             );
             pe_program_bank #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) bank_1 (
                 .clk_i(clk_i),
                 .write_enable_i(reset_n_i && pending_here && write_bank_q),
                 .write_addr_i(write_addr_q), .write_data_i(write_data_q),
-                .read_addr_i(fetch_addr), .read_data_o(bank_1_data)
+                .read_addr_i(fetch_addr), .read_data_o(bank_1_data),
+                .read_addr_2_i(fetch_addr), .read_data_2_o()
             );
             if (channel == 0) begin : g_fetch_0
                 assign fetch_data_0_o = !reset_n_i ? 16'b0 :
