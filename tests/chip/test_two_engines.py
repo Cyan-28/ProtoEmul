@@ -71,6 +71,11 @@ class Pins(chip.Pins):
 
 @cocotb.test(timeout_time=60, timeout_unit="ms")
 async def usb_beside_ethernet(dut):
+    await both_at_once(dut, (1, 31, 15, 2, 27, 4))
+
+
+async def both_at_once(dut, sizes):
+    """Exchange one Ethernet message of each size while the PC keeps reading the USB device."""
     random.seed(ethernet.SEED)
     assert not chip.FULL or chip.CLOCK_HZ == CLOCK_HZ, "set USB_CLOCK_HZ and ETH_CLOCK_HZ alike"
     line = chip.LINE if chip.FULL else line_config.usb_low_speed(CLOCK_HZ)
@@ -119,7 +124,7 @@ async def usb_beside_ethernet(dut):
 
     async def ethernet_side():
         heard, replies = [], []
-        for size in (1, 31, 15, 2, 27, 4):
+        for size in sizes:
             message, reply = ethernet.message_of(size), ethernet.message_of(random.randint(1, 31))
             await ethernet.transmit(wires, ethernet.frame(message))
             state.send.append(reply)
