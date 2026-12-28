@@ -5,7 +5,7 @@ cover
 [options]
 prove: mode prove
 cover: mode cover
-cover: depth 60
+cover: depth 110
 
 [engines]
 prove: abc pdr

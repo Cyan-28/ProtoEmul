@@ -57,7 +57,7 @@ module long_program_fv (input wire clk);
         .write_accept_o(store_accept), .write_reject_o(), .write_pending_o(pending), .pending_channel_o(),
         .staging_locked_i({1'b1, locked || second}), .promote_i({1'b0, promoting}), .promote_accept_o(),
         .active_bank_o(active), .fetch_second_i({1'b0, second}),
-        .fetch_addr_0_i(5'd0), .fetch_addr_1_i(5'd0), .fetch_data_0_o(), .fetch_data_1_o());
+        .fetch_addr_0_i(5'd0), .fetch_addr_0_bank_1_i(5'd0), .fetch_addr_1_i(5'd0), .fetch_addr_1_bank_1_i(5'd0), .fetch_data_0_o(), .fetch_data_1_o());
 
     // What each bank really holds: whole from an accepted FINISH until its next write.
     reg [1:0] whole;

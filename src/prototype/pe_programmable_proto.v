@@ -45,7 +45,7 @@ module pe_programmable_proto #(
     wire store_accept,pending,pending_channel;
     wire [IW-1:0] write_index[0:1];
     wire [15:0] write_data[0:1],instruction[0:1];
-    wire [((DEPTH>32) ? 6 : 5)-1:0] address[0:1];
+    wire [((DEPTH>32) ? 6 : 5)-1:0] address[0:1],address_1[0:1];
     wire [63:0] config_words[0:1];
     assign load_accept_o=accept[command_channel_i];
     assign load_retry_o=retry[command_channel_i];
@@ -56,7 +56,9 @@ module pe_programmable_proto #(
         .write_index_i(write_index[command_channel_i]),.write_data_i(write_data[command_channel_i]),
         .write_accept_o(store_accept),.write_reject_o(),.write_pending_o(pending),.pending_channel_o(pending_channel),
         .staging_locked_i(locked | second_o),.fetch_second_i(second_o),.promote_i(promote),.promote_accept_o(promoted),.active_bank_o(bank_o),
-        .fetch_addr_0_i(address[0]),.fetch_addr_1_i(address[1]),.fetch_data_0_o(instruction[0]),.fetch_data_1_o(instruction[1]),
+        .fetch_addr_0_i(address[0]),.fetch_addr_1_i(address[1]),
+        .fetch_addr_0_bank_1_i(address_1[0]),.fetch_addr_1_bank_1_i(address_1[1]),
+        .fetch_data_0_o(instruction[0]),.fetch_data_1_o(instruction[1]),
         .config_0_o(config_words[0]),.config_1_o(config_words[1])
     );
     // One line engine, owned by one channel at a time.
@@ -109,7 +111,7 @@ module pe_programmable_proto #(
         pe_seq_proto #(.PROGRAM_WORDS(DEPTH),.EXTENDED(EXTENDED)) sequencer (
             .clk_i(clk_i),.reset_n_i(live[g]),.initialize_i(initialize_o[g]),.active_valid_i(valid_o[g]),
             .enable_i(execution_enable_i[g]),.execution_allowed_i(execution_allowed),
-            .instruction_i(instruction[g]),.address_o(address[g]),.safe_o(safe),.pop_o(pop),.pin_o(pin_write),.launch_o(launch),
+            .instruction_i(instruction[g]),.address_o(address[g]),.address_1_o(address_1[g]),.safe_o(safe),.pop_o(pop),.pin_o(pin_write),.launch_o(launch),
             .pin_mask_o(mask),.pin_data_o(pin_data),.pin_oe_o(pin_oe),.transfer_count_o(count),.accumulator_o(accumulator),
             .safe_accept_i(safe_accept),.pop_accept_i(pop_accept),.pin_accept_i(pin_accept),.launch_accept_i(launch_accept),
             .pop_data_i(pop_data),.runtime_active_i(runtime_active_o[g]),.retire_o(retire_o[g]),.fault_o(seq_fault_o[g]),.pc_o(pc_o[g*6 +: 6]),

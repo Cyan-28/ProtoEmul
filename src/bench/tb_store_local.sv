@@ -21,7 +21,7 @@ module tb_store_local;
         .write_valid_i(wr), .write_channel_i(channel), .write_addr_i(addr), .write_data_i(data),
         .write_accept_o(accept), .write_reject_o(reject), .write_pending_o(pending), .pending_channel_o(owner),
         .staging_locked_i(locked), .promote_i(promote), .promote_accept_o(promoted), .active_bank_o(bank),
-        .fetch_addr_0_i(fetch_addr_0), .fetch_addr_1_i(fetch_addr_1),
+        .fetch_addr_0_i(fetch_addr_0), .fetch_addr_0_bank_1_i(fetch_addr_0), .fetch_addr_1_i(fetch_addr_1), .fetch_addr_1_bank_1_i(fetch_addr_1),
         .fetch_data_0_o(fetch[0]), .fetch_data_1_o(fetch[1])
     );
     pe_program_store #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) reference_store (
@@ -38,7 +38,10 @@ module tb_store_local;
     task compare;
         begin
             if (compare_enabled) begin
-                check({accept,reject,pending,promoted,bank} === {ref_accept,ref_reject,ref_pending,ref_promoted,ref_bank}, "baseline control equivalence");
+                check({pending,promoted,bank} === {ref_pending,ref_promoted,ref_bank}, "baseline control equivalence");
+                // Unlike the baseline, a word is refused while the last one is pending.
+                if (pending && wr) check(!accept && reject===reset_n, "pending store refuses another word");
+                else check({accept,reject} === {ref_accept,ref_reject}, "baseline admission");
                 if (pending) check(owner===ref_owner,"baseline pending ownership");
                 check(fetch[0]===ref_fetch[0] && fetch[1]===ref_fetch[1],"baseline data equivalence");
             end

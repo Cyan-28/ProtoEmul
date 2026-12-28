@@ -18,7 +18,10 @@ module pe_program_store_local #(
     // Fetch from the inactive bank instead: the second half of a long program.
     // The caller keeps staging_locked_i set for as long as it does this.
     input wire [1:0] fetch_second_i,
+    // Each channel's address comes twice, one copy per bank, to halve what each copy drives.
+    // The two must be equal.
     input wire [AW-1:0] fetch_addr_0_i, input wire [AW-1:0] fetch_addr_1_i,
+    input wire [AW-1:0] fetch_addr_0_bank_1_i, input wire [AW-1:0] fetch_addr_1_bank_1_i,
     output wire [15:0] fetch_data_0_o, output wire [15:0] fetch_data_1_o
 );
     wire [1:0] channel_live = {2{reset_n_i}} & channel_reset_n_i;
@@ -44,6 +47,7 @@ module pe_program_store_local #(
     generate for (channel=0; channel<2; channel=channel+1) begin : g_channel
         wire local_reset_n = channel_live[channel];
         wire [AW-1:0] fetch_addr = (channel==0) ? fetch_addr_0_i : fetch_addr_1_i;
+        wire [AW-1:0] fetch_addr_bank_1 = (channel==0) ? fetch_addr_0_bank_1_i : fetch_addr_1_bank_1_i;
         wire [15:0] data_0, data_1;
         wire fetch_bank = active_bank_q[channel] ^ fetch_second_i[channel];
         assign promote_accept_o[channel] = local_reset_n && promote_i[channel] &&
@@ -68,7 +72,7 @@ module pe_program_store_local #(
         pe_program_bank #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) bank_1 (
             .clk_i(clk_i), .write_enable_i(pending_q[channel] && write_bank_q),
             .write_addr_i(write_addr_q), .write_data_i(write_data_q),
-            .read_addr_i(fetch_addr), .read_data_o(data_1)
+            .read_addr_i(fetch_addr_bank_1), .read_data_o(data_1)
         );
         if (channel==0) begin : g_fetch_0
             assign fetch_data_0_o = !local_reset_n ? 16'b0 : (fetch_bank ? data_1 : data_0);

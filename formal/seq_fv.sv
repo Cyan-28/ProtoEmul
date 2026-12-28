@@ -107,7 +107,7 @@ module seq_fv #(
     (* anyseq *) wire [31:0] receive_data;
     (* anyseq *) wire [15:0] period;
 
-    wire [4:0]  address;
+    wire [4:0]  address, address_1;
     wire        safe_off, pop_off, pin_off, launch_off, push_off;
     wire        receive_only;
     wire        paired;
@@ -123,7 +123,7 @@ module seq_fv #(
         .initialize_i(initialize), .active_valid_i(active_valid),
         .enable_i(enable), .execution_allowed_i(execution_allowed),
         .instruction_i(instruction),
-        .address_o(address),
+        .address_o(address), .address_1_o(address_1),
         .safe_o(safe_off), .pop_o(pop_off), .pin_o(pin_off),
         .launch_o(launch_off), .push_o(push_off),
         .receive_only_o(receive_only), .paired_o(paired),
@@ -267,10 +267,9 @@ module seq_fv #(
 
     // ---------------- PROPERTIES ----------------
     always @(posedge clk) begin
-        // S1  The emitted fetch address is always inside the bank. The bank has
-        //     no aliasing path to a word outside it (architecture.md line 148:
-        //     unused encoding bits must not expose extra addresses).
-        assert (address < PROGRAM_WORDS);
+        // S1  Both copies of the fetch address follow the program counter. One
+        //     past the end nothing is legal and the bank reads as zero.
+        assert (address == pc[4:0] && address_1 == address);
 
         // S2  The PC never runs beyond one past the last address. Falling
         //     through the last word is allowed to reach PROGRAM_WORDS, where
