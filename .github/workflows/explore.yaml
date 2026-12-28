@@ -9,11 +9,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: s40-s15, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "PL_RESIZER_SETUP_SLACK_MARGIN": 1.5}'}
-          - {name: s40-s25, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "PL_RESIZER_SETUP_SLACK_MARGIN": 2.5}'}
-          - {name: s40-s15-grt, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "PL_RESIZER_SETUP_SLACK_MARGIN": 1.5, "RUN_POST_GRT_RESIZER_TIMING": true, "GRT_RESIZER_SETUP_SLACK_MARGIN": 0.5}'}
-          - {name: s40-s15-fan16, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "PL_RESIZER_SETUP_SLACK_MARGIN": 1.5, "MAX_FANOUT_CONSTRAINT": 16}'}
-          - {name: s40-s15-delay, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25, "PL_RESIZER_SETUP_SLACK_MARGIN": 1.5, "SYNTH_STRATEGY": "DELAY 1"}'}
+          - {name: names, set: '{"CLOCK_PERIOD": 24.8, "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25}'}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v7
@@ -32,87 +28,40 @@ jobs:
           json.dump(data, open(path, "w"), indent=2)
           EOF
       - name: Build GDS
+        timeout-minutes: 14
+        continue-on-error: true
         uses: TinyTapeout/tt-gds-action@ttihp27a
         with:
           pdk: ihp-sg13cmos5l
-      - name: Report
+      - name: Name the cells of the slow path
         if: always()
         shell: bash
         run: |
-          set +e +o pipefail
-          note() { text=$(tail -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'); [ -z "$text" ] || echo "::notice title=$1::$text"; }
-          cd runs/wokwi || exit 0
-          ls -d [0-9]*/ | tail -n 2 | note "Last steps"
-          cat error.log | note "Errors"
-          for log in $(ls *globalrouting/*.log *repairdesignpostgrt/*.log 2>/dev/null); do
-            sed -n '/Final congestion report/,/^Total/p' "$log" | note "$(dirname "$log")"
-          done
-          grep -hE "Completed .* violations|Number of viol|Start .*optimization" *detailedrouting/*.log 2>/dev/null | tail -n 30 | note "Detailed routing"
-          cat > /tmp/metrics.py <<'EOF'
-          import glob, json
-          states = sorted(glob.glob("[0-9]*/state_out.json"), key=lambda p: int(p.split("-")[0]))
-          data = json.load(open(states[-1]))["metrics"] if states else {}
-          keep = ("timing__setup__ws", "timing__setup_r2r__ws", "timing__hold__ws", "timing__setup_vio__count",
-                  "timing__hold_vio__count", "design__max_slew_violation__count", "design__max_cap_violation__count",
-                  "design__instance__utilization", "design__instance__area", "route__drc_errors", "global_route", "route__wirelength")
-          for k in sorted(data):
-              if k.startswith(keep) and not any(x in k for x in ("class", "fastroute", "area__", "utilization__")): print(k, data[k])
-          EOF
-          python3 /tmp/metrics.py | note "Metrics"
-      - name: Report paths
-        if: always()
-        shell: bash
-        run: |
-          set +e +o pipefail
-          note() { text=$(tail -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'); [ -z "$text" ] || echo "::notice title=$1::$text"; }
-          cd runs/wokwi || exit 0
-          grep -h "Program latches given" */*.log 2>/dev/null | sort | uniq -c | note "Exception"
-          for list in $(ls $(ls -d *stamidpnr*/ *stapostpnr*/ 2>/dev/null | sort -n | tail -n 1)*slow*/max.rpt 2>/dev/null); do
-            awk '/^Startpoint/{s=$0} /^Endpoint/{print s; print $0} /slack \(/{print $1}' "$list" | cut -c1-110 | head -n 45 | note "Slow paths"
-            awk '/^Startpoint/{n++} n==1' "$list" | grep -E "sg13cmos5l|Startpoint|Endpoint|clock |slack|arrival|setup|uncertainty|borrow" | awk '{ $1=$1; print }' | cut -c1-90 > /tmp/p; head -c 3400 /tmp/p | note "Slowest path A"; tail -c +3401 /tmp/p | head -c 3400 | note "Slowest path B"; tail -c +6801 /tmp/p | head -c 3400 | note "Slowest path C"
-          done
-          for list in $(ls *stapostpnr/*/min.rpt 2>/dev/null); do
-            awk '/^Startpoint/{s=$2} /^Endpoint/{e=$2} /slack \(VIOLATED\)/{print $1, s, "->", e}' "$list" | head -n 12 | note "Hold $(basename "$(dirname "$list")")"
-          done
-      - name: Report repair
-        if: always()
-        shell: bash
-        run: |
-          set +e +o pipefail
-          note() { text=$(tail -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}'); [ -z "$text" ] || echo "::notice title=$1::$text"; }
-          cd runs/wokwi || exit 0
-          for log in $(ls *repairdesign*/*.log *resizertiming*/*.log *cts*/*.log 2>/dev/null | sort -n | head -n 9); do
-            grep -vE "^ *$" "$log" | tail -n 32 | cut -c1-150 | note "$(dirname "$log")"
-          done
-      - name: Report delay cells
-        if: always()
-        shell: bash
-        run: |
-          cd runs/wokwi || exit 0
-          cat > /tmp/holds.py <<'EOF'
+          cd runs/wokwi && ls -d [0-9]*/ | tail -n 3
+          cat > /tmp/names.py <<'EOF'
           import collections, glob, re
-          for path in sorted(glob.glob("*resizertiming*/*.nl.v")):
-              text = open(path).read()
-              cells = [(k, i, dict(re.findall(r"\.(\w+)\s*\(\s*(.*?)\s*\)(?=\s*(?:,|$))", b))) for k, i, b in
-                       re.findall(r"^\s*(sg13cmos5l_\w+)\s+(\S+)\s*\((.*?)\);", text, re.S | re.M)]
-              sinks = collections.defaultdict(list)
-              for kind, inst, pins in cells:
-                  for pin, net in pins.items():
-                      if pin not in ("X", "Y", "Q", "Q_N"): sinks[net].append((kind, inst, pin))
-              by = {i: (k, p) for k, i, p in cells}
-              def ends(inst, depth=0):
-                  out = by[inst][1].get("X") or by[inst][1].get("Y")
-                  found = set()
-                  for k, i, pin in sinks.get(out, []):
-                      if re.search(r"hold", i) and depth < 60: found |= ends(i, depth + 1)
-                      else: found.add(re.sub(r"_\d+$", "", k[11:]) + "." + pin)
-                  return found
-              count, kinds = collections.Counter(), collections.Counter()
-              for kind, inst, pins in cells:
-                  if "hold" in inst:
-                      kinds[kind[11:]] += 1
-                      e = ends(inst); count["+".join(sorted(e))[:60] if len(e) < 3 else "several"] += 1
-              print(path.split("/")[0], sum(kinds.values()), dict(kinds.most_common(6)))
-              for k, n in count.most_common(25): print(n, k)
+          path = sorted(glob.glob("*yosys-synthesis/*.nl.v"))[0]
+          text = open(path).read()
+          cells = {i: (k, dict(re.findall(r"\.(\w+)\s*\(\s*(.*?)\s*\)(?=\s*(?:,|$))", b))) for k, i, b in
+                   re.findall(r"^\s*(sg13cmos5l_\w+)\s+(\S+)\s*\((.*?)\);", text, re.S | re.M)}
+          sinks = collections.defaultdict(list)
+          for i, (k, pins) in cells.items():
+              for p, n in pins.items():
+                  if p not in ("X", "Y", "Q", "Q_N"): sinks[n].append((i, k[11:], p))
+          def loads(net):
+              total = collections.Counter()
+              for i, k, p in sinks[net]:
+                  if k.startswith("buf"): total += loads(cells[i][1]["X"])
+                  else: total[k + "." + p] += 1
+              return total
+          want = [40189, 40142, 40143, 40144, 40145, 40146, 40147, 40148, 40149, 40150, 40154, 39448, 39463, 40811, 40308, 40471, 39413,
+                  27144, 27648, 27656, 27657, 27730, 24293, 24696, 24698, 24778]
+          for w in want:
+              k, pins = cells.get("_%d_" % w, ("?", {}))
+              print(w, k[11:], " ".join(p + "=" + n for p, n in pins.items() if p in ("Q", "Y", "X", "A", "B", "S", "A0", "A1")))
+          q = cells["_40189_"][1]["Q"]; t = loads(q)
+          print("loads through buffers", sum(t.values()), t.most_common(8))
+          top = sorted(((sum(loads(p["Q"]).values()), p["Q"]) for k, p in cells.values() if "Q" in p), reverse=True)[:14]
+          for n, q in top: print(n, q)
           EOF
-          python3 /tmp/holds.py 2>&1 | tail -c 3400 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' | sed 's/^/::notice title=Delay cells::/'
+          python3 /tmp/names.py 2>&1 | tail -c 3800 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}' | sed 's/^/::notice title=Names::/'
