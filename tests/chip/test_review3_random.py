@@ -37,6 +37,7 @@ class LiveChannel(Channel):
         self.hold = 0                 # clock within the exchange of programs
         self.settle = 0               # clocks until the inputs may be used
         self.clearing = False         # the host empties the send queue on this clock
+        self.clear_due = False        # and will do so on the next one, a clock after its command
         self.failing = self.stopping = False
         self.trace = deque(maxlen=24)
 
@@ -80,8 +81,8 @@ class LiveChannel(Channel):
         op, *args = (self.program[self.pc] if running and self.pc < len(self.program) else ("TRAP",))
         if self.pending and not self.error:
             safe = not self.valid or self.safe or (running and op == "SAFE")
-            if not active and safe:
-                met["swap on the request" if self.deadline is None else "swap later"] += self.valid
+            if not active and safe and self.deadline is not None:   # never on the clock of the request
+                met["swap at once" if self.deadline == self.pending[2] else "swap later"] += self.valid
                 self.valid, self.hold, self.safe, self.qualified = False, 1, False, 0
                 return
             if self.deadline == 1:
@@ -218,6 +219,8 @@ class LiveBench(Differential):
         c = self.channels[ch]
         if result == Result.OK and op in (Op.COMMIT, Op.COMMIT_ENABLE):
             c.enabled = c.enabled or op == Op.COMMIT_ENABLE
+        elif result == Result.OK and op == Op.CLEAR_TX:
+            c.clear_due = True
         elif result == Result.OK and op == Op.CONTROL:
             if arg == 0:
                 self.channels[ch] = LiveChannel()
@@ -268,13 +271,15 @@ class LiveBench(Differential):
                 op, ch, arg, _ = self.pending
                 self.predicted = self.command_before_edge(*self.pending)
                 c = self.channels[ch]
-                c.clearing = op == Op.CLEAR_TX and c.released
                 if op in (Op.COMMIT, Op.COMMIT_ENABLE) and self.predicted[0] == Result.OK:
                     c.pending, c.deadline, c.staged = (c.staged, arg >> 16, arg & 0xFFFF), None, None
             levels = self.history.pop(0)
             self.history.append(self.pin)
             for ch, model in enumerate(self.channels):
+                model.clearing, model.clear_due = model.clear_due, False
                 model.step(self.cycle, (levels >> (ch * 4)) & 15)
+                if model.clearing:
+                    super().apply_command(Op.CLEAR_TX, ch, 0, 0, Result.OK)
                 model.clearing = False
             if command_present:
                 self.apply_command(*self.pending, self.predicted[0])

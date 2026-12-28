@@ -14,9 +14,9 @@ module pe_cnt #(
     reg [WIDTH-1:0] remaining_q;
     assign active_o = active_q;
     assign remaining_o = remaining_q;
-    assign start_accept_o = reset_n_i && start_i && !stop_i && !active_q && (count_i != 0);
+    assign start_accept_o = start_i && !stop_i && !active_q && (count_i != 0);
     assign start_reject_o = reset_n_i && start_i && !start_accept_o;
-    assign event_accept_o = reset_n_i && active_q && !stop_i && event_i;
+    assign event_accept_o = active_q && !stop_i && event_i;
     assign done_o = event_accept_o && (remaining_q == 1);
     always @(posedge clk_i or negedge reset_n_i) begin
         if (!reset_n_i) begin active_q <= 0; remaining_q <= 0; end

@@ -47,7 +47,7 @@ module pe_shift (
             default: begin end
         endcase
     end
-    assign serial_o = reset_n_i && width_valid && (lsb_first_i ? tx_q[0] : tx_msb);
+    assign serial_o = width_valid && (lsb_first_i ? tx_q[0] : tx_msb);
     assign tx_data_o = tx_q;
     assign rx_data_o = rx_q;
 

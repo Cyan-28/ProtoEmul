@@ -70,9 +70,9 @@ module pe_image_loader #(
     assign command_reject_o = reset_n_i && command_i && !command_accept_o && !command_retry_o;
     // Readiness must not depend on lock/commit: the activation controller uses
     // this output to generate same-edge commit acceptance and the write lock.
-    assign image_ready_o = reset_n_i && ready_q && target_q != active_bank_i && valid_q[target_q];
+    assign image_ready_o = ready_q && target_q != active_bank_i && valid_q[target_q];
     assign ready_tag_o = target_q ? tag_1_q : tag_0_q;
-    assign resident_valid_o = reset_n_i && valid_q[active_bank_i];
+    assign resident_valid_o = valid_q[active_bank_i];
     assign resident_tag_o = active_bank_i ? tag_1_q : tag_0_q;
     assign bank_valid_o = valid_q;
     assign loading_o = loading_q;

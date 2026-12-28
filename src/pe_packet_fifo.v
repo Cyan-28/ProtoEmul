@@ -27,11 +27,11 @@ module pe_packet_fifo #(
     wire [AW:0] read_next = read_q + {{AW{1'b0}}, pop_accept_o};
     assign count_o = shown_q - read_q;
     assign used_o = write_q - kept_q;
-    assign push_ready_o = reset_n_i && !flush_i && (used_o != DEPTH);
+    assign push_ready_o = !flush_i && (used_o != DEPTH);
     assign push_accept_o = push_i && push_ready_o;
-    assign pop_ready_o = reset_n_i && !flush_i && (count_o != 0);
+    assign pop_ready_o = !flush_i && (count_o != 0);
     assign pop_accept_o = pop_i && pop_ready_o;
-    assign head_o = (reset_n_i && count_o != 0) ? words[read_q[AW-1:0]] : {WIDTH{1'b0}};
+    assign head_o = (count_o != 0) ? words[read_q[AW-1:0]] : {WIDTH{1'b0}};
 
     always @(posedge clk_i) if (push_accept_o) words[write_q[AW-1:0]] <= push_data_i;
     always @(posedge clk_i or negedge reset_n_i) begin

@@ -30,7 +30,7 @@ module pe_input_sync #(
     // Only the second stage is visible to consumers. Consumers re-prime EDGE
     // history while !ready, and must not accept a transfer until ready.
     assign levels_o=synced_q;
-    assign ready_o=reset_n_i && !rearm_i && settled_q[1];
+    assign ready_o=!rearm_i && settled_q[1];
 `ifndef SYNTHESIS
     initial if(PINS<1) $fatal(1,"Input synchronizer PINS must be positive");
 `endif

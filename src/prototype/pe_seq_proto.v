@@ -59,7 +59,7 @@ module pe_seq_proto #(
     wire [3:0] bit_pin=4'b0001 << instruction_i[1:0];
     // Offers do NOT depend on execution_allowed_i: the guard needs to see them
     // to decide whether an old-program effect or a captured boundary wins.
-    wire offer=reset_n_i && active_valid_i && enable_i && !initialize_i && !fault_q;
+    wire offer=active_valid_i && enable_i && !initialize_i && !fault_q;
     // Not limited to the program: a bank reads as zero past its end, and nothing is legal there.
     assign address_o=pc_q[AW-1:0];
     assign pc_o=pc_q[5:0];

@@ -44,7 +44,7 @@ module pe_channel_queues #(
     assign update_pending_o = pending_q;
     assign frozen_flush_o = flush_q;
     // Abort wins a conflicting success. No success without a pending commit.
-    assign activation_consumed_o = reset_n_i && pending_q &&
+    assign activation_consumed_o = pending_q &&
                                    activation_success_i && !activation_abort_i;
     assign flush_applied_o = {2{activation_consumed_o}} & flush_q;
     always @(posedge clk_i or negedge reset_n_i) begin

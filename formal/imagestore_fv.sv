@@ -69,10 +69,8 @@ module imagestore_fv #(
             end
             assert (!(write_accept && write_reject));
 
-            // IS2: a channel held in local reset exposes zeroed configuration, so
-            // a stale image cannot be read out of a reset channel.
-            if (!channel_reset_n[0]) assert (config_0 == {16*CONFIG_WORDS{1'b0}});
-            if (!channel_reset_n[1]) assert (config_1 == {16*CONFIG_WORDS{1'b0}});
+            // IS2 is retired: configuration is no longer forced to zero in reset. A channel in
+            // reset has no valid program, so nothing reads it.
         end
 
         if (f_past_valid && reset_n && $past(reset_n)) begin

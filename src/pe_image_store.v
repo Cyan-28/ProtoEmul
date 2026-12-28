@@ -56,9 +56,9 @@ module pe_image_store #(
             end
         end
         if(channel==0) begin
-            assign config_0_o=!live[channel] ? {16*CONFIG_WORDS{1'b0}} : config_bank[active_bank_o[channel]];
+            assign config_0_o=config_bank[active_bank_o[channel]];
         end else begin
-            assign config_1_o=!live[channel] ? {16*CONFIG_WORDS{1'b0}} : config_bank[active_bank_o[channel]];
+            assign config_1_o=config_bank[active_bank_o[channel]];
         end
     end endgenerate
 `ifndef SYNTHESIS
