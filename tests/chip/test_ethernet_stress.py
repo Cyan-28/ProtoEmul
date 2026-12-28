@@ -12,6 +12,7 @@ from cocotb.triggers import Timer
 import cocotb
 
 import test_ethernet_duplex as ethernet
+from test_ethernet import frame_bytes
 
 HIGH, LOW = 0xF4, 0xF8
 JITTER = 13.5 if ethernet.CLOCK_HZ == 60_000_000 else 11
@@ -94,4 +95,35 @@ async def close_frames(dut):
         await Timer(12, unit="us")
         want = b"".join(m for n, m in enumerate(messages) if not (other and n == 1))
         assert await ethernet.read_message(client) == want
+    await ethernet.healthy(dut, client)
+
+
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def both_talk_at_once(dut):
+    """The peer starts a frame at every sort of moment around one of ours. We cannot hear while sending, so
+    its frame may be lost, but ours goes out whole, no garbage reaches the host, and the next is heard."""
+    random.seed(ethernet.SEED)
+    client, bursts = await ethernet.boot(dut)
+    heard = 0
+    for n in range(24):
+        reply, message = ethernet.message_of(random.randint(1, 31)), ethernet.message_of(random.randint(1, 31))
+        before = sum(len(b) > 1 for b in bursts)
+        await ethernet.write_message(client, reply)
+        # Our frame lasts about 58 us and starts within about 70 us of the message being queued.
+        await Timer(round(n * 6000 + random.uniform(0, 6000)), unit="ns")
+        await burst(dut, ethernet.frame(message, size=random.choice((46, 200))), jitter=9.0)
+        await Timer(400, unit="us")
+        got = await ethernet.read_message(client)
+        assert got in (b"", message), f"round {n}: garbage {got.hex()}"
+        heard += got == message
+        frames = [b for b in bursts if len(b) > 1][before:]
+        assert len(frames) == 1, f"round {n}: {len(frames)} frames sent"
+        body = frame_bytes(frames[0])[8:]
+        assert body[14:14 + len(reply)] == reply and body[-4:] == binascii.crc32(body[:-4]).to_bytes(4, "little"), n
+        message = ethernet.message_of(random.randint(1, 31))
+        await burst(dut, ethernet.frame(message), jitter=9.0)
+        await Timer(12, unit="us")
+        assert await ethernet.read_message(client) == message, f"round {n}: deaf after a collision"
+    dut._log.info(f"heard {heard} of 24 overlapping frames")
+    assert 0 < heard < 24, "the frames never overlapped, or always did"
     await ethernet.healthy(dut, client)
