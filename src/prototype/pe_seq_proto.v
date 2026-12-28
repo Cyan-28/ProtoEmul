@@ -201,6 +201,8 @@ module pe_seq_proto #(
     // Consecutive matching input observations spanning N complete periods.
     // Timing progresses while retirement is vetoed, but disabled/invalid input
     // clears qualification. This observes pins and never drives a channel effect.
+    // A swap clears it too, or a new program could inherit the count: input_ready_i, and so
+    // level_match, is low whenever no program is active.
     always @(posedge clk_i or negedge reset_n_i) begin
         if(!reset_n_i) begin qualify_ticks_q<=0; qualify_periods_q<=0; end
         // The last term is a retiring QUALIFY, given the others: shorter than retire_o itself.
