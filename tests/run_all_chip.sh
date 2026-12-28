@@ -14,6 +14,7 @@ one() {
 export -f one
 {
   echo 'assembler (cd tools/assembler && $PYTHON -m unittest test_proto_asm test_instruction_set_doc)'
+  echo 'lint-waivers $PYTHON tests/check_lint_waivers.py'
   echo 'host (cd tools/host && $PYTHON -m unittest)'
   echo 'usb-firmware $PYTHON tests/test_usb_firmware.py'
   echo 'usb-firmware-edges $PYTHON tests/test_usb_firmware_edges.py'
