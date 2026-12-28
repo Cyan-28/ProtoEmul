@@ -97,7 +97,8 @@ module guard_fv #(
             if (capture) assert (quiescent);
 
             // P9c: capture only happens for an accepted update, never idly.
-            if (capture) assert (commit_acc || drain_s);
+            // The commit's own clock is too early: see pe_safe_drain.
+            if (capture) assert (drain_s && !commit_acc);
 
             // P3a: a draining channel always holds a positive countdown, so
             // DRAIN can never sit forever at zero.
@@ -149,8 +150,8 @@ module guard_fv #(
             // combinational and coincides with the draining cycle in which
             // remaining == 1, so this must not be written with $past.
             cover (drain_s && remaining == 1 && capture);
-            // C3: a swap that captures immediately at commit, with no drain.
-            cover ($past(commit_acc) && $past(capture) && held_s);
+            // C3: a swap that captures in the clock after its commit, the soonest it can.
+            cover ($past(commit_acc) && capture);
             // C4: a successful activation returning to RUN.
             cover ($past(rel) && !held_s && !error_s);
             // C6: a cancelled update, and a later one that succeeds.

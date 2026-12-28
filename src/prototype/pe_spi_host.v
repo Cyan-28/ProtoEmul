@@ -96,10 +96,13 @@ module pe_spi_host #(
         endcase
         if (opcode < 8'h10 || opcode > 8'h13) legal=legal && !select_byte[1];
     end
+    // The queue is cleared a clock after the command. In the same clock, the command would decide
+    // whether the program may take a byte, a long path. The next command is many clocks away.
+    reg [1:0] clear_offer;
     // Offers must not depend on acknowledgements from the core.
     always @* begin
         load_command_o=0; commit_o=0; tx_push_o=0; rx_pop_o=0;
-        tx_clear_o=0;
+        clear_offer=0;
         line_config_o=enabled_command && opcode==8'h40;
         if (enabled_command && channel_reset_n_o[ch]) begin
             case(opcode)
@@ -107,7 +110,7 @@ module pe_spi_host #(
                 8'h20,8'h21: commit_o[ch]=1;
                 8'h30: tx_push_o[ch]=1;
                 8'h31: rx_pop_o[ch]=1;
-                8'h32: tx_clear_o[ch]=1;
+                8'h32: clear_offer[ch]=1;
                 8'h34,8'h35,8'h36,8'h37: tx_push_o[ch]=space;
                 8'h38,8'h39,8'h3a,8'h3b: rx_pop_o[ch]=stored;
                 default: begin end
@@ -174,8 +177,9 @@ module pe_spi_host #(
     end
     always @(posedge clk_i or negedge reset_n_i) begin
         if (!reset_n_i) begin
-            channel_reset_n_o<=0; execution_enable_o<=0; timeout_seen_q<=0; left_q<=0;
+            channel_reset_n_o<=0; execution_enable_o<=0; timeout_seen_q<=0; left_q<=0; tx_clear_o<=0;
         end else begin
+            tx_clear_o<=clear_offer;
             if (later) left_q<=flushed ? 2'd0 : byte_select;
             else if (multiple && (tx_accept_i[ch] || rx_accept_i[ch])) left_q<=opcode[1:0];
             timeout_seen_q <= (timeout_seen_q | timeout_i) & channel_reset_n_o;

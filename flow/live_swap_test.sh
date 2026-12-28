@@ -28,7 +28,10 @@ mkdir -p "$OUT"
 rm -f "$OUT"/*.log "$OUT"/*.vvp 2>/dev/null
 FAILED=0
 
-command -v iverilog.exe >/dev/null 2>&1 || {
+# The tools have no .exe on Linux, where GitHub runs this.
+IVERILOG=iverilog.exe; VVPRUN=vvp.exe; PYTHON=${PYTHON:-python}
+command -v iverilog.exe >/dev/null 2>&1 || { IVERILOG=iverilog; VVPRUN=vvp; }
+command -v $IVERILOG >/dev/null 2>&1 || {
   echo "TOOL-ERROR: iverilog.exe is not on PATH. Source the toolchain first:"
   echo "  . flow/env.sh && bash flow/live_swap_test.sh"
   exit 1
@@ -37,7 +40,7 @@ command -v iverilog.exe >/dev/null 2>&1 || {
 # Icarus must run with the OSS CAD Suite off PATH: the suite's lib directory
 # shadows the MSYS2 runtime DLLs and vvp.exe then segfaults at startup, which
 # looks like a detection but is a tool error.
-sim() { ( export PATH="$IVERILOG_BIN:$MSYS_RUNTIME:/usr/bin"; "$@" ); }
+sim() { [ -n "${IVERILOG_BIN:-}" ] || { "$@"; return; }; ( export PATH="$IVERILOG_BIN:$MSYS_RUNTIME:/usr/bin"; "$@" ); }
 
 # Bit period in system clocks. 8 gives a clean midpoint sample at 4.
 PERIOD=8
@@ -50,23 +53,23 @@ build_images() {
   # commit. After that promotion bank 0 becomes the staging bank, which is where
   # the swap image goes. This is the private-bank isolation rule, not a tooling
   # detail: every load was rejected until I obeyed it.
-  python tools/assembler/proto_asm.py programs/uart_tx_8n1_proto.asm --out-dir "$DIR/ch0" --depth "$DEPTH" --channel 0 --bank 1 --tag 0x100 --period $PERIOD --count 10 > "$DIR/gen.log" 2>&1 || return 1
-  python tools/assembler/proto_asm.py programs/uart_tx_8n1_proto.asm --out-dir "$DIR/ch1a" --depth "$DEPTH" --channel 1 --bank 1 --tag 0x200 --period $PERIOD --count 10 >> "$DIR/gen.log" 2>&1 || return 1
+  "$PYTHON" tools/assembler/proto_asm.py programs/uart_tx_8n1_proto.asm --out-dir "$DIR/ch0" --depth "$DEPTH" --channel 0 --bank 1 --tag 0x100 --period $PERIOD --count 10 > "$DIR/gen.log" 2>&1 || return 1
+  "$PYTHON" tools/assembler/proto_asm.py programs/uart_tx_8n1_proto.asm --out-dir "$DIR/ch1a" --depth "$DEPTH" --channel 1 --bank 1 --tag 0x200 --period $PERIOD --count 10 >> "$DIR/gen.log" 2>&1 || return 1
   if [ "$KIND" = spi ]; then
     # The strong case: the peer changes PROTOCOL, not merely program, including
     # its configuration words. A UART image never drives local pin 3, so peer
     # chip-select activity after the swap witnesses the protocol change.
-    python tools/assembler/proto_asm.py programs/spi_master_mode0_proto.asm --out-dir "$DIR/ch1b" --depth "$DEPTH" --channel 1 --bank 0 --tag 0x202 --period 4 --count 16 --width 8 --msb-first >> "$DIR/gen.log" 2>&1 || return 1
+    "$PYTHON" tools/assembler/proto_asm.py programs/spi_master_mode0_proto.asm --out-dir "$DIR/ch1b" --depth "$DEPTH" --channel 1 --bank 0 --tag 0x202 --period 4 --count 16 --width 8 --msb-first >> "$DIR/gen.log" 2>&1 || return 1
   elif [ "$KIND" = trap ]; then
     # CROSS-CHANNEL FAULT ISOLATION. The swap target deliberately runs off the end
     # of its program into TRAP padding, so the peer sequencer traps immediately
     # after the swap. A broken program on one channel must not disturb the other,
     # nor leak fault or error status into it. The fixture lives under tests/
     # because programs/ belongs to the lead.
-    python tools/assembler/proto_asm.py tests/programs/trap_fallthrough_proto.asm --out-dir "$DIR/ch1b" --depth "$DEPTH" --channel 1 --bank 0 --tag 0x203 --period $PERIOD --count 10 >> "$DIR/gen.log" 2>&1 || return 1
+    "$PYTHON" tools/assembler/proto_asm.py tests/programs/trap_fallthrough_proto.asm --out-dir "$DIR/ch1b" --depth "$DEPTH" --channel 1 --bank 0 --tag 0x203 --period $PERIOD --count 10 >> "$DIR/gen.log" 2>&1 || return 1
   else
     # The weaker case, kept as a regression: same protocol, different framing.
-    python tools/assembler/proto_asm.py programs/uart_tx_8n2_proto.asm --out-dir "$DIR/ch1b" --depth "$DEPTH" --channel 1 --bank 0 --tag 0x201 --period $PERIOD --count 11 >> "$DIR/gen.log" 2>&1 || return 1
+    "$PYTHON" tools/assembler/proto_asm.py programs/uart_tx_8n2_proto.asm --out-dir "$DIR/ch1b" --depth "$DEPTH" --channel 1 --bank 0 --tag 0x201 --period $PERIOD --count 11 >> "$DIR/gen.log" 2>&1 || return 1
   fi
   return 0
 }
@@ -83,7 +86,7 @@ run_variant() {
   fi
 
   rm -f "$VVP"
-  sim iverilog.exe -g2012 -s tb_claude_live_swap \
+  sim $IVERILOG -g2012 -s tb_claude_live_swap \
       -Ptb_claude_live_swap.DEPTH="$DEPTH" \
       -Ptb_claude_live_swap.USE_LATCHES="$LATCH" \
       -Ptb_claude_live_swap.PERIOD="$PERIOD" \
@@ -101,7 +104,7 @@ run_variant() {
   [ "$KIND" = trap ] && IMGS="+faultpeer $IMGS"
 
   # --- arm 1: the claim ---
-  sim vvp.exe "$VVP" $IMGS > "$OUT/$TAG.normal.log" 2>&1
+  sim $VVPRUN "$VVP" $IMGS > "$OUT/$TAG.normal.log" 2>&1
   VVP_RC=$?
   if [ "$VVP_RC" -ne 0 ]; then
     echo "  $TAG: TOOL-ERROR simulator exited $VVP_RC, see $OUT/$TAG.normal.log"
@@ -122,7 +125,7 @@ run_variant() {
   fi
 
   # --- arm 2: the negative control ---
-  sim vvp.exe "$VVP" +disturb $IMGS > "$OUT/$TAG.negctl.log" 2>&1
+  sim $VVPRUN "$VVP" +disturb $IMGS > "$OUT/$TAG.negctl.log" 2>&1
   VVP_RC=$?
   if [ "$VVP_RC" -ne 0 ]; then
     echo "  $TAG: TOOL-ERROR simulator exited $VVP_RC, see $OUT/$TAG.negctl.log"

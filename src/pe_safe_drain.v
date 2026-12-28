@@ -58,8 +58,9 @@ module pe_safe_drain #(
     assign commit_accept_o = reset_n_i && (state_q == RUN) && commit_i &&
                              image_ready_i && (timeout_i != 0);
     assign commit_reject_o = reset_n_i && commit_i && !commit_accept_o;
-    assign boundary_capture_o = live && boundary_valid &&
-                                (commit_accept_o || (state_q == DRAIN));
+    // Never in the clock of the commit itself: that would let the host's command decide, in one
+    // clock, whether the running instruction may finish, which was the slowest path on the chip.
+    assign boundary_capture_o = boundary_valid && (state_q == DRAIN) && reset_n_i;
     wire expired = reset_n_i && (state_q == DRAIN) && (remaining_q == 1) && !boundary_capture_o;
     assign timeout_o = expired && !keep_q;
     // A cancelled update disturbs nothing: no effect is refused on this edge.
@@ -99,13 +100,9 @@ module pe_safe_drain #(
                 RUN: begin
                     remaining_q <= 0;
                     if (commit_accept_o) begin
-                        if (boundary_capture_o)
-                            state_q <= HELD;
-                        else begin
-                            state_q <= DRAIN;
-                            remaining_q <= timeout_i;
-                            keep_q <= keep_i;
-                        end
+                        state_q <= DRAIN;
+                        remaining_q <= timeout_i;
+                        keep_q <= keep_i;
                     end
                 end
                 DRAIN: begin

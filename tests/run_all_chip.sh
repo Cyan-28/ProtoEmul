@@ -51,6 +51,8 @@ export -f one
   at60 ethernet-receive-60mhz test_ethernet_duplex receives
   at60 ethernet-answer-60mhz test_ethernet_duplex answers
   chip demo demo_live_swap
+  # Two whole chips side by side: reprogramming one channel must not change the other by one clock.
+  echo 'swap-compare sh flow/live_swap_test.sh'
   chip review3-live test_review3_random live_channels
   chip review3-swap test_review3_random swap_during_bursts
   chip review3-late test_review3_random late_bytes

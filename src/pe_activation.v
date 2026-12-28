@@ -55,8 +55,9 @@ module pe_activation #(
     // REGISTERED error only: never wire combinational timeout into queue abort.
     // On a held activation failure phase_failed is independent of queue readiness.
     assign activation_abort_o = reset_n_i && (error_o || (guard_held && phase_failed));
-    assign staging_locked_o = reset_n_i &&
-        ((!cold && (state_q != RUN)) || commit_accept_o || error_o);
+    // From registers only. The loader itself refuses a word in the clock of the commit, so the
+    // commit is not repeated here, where it would add a long path through the promotion check.
+    assign staging_locked_o = reset_n_i && ((!cold && (state_q != RUN)) || error_o);
     assign active_valid_o = valid_q && !error_o;
     assign target_bank_o = target_q;
     assign expected_tag_o = tag_q;

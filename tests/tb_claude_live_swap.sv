@@ -179,6 +179,7 @@ module tb_claude_live_swap;
                 check(acc_a && !rej_a && !ret_a, "A: load command accepted");
                 @(posedge clk); #1;
                 cmd_a = 1'b0;
+                @(posedge clk); #1;   // the store takes no new word while one is settling
             end else begin
                 cmd_ch_b   = vectors[id*RECORD + 0][0];
                 cmd_bank_b = vectors[id*RECORD + 1][0];
@@ -189,6 +190,7 @@ module tb_claude_live_swap;
                 check(acc_b && !rej_b && !ret_b, "B: load command accepted");
                 @(posedge clk); #1;
                 cmd_b = 1'b0;
+                @(posedge clk); #1;   // the store takes no new word while one is settling
             end
         end
     endtask

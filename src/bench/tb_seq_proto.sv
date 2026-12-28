@@ -49,7 +49,7 @@ module tb_seq_proto;
         enable=0;word_value=16'h4000;#1;check(!retire,"CE blocks ALU retirement");tick;check(accumulator==16'h34a,"CE freezes accumulator");enable=1;
         allowed=0;word_value=16'h2000;#1;check(safe && !retire,"offer visible but capture vetoes retirement");tick;allowed=1;
         word_value=16'h9000 | (DEPTH-1);tick;check(pc==DEPTH-1,"branch to final address");
-        word_value=16'h0000;tick;check(pc==DEPTH && address==0,"fall-through retains out-of-range PC without wrap");
+        word_value=16'h0000;tick;check(pc==DEPTH && address==DEPTH[4:0],"fall-through retains out-of-range PC without wrap");
         word_value=16'h1111;#1;check(!pin && !retire,"out-of-range PC cannot produce pin effect");tick;check(fault,"PC bounds trap");
         word_value=0;tick;check(fault && !retire,"trap sticky without initialization");restart;check(!fault && pc==0 && accumulator==0,"activation initializes execution state");
         grant=0;word_value=16'h3000;tick;check(pc==0,"blocked POP preserves PC");grant=1;tick;check(pc==1,"accepted POP advances once");
