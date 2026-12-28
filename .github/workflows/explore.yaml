@@ -9,10 +9,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: r40, set: '{}'}
-          - {name: r48, set: '{"CLOCK_PERIOD": 20.6}'}
-          - {name: r48-s15, set: '{"CLOCK_PERIOD": 20.6, "PL_RESIZER_SETUP_SLACK_MARGIN": 1.5}'}
-          - {name: r48-s15-slew40, set: '{"CLOCK_PERIOD": 20.6, "PL_RESIZER_SETUP_SLACK_MARGIN": 1.5, "DESIGN_REPAIR_MAX_SLEW_PCT": 40}'}
+          - {name: b40, set: '{}'}
+          - {name: b40-slew40, set: '{"DESIGN_REPAIR_MAX_SLEW_PCT": 40}'}
+          - {name: b48-s15, set: '{"CLOCK_PERIOD": 20.6, "PL_RESIZER_SETUP_SLACK_MARGIN": 1.5}'}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v7
