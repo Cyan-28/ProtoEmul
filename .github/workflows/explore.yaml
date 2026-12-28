@@ -9,9 +9,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - {name: t60, set: '{"CLOCK_PERIOD": 16.5}'}
-          - {name: t60-s10, set: '{"CLOCK_PERIOD": 16.5, "PL_RESIZER_SETUP_SLACK_MARGIN": 1.0}'}
-          - {name: t60-delay, set: '{"CLOCK_PERIOD": 16.5, "PL_RESIZER_SETUP_SLACK_MARGIN": 1.0, "SYNTH_STRATEGY": "DELAY 0"}'}
+          - {name: p60, set: '{"CLOCK_PERIOD": 16.5}'}
+          - {name: p60-s10, set: '{"CLOCK_PERIOD": 16.5, "PL_RESIZER_SETUP_SLACK_MARGIN": 1.0}'}
+          - {name: p48, set: '{"CLOCK_PERIOD": 20.6}'}
     name: ${{ matrix.name }}
     steps:
       - uses: actions/checkout@v7
