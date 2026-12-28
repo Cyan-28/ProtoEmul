@@ -24,7 +24,7 @@ module long_program_fv (input wire clk);
     reg draining, promoting, starting, running, second;
     wire commit_ok, ready, matches, accept, retry, reject, write, store_accept, pending, promoted;
     assign commit_ok = reset_n && commit && ready && !draining && !promoting && !starting;
-    wire locked = draining || promoting || starting || commit_ok;
+    wire locked = draining || promoting || starting;
     wire [IW-1:0] write_index;
     wire [15:0] write_data;
     wire [1:0] active, valid;
@@ -87,7 +87,9 @@ module long_program_fv (input wire clk);
             target_whole: assert (whole[!fetch_bank] && held_tag[!fetch_bank] == held_tag[active[0]]);
             target_untouched: assert (age == 0 || written != !fetch_bank);
         end
-        if (second && !locked && command) asked_to_retry: assert (retry && !accept && !reject);
+        // The store's lock starts a clock after a commit, so the loader must hold off by itself.
+        if (commit_ok) no_write_at_commit: assert (!write && !accept);
+        if (second && !locked && !commit_ok && command) asked_to_retry: assert (retry && !accept && !reject);
         c_long: cover (second && running && active[0]);
         c_race: cover (second && running && !valid[!active[0]]);       // reload began on the same edge
         c_swap: cover (running && active == 2'b00 && $past(starting) && whole == 2'b11);

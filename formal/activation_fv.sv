@@ -134,9 +134,6 @@ module activation_fv #(
                 assert (pin_hold);
             end
 
-            // AC7: accepting a commit locks staging on that same edge.
-            if (commit_accept) assert (staging_locked);
-
             // AC8: acceptance and rejection of a commit are exclusive.
             assert (!(commit_accept && commit_reject));
 
@@ -153,6 +150,10 @@ module activation_fv #(
             // fault and tag inputs are subsequently repaired.
             if ($past(error)) assert (error);
 
+            // AC7: staging is locked from the clock after a commit. In the clock of the commit the
+            // loader refuses words by itself (long_program_fv, loader_fv).
+            if ($past(commit_accept)) assert (staging_locked);
+
             // AC11: PROMOTION, INIT AND SUCCESS EACH OCCUR ONCE. None may repeat
             // on the immediately following edge, because the phase advances.
             if ($past(promote)) assert (!promote);
@@ -166,7 +167,7 @@ module activation_fv #(
             if ($past(cancel)) begin
                 assert (active_valid == $past(active_valid));
                 assert (!error && !held && !promote && !initialize && !activation_success);
-                assert (staging_locked == commit_accept);
+                assert (!staging_locked);
             end
 
             // AC12: the frozen target and tag do not move while an activation is
