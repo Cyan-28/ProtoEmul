@@ -49,6 +49,12 @@ module pe_spi_host #(
     wire [1:0] byte_select=later ? left_q-2'd1 : (multiple ? opcode[1:0] : 2'd0);
     wire space=FIFO_DEPTH-{{(32-FW){1'b0}},tx_count_i[ch*FW +: FW]} > {30'b0,opcode[1:0]};
     wire stored={{(32-FW){1'b0}},rx_count_i[ch*FW +: FW]} > {30'b0,opcode[1:0]};
+    // Room for queues of up to 32 bytes in the status words.
+    reg [5:0] tx_level,rx_level;
+    always @* begin
+        tx_level=0; tx_level[0 +: FW]=tx_count_i[ch*FW +: FW];
+        rx_level=0; rx_level[0 +: FW]=rx_count_i[ch*FW +: FW];
+    end
     wire flushed=opcode[3] ? rx_retry_i[ch] : tx_retry_i[ch];
     wire enabled_command=reset_n_i && command_i && legal;
     wire control_write=enabled_command && opcode==8'h01;
@@ -122,21 +128,21 @@ module pe_spi_host #(
                 payload[4]=valid_i[ch]; payload[5]=error_i[ch];
                 payload[6]=seq_fault_i[ch]; payload[7]=rx_overflow_i[ch];
                 payload[8]=runtime_active_i[ch]; payload[14:9]=pc_i[ch*6 +: 6];
-                payload[15 +: FW]=tx_count_i[ch*FW +: FW];
-                if(EXTENDED!=0) payload[20]=second_i[ch];
+                payload[19:15]=tx_level[4:0];
+                if(EXTENDED!=0) payload[21:20]={tx_level[5],second_i[ch]};
                 if(arg==1) begin
                     payload=0;
                     payload[15:0]=resident_tag_i[ch*16 +: 16];
-                    payload[18:16]=rx_count_i[ch*FW +: 3];
+                    payload[18:16]=rx_level[2:0];
                     payload[19]=active_bank_i[ch]; payload[20]=valid_i[ch];
                     payload[21]=error_i[ch]; payload[22]=channel_reset_n_o[ch];
                     payload[23]=execution_enable_o[ch]; payload[24]=update_pending_i[ch];
                     payload[25]=timeout_seen_q[ch];
-                    if(EXTENDED!=0) payload[27:26]=rx_count_i[ch*FW+FW-1 -: 2];
+                    if(EXTENDED!=0) payload[28:26]=rx_level[5:3];
                 end else if(arg==2) begin
                     payload=0;
-                    payload[0 +: FW]=rx_count_i[ch*FW +: FW];
-                    payload[8 +: FW]=tx_count_i[ch*FW +: FW];
+                    payload[5:0]=rx_level;
+                    payload[13:8]=tx_level;
                     payload[20:16]=line_status_i;
                 end
             end else if (opcode==8'h01) result=OK;

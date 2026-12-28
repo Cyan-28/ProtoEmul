@@ -8,7 +8,7 @@ from dataclasses import dataclass, field
 
 
 DEPTH = 48
-CAPACITY = 16
+CAPACITY = 32
 MASK32 = 0xFFFFFFFF
 
 
@@ -254,7 +254,8 @@ class Channel:
             flags = (self.released, self.enabled, self.bank, self.staged is not None,
                      self.image is not None and not self.error, self.error, self.fault,
                      self.overflow, self.transfer is not None)
-            return sum(flag << index for index, flag in enumerate(flags)) | (self.pc & 63) << 9 | self.tx.used << 15
+            return sum(flag << index for index, flag in enumerate(flags)) | (self.pc & 63) << 9 \
+                | (self.tx.used & 31) << 15 | (self.tx.used >> 5) << 21
         if page == 1:
             flags = (self.bank, self.image is not None and not self.error, self.error,
                      self.released, self.enabled, False, self.timeout)

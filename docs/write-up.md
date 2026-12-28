@@ -89,12 +89,12 @@ flowchart TB
   subgraph A["Channel 0"]
     a1["Active and spare program, 48 words each"] --> a2["Sequencer, one instruction a clock"]
     a2 --> a3["Timer, counter, shift register"]
-    a4["16-byte send and receive queues"] --- a2
+    a4["32-byte send and receive queues"] --- a2
   end
   subgraph B["Channel 1"]
     b1["Active and spare program, 48 words each"] --> b2["Sequencer, one instruction a clock"]
     b2 --> b3["Timer, counter, shift register"]
-    b4["16-byte send and receive queues"] --- b2
+    b4["32-byte send and receive queues"] --- b2
   end
   line["Shared packet line engine: line code, stuffing, CRC, sync, end marker"]
   A <--> line
@@ -176,7 +176,7 @@ replacing running logic, comes from the author's MSc thesis on a reconfigurable 
 - Receiving Ethernet needs a 40 MHz clock. It works in simulation, but no layout at that speed has
   finished yet; at 20 MHz Ethernet can only send. CAN cannot acknowledge, and USB is low speed with two endpoints.
 - I2C is controller only.
-- Only one channel can use the packet engine at a time, and queues hold 16 bytes. An Ethernet frame
+- Only one channel can use the packet engine at a time, and queues hold 32 bytes. An Ethernet frame
   carries at most 15 bytes from the host; the program fills the rest.
 - The test peers are our own models of the published standards. Real devices may differ.
 - Continuous UART reception at 32 clocks per bit tolerates 2% of speed difference, and

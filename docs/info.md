@@ -18,7 +18,7 @@ before a host-set deadline, the channel stops and reports an error. The other
 channel keeps running throughout.
 
 Uploads carry a CRC-16, so the hardware refuses to activate an incomplete or
-corrupted image. Each channel also has 16-byte transmit and receive queues, a
+corrupted image. Each channel also has 32-byte transmit and receive queues, a
 programmable bit-rate timer, a shift engine and open-drain output support.
 
 One channel at a time can also use the packet line engine. It handles the parts of

@@ -124,4 +124,4 @@ another `QUALIFY` could finish without waiting.
   being replaced it answers every read with NAK, so the PC waits and tries again.
 - If a PC misses the acknowledgement of a SETUP and repeats it before the host software has
   read the first copy, the queue is full and the chip stays silent until it is read.
-- Queues hold 16 bytes. Longer packets need the program to generate the rest, as the Ethernet example does.
+- Queues hold 32 bytes. Longer packets need the program to generate the rest, as the Ethernet example does.
