@@ -30,6 +30,14 @@ export -f one
   chip keyboard-fast test_usb_keyboard rate_error=0.015
   chip keyboard-wait test_usb_keyboard waiting_report
   chip keyboard-unknown test_usb_keyboard unknown_requests
+  # The same USB tests at the clock Ethernet receive needs.
+  at40() { echo "$1 USB_CLOCK_HZ=40000000 \$PYTHON tests/chip/run.py out/$1 $2 '$3'"; }
+  at40 usb-slow-40mhz test_usb rate_error=-0.015
+  at40 usb-exact-40mhz test_usb 'rate_error=0.0$'
+  at40 usb-fast-40mhz test_usb rate_error=0.015
+  at40 keyboard-setup-40mhz test_usb_keyboard set_up
+  at40 keyboard-slow-40mhz test_usb_keyboard rate_error=-0.015
+  at40 keyboard-fast-40mhz test_usb_keyboard rate_error=0.015
   chip demo demo_live_swap
   chip review3-live test_review3_random live_channels
   chip review3-swap test_review3_random swap_during_bursts
