@@ -71,6 +71,12 @@ class LiveChannel(Channel):
             self.pending, self.valid, self.hold, self.settle = None, True, -1, 2
         self.hold += 1
 
+    def finish_stop(self):
+        if self.stopping and self.transfer is not None:
+            self.received = self.received_bits()
+            self.transfer = None
+        self.stopping = False
+
     def step(self, cycle, pins):
         if self.failing:              # the error shows one clock before the request is dropped
             self.pending, self.failing = None, False
@@ -89,6 +95,7 @@ class LiveChannel(Channel):
                 met["deadline"] += 1
                 self.error = self.timeout = self.failing = True
                 self.valid = self.safe = False
+                self.finish_stop()    # a STOP on the clock before still ends its transfer
                 return
             self.deadline = self.deadline - 1 if self.deadline else self.pending[2]
         if self.error:

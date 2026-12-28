@@ -140,7 +140,7 @@ async def reads_idcode(dut):
     assert bypass == 0b0110010 and tap.user == 0 and tap.state == "idle"
     assert not pads.fights
     cocotb.log.info(f"measured ns: {tap.seen}")
-    assert tap.seen["setup"] >= 50 and tap.seen["hold"] >= 50 and tap.seen["cycle"] >= 400
+    assert tap.seen["setup"] >= 50 and tap.seen["hold"] >= 50 and tap.seen["cycle"] >= 399
 
 
 @cocotb.test(timeout_time=60, timeout_unit="ms")

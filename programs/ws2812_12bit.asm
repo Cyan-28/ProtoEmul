@@ -9,33 +9,29 @@ main:   SAFE
 byte:   POP
         ORI 0x100               ; bit 12 after one digit, bit 16 after two
 digit:  SETLOOP 4
-        QUALIFY 0, 0, 1
+        QUALIFY 0, 0, 2
+        NOP
         JMP one
 pad1:   QUALIFY 0, 0, 3
 one:    PIN 1, 1, 1
         XFER 1
         WAIT
-        NOP
-        NOP
-        NOP
-        NOP
-        NOP
+        RXFER 1
+        WAIT
         PIN 1, 0, 1
         SHL 1
         LOOP pad1
         SHR 4                   ; the same digit again
         SETLOOP 4
-        QUALIFY 0, 0, 1
+        QUALIFY 0, 0, 2
+        NOP
         JMP two
 pad2:   QUALIFY 0, 0, 3
 two:    PIN 1, 1, 1
         XFER 1
         WAIT
-        NOP
-        NOP
-        NOP
-        NOP
-        NOP
+        RXFER 1
+        WAIT
         PIN 1, 0, 1
         SHL 1
         LOOP pad2
@@ -46,6 +42,6 @@ dry:    JIF TXDATA byte
         QUALIFY 0, 0, 3
         LOOP dry
         SETLOOP 255
-latch:  QUALIFY 0, 0, 12
+latch:  QUALIFY 0, 0, 7
         LOOP latch
         JMP main

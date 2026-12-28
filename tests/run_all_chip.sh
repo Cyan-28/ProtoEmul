@@ -50,9 +50,15 @@ export -f one
   at60 usb-full-fast-60mhz test_usb side=fast
   at60 ethernet-receive-60mhz test_ethernet_duplex receives
   at60 ethernet-answer-60mhz test_ethernet_duplex answers
-  chip demo demo_live_swap
+  at60 demo demo_live_swap
+  at60 showcase test_showcase
+  for name in poor_line close_frames; do
+    chip ethernet-$name test_ethernet_stress $name
+    at60 ethernet-$name-60mhz test_ethernet_stress $name
+  done
   # Two whole chips side by side: reprogramming one channel must not change the other by one clock.
   echo 'swap-compare sh flow/live_swap_test.sh'
+  echo 'wide-select WIDE_SELECT=1 $PYTHON tests/chip/run.py out/wide-select test_review3_random swap_during_bursts'
   chip review3-live test_review3_random live_channels
   chip review3-swap test_review3_random swap_during_bursts
   chip review3-late test_review3_random late_bytes
@@ -64,7 +70,13 @@ export -f one
   chip swap-stop test_swap_under_load without_keep
   chip i2c-standard test_i2c_speed name=standard
   chip i2c-fast test_i2c_speed name=fast
-  for name in long_programs review3_repros i2c_hold timed_waits bursts packets_gate ethernet spi_modes review_repros review2_repros random line_random older_programs nec_ir can onewire ws2812 jtag swd ps2 mdio; do chip $name test_$name; done
+  for name in long_programs review3_repros i2c_hold timed_waits bursts packets_gate ethernet spi_modes review_repros review2_repros random line_random older_programs nec_ir can onewire jtag swd ps2 mdio; do chip $name test_$name; done
+  # The same programs from the 60 MHz clock that full-speed USB and Ethernet share.
+  for name in can onewire ws2812 jtag swd ps2 mdio; do at60 $name-60mhz test_$name; done
+  at60 nec_ir-60mhz-both test_nec_ir both_directions
+  at60 nec_ir-60mhz-wrong test_nec_ir mistakes_are_noticed
+  at60 nec_ir-60mhz-cut test_nec_ir cut_off_frame
+  at40 ws2812-40mhz test_ws2812 -
 } | xargs -P "$JOBS" -d '\n' -I{} bash -c 'one "$1"' _ {}
 if [ -f out/failed ]; then echo "FAILED: $(tr '\n' ' ' < out/failed)"; exit 1; fi
 echo "PASS all"

@@ -176,7 +176,7 @@ async def debug_port(dut):
 
     @bridge
     def software():
-        load(client, 1, program("swd_host"), 1, 4, first=True)
+        load(client, 1, program("swd_host"), 1, 1, first=True)
         swd.connect()
         assert swd.read(0) == (OK, DPIDR), target.log
         assert swd.write(4, 0x50000001) == OK
@@ -203,8 +203,9 @@ async def debug_port(dut):
     assert not target.bad and not pads.fights, (target.bad, pads.fights)
     assert not any(entry[0] == "ignored" for entry in target.log), target.log
     cocotb.log.info(f"measured ns: {target.seen}")
-    assert target.seen["setup"] >= 50 and target.seen["hold"] >= 50
-    assert min(target.seen["high"], target.seen["low"]) >= 100
+    # ADIv5 asks for clock phases of at least 10 ns.
+    assert target.seen["setup"] >= 50 and target.seen["hold"] >= 30
+    assert min(target.seen["high"], target.seen["low"]) >= 30
     assert target.seen["longest pause"] < 500_000, "ADIv5 allows a clock phase of 500 us"
 
 
@@ -216,7 +217,7 @@ async def mistakes_are_noticed(dut):
 
     @bridge
     def identify(tag, text, connect=swd.connect):
-        load(client, 1, text, tag, 4, first=tag == 1)
+        load(client, 1, text, tag, 1, first=tag == 1)
         connect()
         return swd.read(0)
     # No line reset: the target stays silent and the pull-up reads as 7.

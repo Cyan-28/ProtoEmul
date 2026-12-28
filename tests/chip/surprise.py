@@ -15,6 +15,8 @@ from proto_asm import assemble, make_image  # noqa: E402
 from spi_client import SpiClient  # noqa: E402
 
 CLOCK_NS = 50
+# The settings in these tests are for 20 MHz. At another clock (USB_CLOCK_HZ) load() stretches them.
+SCALE = chip.CLOCK_HZ / 20_000_000
 
 
 def now():
@@ -120,8 +122,15 @@ async def boot(dut):
     return pads, SpiClient(exchange, depth=48)
 
 
-def load(client, channel, text, tag, period, first=False, **config):
-    """Upload and start a program. first releases the channel from reset."""
+def load(client, channel, text, tag, period, first=False, exact=False, **config):
+    """Upload and start a program. first releases the channel from reset.
+
+    exact: the settings are for the clock in use already.
+    """
+    if not exact:
+        period = round(period * SCALE)
+        if "first_delay" in config:
+            config["first_delay"] = round(config["first_delay"] * SCALE)
     if first:
         client.control(channel)
     bank = int(not client.status(channel)["bank"])
