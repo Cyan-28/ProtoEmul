@@ -12,7 +12,7 @@ module pe_pin_bank #(
     output wire write_accept_o,
     output reg [PINS-1:0] data_o, output reg [PINS-1:0] oe_o
 );
-    assign write_accept_o = reset_n_i && !hold_i && write_i;
+    assign write_accept_o = !hold_i && write_i;
     always @(posedge clk_i or negedge reset_n_i) begin
         if (!reset_n_i) begin data_o <= RESET_DATA; oe_o <= 0; end
         else if (write_accept_o) begin

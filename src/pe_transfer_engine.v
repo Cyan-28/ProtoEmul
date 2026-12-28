@@ -47,7 +47,7 @@ module pe_transfer_engine #(
     assign quiescent_o = !active_o;
     // Readiness is independent of final safety grants; the guard must see an
     // offered effect before deciding whether capture wins this edge.
-    assign launch_ready_o = reset_n_i && !initialize_i && !active_o && legal &&
+    assign launch_ready_o = !initialize_i && !active_o && legal &&
                             !stop_q;  // a late stop must not cancel a new transfer
     assign launch_effect_o = launch_i && launch_ready_o;
     assign launch_invalid_o = reset_n_i && launch_i && !legal;

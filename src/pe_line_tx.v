@@ -53,7 +53,7 @@ module pe_line_tx #(
     wire stuff_now = (stuff_i != 0) && (ones_q == stuff_i);
     wire need_byte = (state_q == S_DATA) && (left_q == 0);
     wire starting = (state_q == S_IDLE) && !busy_o && valid_i;
-    assign ready_o = reset_n_i && enable_i && (starting || (bit_slot && need_byte && !stuff_now));
+    assign ready_o = enable_i && (starting || (bit_slot && need_byte && !stuff_now));
 
     wire take = need_byte && valid_i;
     wire data_bit = (left_q != 0) ? shift_q[0] : data_i[0];

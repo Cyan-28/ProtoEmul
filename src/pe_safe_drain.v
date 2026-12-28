@@ -49,19 +49,19 @@ module pe_safe_drain #(
     wire boundary_valid;
     wire accepted_effect;
 
-    assign live = reset_n_i && ((state_q == RUN) || (state_q == DRAIN));
+    assign live = (state_q == RUN) || (state_q == DRAIN);
     // A SAFE with an attached effect cannot create a new usable declaration.
     // Quiescence describes pre-edge pending work, excluding new launch requests.
     assign fresh_safe = execution_enable_i && safe_request_i && quiescent_i &&
                         !instruction_effect_i && !autonomous_effect_i;
     assign boundary_valid = quiescent_i && (safe_q || fresh_safe);
-    assign commit_accept_o = reset_n_i && (state_q == RUN) && commit_i &&
+    assign commit_accept_o = (state_q == RUN) && commit_i &&
                              image_ready_i && (timeout_i != 0);
     assign commit_reject_o = reset_n_i && commit_i && !commit_accept_o;
     // Never in the clock of the commit itself: that would let the host's command decide, in one
     // clock, whether the running instruction may finish, which was the slowest path on the chip.
-    assign boundary_capture_o = boundary_valid && (state_q == DRAIN) && reset_n_i;
-    wire expired = reset_n_i && (state_q == DRAIN) && (remaining_q == 1) && !boundary_capture_o;
+    assign boundary_capture_o = boundary_valid && (state_q == DRAIN);
+    wire expired = (state_q == DRAIN) && (remaining_q == 1) && !boundary_capture_o;
     assign timeout_o = expired && !keep_q;
     // A cancelled update disturbs nothing: no effect is refused on this edge.
     assign cancel_o = expired && keep_q;
@@ -75,7 +75,7 @@ module pe_safe_drain #(
     assign accepted_effect = instruction_effect_accept_o || autonomous_effect_accept_o;
     // A just-retiring SAFE may supply the captured boundary on this same edge.
     assign safe_accept_o = live && fresh_safe && !timeout_o;
-    assign release_o = reset_n_i && (state_q == HELD) &&
+    assign release_o = (state_q == HELD) &&
                        activation_complete_i && !activation_failed_i;
 
     assign safe_o = safe_q;

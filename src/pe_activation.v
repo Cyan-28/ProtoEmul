@@ -38,26 +38,35 @@ module pe_activation #(
     wire guard_instruction, guard_autonomous, guard_safe;
     wire phase_held = (state_q == PROMOTE) || (state_q == INIT) || (state_q == CHECK);
     wire selection_ok = (active_bank_i == target_q);
-    wire resident_ok = selection_ok && resident_valid_i && (resident_tag_i == tag_q);
+    // The new bank is selected from INIT on and its identity is locked, so CHECK can use the
+    // comparison made in INIT. Comparing in CHECK itself would put a sixteen-bit comparison in
+    // front of the queues and so of every instruction.
+    reg resident_ok_q;
+    always @(posedge clk_i or negedge reset_n_i)
+        if (!reset_n_i) resident_ok_q <= 0;
+        else resident_ok_q <= selection_ok && resident_valid_i && (resident_tag_i == tag_q);
     wire phase_failed = phase_held && (activation_fault_i ||
         ((state_q == PROMOTE) && (selection_ok || !promote_accept_i)) ||
         ((state_q == INIT) && !selection_ok) ||
-        ((state_q == CHECK) && !resident_ok));
+        ((state_q == CHECK) && !(selection_ok && resident_ok_q)));
 
     // No feedback from acceptance to the request. A rejected promotion fails
     // closed; this fixed-latency local interface does not support backpressure.
-    assign promote_o = reset_n_i && (state_q == PROMOTE) && guard_held &&
+    // Reset is not repeated in these or in the other handshakes of a channel: every register
+    // they reach is held by the same reset, and mixing it in made it a slow path of its own.
+    assign promote_o = (state_q == PROMOTE) && guard_held &&
                        !guard_error && !activation_fault_i && !selection_ok;
-    assign initialize_o = reset_n_i && (state_q == INIT) && guard_held &&
-                          !guard_error && !phase_failed;
-    assign activation_success_o = reset_n_i && (state_q == CHECK) && guard_held &&
+    // The part of phase_failed that applies in INIT, to keep the rest out of this path.
+    assign initialize_o = (state_q == INIT) && guard_held &&
+                          !guard_error && !activation_fault_i && selection_ok;
+    assign activation_success_o = (state_q == CHECK) && guard_held &&
                                   !guard_error && !phase_failed;
     // REGISTERED error only: never wire combinational timeout into queue abort.
     // On a held activation failure phase_failed is independent of queue readiness.
-    assign activation_abort_o = reset_n_i && (error_o || (guard_held && phase_failed));
+    assign activation_abort_o = error_o || (guard_held && phase_failed);
     // From registers only. The loader itself refuses a word in the clock of the commit, so the
     // commit is not repeated here, where it would add a long path through the promotion check.
-    assign staging_locked_o = reset_n_i && ((!cold && (state_q != RUN)) || error_o);
+    assign staging_locked_o = (!cold && (state_q != RUN)) || error_o;
     assign active_valid_o = valid_q && !error_o;
     assign target_bank_o = target_q;
     assign expected_tag_o = tag_q;

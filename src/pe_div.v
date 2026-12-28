@@ -16,10 +16,10 @@ module pe_div #(
     reg [WIDTH-1:0] remaining_q, period_q;
     assign active_o = active_q;
     assign remaining_o = remaining_q;
-    assign start_accept_o = reset_n_i && start_i && !stop_i && !active_q &&
+    assign start_accept_o = start_i && !stop_i && !active_q &&
                             (first_delay_i != 0) && (!periodic_i || period_i != 0);
     assign start_reject_o = reset_n_i && start_i && !start_accept_o;
-    assign event_valid_o = reset_n_i && active_q && !stop_i && enable_i && (remaining_q == 1);
+    assign event_valid_o = active_q && !stop_i && enable_i && (remaining_q == 1);
     assign event_accept_o = event_valid_o && event_ready_i;
     always @(posedge clk_i or negedge reset_n_i) begin
         if (!reset_n_i) begin

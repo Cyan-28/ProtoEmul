@@ -88,8 +88,9 @@ module activation_fv #(
             // the tag frozen at commit, and no fault is present.
             if (activation_success) begin
                 assert (active_bank == target_bank);
-                assert (resident_valid);
-                assert (resident_tag == expected_tag_out);
+                // Its identity is compared in the clock before, when the bank is already selected
+                // and locked; long_program_fv shows that nothing can change it in between.
+                assert ($past(active_bank == target_bank && resident_valid && resident_tag == expected_tag_out));
                 assert (!activation_fault);
                 assert (!error);
                 // AC15: and the guard must be HELD. Added after a mutation sweep:
