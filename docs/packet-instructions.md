@@ -119,7 +119,7 @@ another `QUALIFY` could finish without waiting.
 - On a Manchester line `LGET` reports the end of a bad, empty packet whenever a whole bit passes
   without an edge, so a program should wait for the pin to move before `LNEXT`.
 - A sent symbol takes exactly one system clock, or two or more. A received one needs at
-  least two. Low-speed USB is tested at 20 and 40 MHz, full-speed USB at 48 MHz.
+  least two. Low-speed USB is tested at 20 and 40 MHz, full-speed USB at 48 and 60 MHz.
 - Bytes are sent and received least significant bit first.
 - The USB program has endpoint 0 and one endpoint to the PC. While its second half is
   being replaced it answers every read with NAK, so the PC waits and tries again.

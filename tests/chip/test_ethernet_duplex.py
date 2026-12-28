@@ -1,4 +1,4 @@
-"""10BASE-T in both directions at the chip's pins, at 40 MHz, against an independent encoder and decoder."""
+"""10BASE-T in both directions at the chip's pins, at 40 or 60 MHz, against an independent encoder and decoder."""
 import binascii
 import os
 from pathlib import Path
@@ -15,9 +15,12 @@ import test_usb as chip  # noqa: E402
 from test_ethernet import frame_bytes, record  # noqa: E402
 import line_config  # noqa: E402
 
-CLOCK_PS = 25_000
-PERIOD = 200   # shortened from 10160 so that the test sees many link pulses: one in 315 us
+CLOCK_HZ = int(os.environ.get("ETH_CLOCK_HZ", "40000000"))
+CLOCK_PS = 2 * round(5e11 / CLOCK_HZ)
+PERIOD = 200 * CLOCK_HZ // 40_000_000   # shortened from 10160 so that the test sees many link pulses: one in 315 us
 PROGRAM = (ROOT / "programs/ethernet_10base_t.asm").read_text(encoding="utf-8")
+if CLOCK_HZ == 60_000_000:
+    PROGRAM = line_config.ethernet_at_60_mhz(PROGRAM)
 ADDRESS = bytes.fromhex("020000000001")
 BROADCAST = b"\xff" * 6
 SEED = int(os.environ.get("ETH_SEED", "1227"))
@@ -65,7 +68,7 @@ async def boot(dut):
     @bridge
     def setup():
         client.control(0)
-        client.line_setup(line_config.ethernet_10base_t(40_000_000), channel=0)
+        client.line_setup(line_config.ethernet_10base_t(CLOCK_HZ), channel=0)
         client.line_word(8, ADDRESS[4] << 8 | ADDRESS[5])  # MATCH0
         client.line_word(9, 0xFFFF)  # MATCH1
         chip.load(client, 0, PROGRAM, 1, PERIOD)

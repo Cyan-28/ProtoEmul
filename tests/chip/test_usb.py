@@ -32,7 +32,7 @@ def seconds():
 
 CLOCK_PS = 2 * round(5e11 / CLOCK_HZ)  # the clock generator needs an even number
 # The replies wait for this: about one bit at low speed, half a bit at full speed.
-USB_PERIOD = CLOCK_HZ // 24_000_000 if FULL else 16 * CLOCK_HZ // 20_000_000
+USB_PERIOD = CLOCK_HZ // 20_000_000 if FULL else 16 * CLOCK_HZ // 20_000_000
 LINE = (line_config.usb_full_speed if FULL else line_config.usb_low_speed)(CLOCK_HZ)
 IDLE = (1, 0) if FULL else (0, 1)  # from the device's pull-up on D+ or D-
 # Largest clock error and edge jitter the host model uses. Full speed allows 0.25%, and

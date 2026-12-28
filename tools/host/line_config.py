@@ -32,15 +32,24 @@ def usb_low_speed(clock_hz):
 
 
 def usb_full_speed(clock_hz):
-    """The same as low speed but for the rate and the idle level, which is D+ high. Needs 48 MHz."""
+    """The same as low speed but for the rate and the idle level, which is D+ high. Needs 48 or 60 MHz."""
     return words(clock_hz, 12e6, NRZI, stuff=6, idle_level=1, eop_level=1, eop_zero=2, eop_drive=1,
                  tx_skip=2, rx_skip=1, poly=0xA001, residue=0xB001, crc_bits=16, sync=0x80)
 
 
 def ethernet_10base_t(clock_hz):
-    """Sends on pins 0 and 1 at 20 or 40 MHz. Receives on pins 2 and 3, and needs 40 MHz for that."""
+    """Sends on pins 0 and 1 at 20 or 40 MHz. Receives on pins 2 and 3, and needs 40 or 60 MHz for that."""
     return words(clock_hz, 20e6, MANCHESTER, eop_drive=6, eop_level=1, tx_skip=8, poly=0xEDB88320,
                  residue=0xDEBB20E3, crc_bits=32, sync=0xD5, high_pins=1)
+
+
+def ethernet_at_60_mhz(program):
+    """The source of ethernet_10base_t.asm with its counted delays made right for 60 MHz."""
+    for old, new in (("        NOP\n" * 3, "        NOP\n" * 5),              # 100 ns link pulse
+                     ("gap:    NOP ", "gap:    NOP\n        NOP ")):      # 12.8 us between frames
+        assert program.count(old) == 1
+        program = program.replace(old, new)
+    return program
 
 
 def usb_token(address, endpoint):
