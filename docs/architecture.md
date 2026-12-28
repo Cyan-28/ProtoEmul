@@ -1,479 +1,325 @@
-# Architecture direction after review
+# Architecture
 
-Revised 16 September 2026. This records the planning decisions and proof obligations.
-The user has subsequently authorized local implementation. The first
-[storage/SHIFT benchmark](gpt-benchmark-handoff.md) is implemented and passes its
-developer smoke tests; full-channel RTL, model, ISA, physical results and proofs
-remain outstanding.
-The [SAFE/drain guard handoff](gpt-guard-handoff.md), added 17 September, supplies
-an implemented event-level arbiter/watchdog component with passing developer tests.
-It still requires complete channel integration and independent verification.
-The [proposal](../protocol-emulator-proposal.md) owns scope, area comparisons and schedule.
+The chip has two independent channels of four pins. Each runs a small program that decides which
+serial protocol those pins speak, and the host can replace either program while the other channel
+keeps running. Three ideas carry the design:
 
-24 September implementation extension: the [activation controller](gpt-activation-handoff.md)
-now orders bank promotion, one-cycle execution initialization, resident checks and
-release after SAFE capture. Two-controller developer tests use the real program
-store, queues and pin registers. Loader/CRC, banked configuration/metadata and the
-execution engine are still missing; this is not yet complete-image activation.
+- A program sets up a transfer, and a timer and shift register then move the bits without it.
+- Work too fast for instructions, such as line coding and CRCs, is done by a packet engine that is
+  configured with numbers and knows no protocol by name.
+- A program is replaced only at a point it has itself declared safe. Hardware enforces that rule,
+  and a deadline bounds the wait.
 
-The [local-reset extension](gpt-local-reset-handoff.md) adds independent bank-pointer
-and pending-write reset to the integrated store. Two-channel tests preserve peer
-fetch, queues and drivers while one channel resets and reloads. Loader invalidation
-is still supplied by the fixture; reset-source timing and runtime reset integration
-remain obligations. The fixed storage-area benchmark remains unchanged.
+It runs at 60 MHz in 8x4 Tiny Tapeout tiles on IHP CMOS5L. File names below are in `src/`.
 
-The [runtime extension](gpt-runtime-handoff.md) connects synchronous activation
-initialization to DIV/CNT/SHIFT/EDGE and validates their common launch bundle.
-It clears observable primitive state, re-primes held input history and preserves
-pins/queues. Sequencer PC/entry initialization remains to implement.
+## The whole chip
 
-The [loader extension](gpt-loader-handoff.md) now implements per-channel transfer
-progress/CRC and banked tag/validity, with actual reset invalidation. Its test
-fixture loads and activates program-only images through the real store/controller.
-An explicit development checksum envelope supports testing; complete-image
-serialization and host framing remain deferred to the gated design phase.
-
-The [channel assembly](gpt-channel-handoff.md) connects the loader, activation,
-runtime, queues and registered pins, with actual private storage shared between
-two instances. Tests check peer transfer cadence during load/swap/reset. Execution
-actions remain external test inputs; no sequencer decodes the loaded words yet.
-
-25 September: [banked configuration and startup data](gpt-config-image-handoff.md)
-now accompany each program bank. A configured development fixture includes the
-tail in the loader CRC, selects it with the same pointer as program storage and
-uses loaded timing/format for real transfers. Startup data is captured during
-initialization; executable PC/entry semantics and final image encoding remain open.
-
-The [input-path extension](gpt-input-handoff.md) adds optional two-stage sampling
-of each channel's four external pins. In this mode, transfer launch waits for two
-post-activation settling clocks while EDGE history is refreshed. RX samples the
-same synchronized levels. This does not implement UART idle/start qualification,
-lossless reception, host clock-domain crossing or physical CDC signoff.
-
-The separate [UART RX demo](gpt-uart-rx-handoff.md) now implements fixed 8N1
-start/data/stop sampling and FIFO delivery using the generic primitives. Recovery
-after reset/activation/errors requires a ten-bit idle gap; continuous unqualified
-traffic may be discarded indefinitely. This is tested framing control, not a
-program executed by the channel. The final receive program and integration remain open.
-
-## 1. Baseline decisions
-
-Implementation experiment, 25 September: the
-[programmable UART prototype](gpt-programmable-proto-handoff.md) now fetches and
-executes stored words through the existing channel grants. Both 12-word UART TX
-programs fit the candidate 16/32-word banks and pass live-replacement wire tests.
-This is a provisional encoding/program-fit experiment, not a passed area gate or
-frozen ISA. Entry remains fixed at PC zero; RX/SPI/I2C programs and complete
-configuration/exception semantics remain open. Earlier "no sequencer" statements
-above describe the preceding milestones rather than this new prototype.
-
-26 September: the [programmable receive extension](gpt-programmable-rx-handoff.md)
-adds generic input waits/qualification, receive-only transfers, RX capture, bit
-branches, right shift and FIFO delivery. A separate 12-word 8N1 program passes
-wire tests with an idle gap between frames. Continuous/full-duplex receive and
-SPI/I2C program fit remain open. Qualifier state and the receive datapath require
-new full-top measurements; earlier TX-only area results do not cover this change.
-
-The subsequent [streaming RX extension](gpt-streaming-rx-handoff.md) uses generic
-TRYPUSH plus a changed software return path for back-to-back 8N1 frames. A full
-FIFO drops a complete new byte and sets per-channel overflow status. Initial and
-error recovery still require an idle gap; full-duplex and SPI/I2C fit remain open.
-
-The [SPI experiment](gpt-programmable-spi-handoff.md) adds an opt-in paired-phase
-transfer mode to the same runtime. An 11-word program controls CS and performs
-full-duplex eight-bit mode-0 transactions on local MOSI/SCLK/MISO/CS pins. The
-new pin multiplexers and phase state require updated physical evidence. This
-establishes a narrow SPI program fit. The subsequent
-[burst programs](gpt-spi-burst-handoff.md) hold CS across two or four bytes using
-the same RTL, with program costs of 16 and 26 words. SCLK pauses low between
-bytes; host starvation/backpressure can delay SAFE or exhaust a pending watchdog.
-Responses arrive per byte and a failed transaction may have delivered a prefix.
-The unrolled four-byte example does not fit the 16-word candidate. The subsequent
-[bounded loop extension](gpt-sequencer-loop-handoff.md) adds one private 8-bit
-counter per sequencer and fits fixed 1..255-byte SPI bursts in 13 words.
-SETLOOP/LOOP update only on retirement and clear on reset/activation; they do not
-change the accumulator or SAFE state. The loop program pushes the final response
-before releasing CS, so final-byte RX backpressure also holds CS low. This restores
-program fit for the supplied four-byte use case without selecting a physical
-branch. Other SPI modes and host-selected transaction lengths remain open;
-I2C experiments follow below.
-
-6 October: the [SPI peripheral experiment](gpt-spi-peripheral-handoff.md) fits a
-single-byte mode-0 device response in 31 words using the existing ISA and RTL.
-It receives external MOSI, replies with an image constant, and reaches SAFE after
-CS release or abort. Software-delayed MISO release and held outputs on ERROR
-require external CS-qualified output gating on a shared bus. This is a limited
-device personality, not yet an addressed register peripheral; timing, test scope
-and remaining acceptance are recorded in the handoff.
-
-The subsequent [two-register device](gpt-spi-register-pair-handoff.md) also fits
-31 words without RTL changes. It decodes command bit 0 and returns either an ID
-or synthetic status in the next byte under the same CS. It uses open-drain MISO
-and needs a pull-up; the direct push-pull expansion counts 34 words and does not
-fit. It makes no FIFO accesses, and registers are read-only constants changed
-by replacing the program image. Remaining command bits intentionally alias.
-
-The [I2C probe extension](gpt-i2c-probe-handoff.md) adds generic ODBIT pin writes
-from an accumulator bit, with no new state or channel ports. A 31-word program
-performs a single-controller write-address probe using the existing qualifier,
-loop and receive-only transfer instructions. It waits for actual SCL high,
-reports ACK/NACK and declares SAFE after STOP/bus-free. A response can precede
-a failed STOP. This probe requires depth 32 and carries no payload/read bytes;
-subsequent programs below add those operations and bounded bus clear.
-The pin-selection logic needs target-process area/timing evidence.
-
-The subsequent [I2C write extension](gpt-i2c-write-handoff.md) adds generic SAMPLE:
-wait for synchronized input readiness and copy one pin level into the accumulator.
-It adds no state or channel ports. A separate 32-word program sends payload bytes
-after host continuation tokens, reports each ACK/NACK, and automatically requests
-STOP on NACK. Tokens must follow their preceding ACK; premature queued tokens can
-be misinterpreted after NACK. Host starvation and RX-full hold the bus unsafe;
-responses can precede STOP. The real host interface must expose lifecycle status.
-This writer does not implement reads or repeated START; subsequent programs below
-cover those operations. Depth/physical selection remains open.
-
-The [single-byte read experiment](gpt-i2c-read-handoff.md) adds SAMPLESHIFT to
-append a synchronized input bit to the shifted accumulator. A 30-word program
-reuses one nine-bit loop for address transmission and autonomous byte reception,
-with final NACK and STOP. It adds no state or ports. The response consists of a
-compact address-status header, then a data byte only after address ACK; neither
-response establishes STOP completion. This intentionally revisits the initial
-preference against per-bit receive instructions to handle actual SCL stretching.
-Cost/fit and independent acceptance must be reviewed before freezing the ISA.
-This program receives one byte; the subsequent experiments below extend its scope.
-
-30 September: the [multi-byte read program](gpt-i2c-multiread-handoff.md) now
-fits exactly 32 words with unchanged RTL/ISA. The host supplies an ACK-policy
-token before each data byte: ACK/continue or NACK/finish. The program retains
-that choice above the incoming byte in the accumulator, then branches on it
-after delivering the data. An address NACK consumes no data token. Host/RX stalls
-hold SCL low and remain unsafe; only final NACK, STOP and bus-free permit SAFE.
-The separate [combined-transfer program](gpt-i2c-combined1-handoff.md) also fits
-32 words with unchanged RTL/ISA. It sends a host-selected write prefix, repeated
-START and read address, then receives exactly one byte with final NACK. It shares
-START/STOP timing code and returns two response bytes per transfer. The host must
-explicitly send STOP after success or any target NACK; this program has no
-automatic NACK-to-STOP path. Host/RX stalls may hold SCL high and remain unsafe.
-STOP-token acceptance and response completion do not establish bus completion.
-Combined multi-byte reads remain open.
-
-27 December: the write, read, combined and probe programs above were lengthened to 37-43
-words (banks now hold 48) so that SDA moves at least 300 ns after SCL falls. They need the
-48-word banks; the 31/32/30-word figures above describe the earlier versions.
-
-1 October: a separate [27-word bus-clear program](gpt-i2c-bus-clear-handoff.md)
-uses the existing ISA and watchdog. Host-controlled local reset abandons an unsafe
-old transaction while leaving the target and peer untouched. The host bootstraps
-recovery with execution disabled, stages the intended successor and commits it
-with a deadline before enabling recovery. Initially high lines need no pulses;
-stuck SDA gets nine complete clocks, followed by STOP if SDA releases. Final
-idle qualification supplies SAFE for successor activation. An RX diagnostic of
-1 is provisional; expected successor bank/valid state establishes completion.
-Failed SDA recovery parks with SCL low and never declares SAFE. SCL stalls,
-RX-full and execution disable all consume the pending system-clock budget.
-T bounds drain from the successor commit, not host setup or image loading.
-This adds no autonomous timeout when no update is pending, and no target
-hardware-reset/power control. All recovery results remain simulation evidence.
-
-- Two independent sequencers and datapaths, with fixed ownership of four protocol
-  pins each: channel 0 owns `uio[3:0]`, channel 1 owns `uio[7:4]`.
-- Four complete image banks: one active and one private staging bank per channel,
-  targeting 32 × 16-bit program words plus configuration and startup metadata.
-  Latch storage is the baseline; 16 words is a measured area/program-fit branch.
-- One pending update per channel. A drain or ERROR on i does not block loading,
-  committing or executing on j; there is no shared staging allocation.
-- Four primitive classes: SHIFT, EDGE, DIV, CNT, orchestrated by the provisional
-  instruction sequencer. UART and SPI use autonomous transfers. The I2C
-  experiments additionally use bit-level ODBIT/SAMPLE/SAMPLESHIFT operations
-  to follow target-stretched SCL; their final cost/ISA disposition remains open.
-- `SAFE` remains an instruction, with a persistent flag.
-- Host-only image loading, total instruction/configuration decoding and a streaming
-  CRC-16. No stored-image SEAL scan or sequencer CFG writes.
-- System-clock enables implement events; configurable routing never drives clocks.
-
-For the area experiment, first inventory/install the toolchain and harden the unmodified
-CMOS5L template. Only after it passes, measure all four private program banks,
-read/write control and one representative SHIFT, before ISA design. Latch timing
-and support are part of that experiment. Proposal §8.2 fixes a six-tile-equivalent
-ceiling and the 32-word → 16-word → reduced-fallback decision rule.
-
-## 2. Permanently private image banks
-
-Channel i selects between its own two banks. Its address/selection logic cannot
-refer to channel j's program or configuration storage. Required local invariants:
-
-- Host writes target only the addressed channel's inactive, unlocked bank.
-- An accepted commit freezes that bank and captures the target image/flush policy.
-  Later commands cannot retarget or rewrite it.
-- Successful activation changes the target channel's whole image selection once.
-  Program, routing, settings, pin modes and startup metadata change together.
-- Initialize local execution state; preserve host-visible FIFOs unless the host
-  explicitly requested the activation-time flush in §5.1.
-- No write or pointer/reset transition on i affects either of j's banks.
-- The old local bank becomes writable only after successful activation; no old
-  fetch or runtime reference may survive into its reuse.
-
-Both channels may have an update pending. A stuck drain, timeout or sticky ERROR
-on i neither locks j's staging bank nor blocks j's commit. Host SPI commands remain
-serialized on the physical link; channel-local progress and locks must not create
-an additional global dependency. Each channel retains its own transfer progress
-and integrity state across host command interleaving.
-
-Active instruction fetch is private and unstalled by host writes to either
-staging bank. This restores a structural P1 boundary without a cross-channel slot
-allocator or slot recycling.
-
-On activation failure, expose the actual selected bank and image-valid/error
-status: a failure before promotion leaves the old pointer; a failure after
-promotion leaves the promoted pointer held and invalid. There is no implicit
-rollback or further execution in ERROR. Writes stay locked until channel reset,
-which invalidates that channel's images and clears its queues. The other channel
-is unaffected. Reset/bootstrap is distinct from successful live activation.
-
-## 3. Complete transfers, total decode and identity
-
-The chosen direction is a fixed-size, in-order stream that fills the complete
-addressed channel's staging image, including unused program words and every
-configuration field.
-
-The loader must track transfer progress as well as a CRC-16. Short, overlong,
-out-of-order, interrupted or wrong-target streams cannot become committed images.
-The host supplies the expected CRC, and commit requires a complete stream and
-matching CRC. Protect the target/metadata association too; a payload checksum alone
-does not establish that the right channel was addressed. Exact serialization,
-polynomial, initialization, bit order and framing are deliberately deferred until
-the gated design phase.
-
-Each independently pending channel transfer needs 16 bits of CRC state; counters,
-comparators, command state and CRC update logic also cost area. The CRC is computed over accepted writes and adds no stored-image
-validation read port. It detects transfer-error classes, subject to collisions;
-it does not detect every later storage upset or provide authentication. The proof
-must connect CRC updates to writes actually accepted by the store.
-
-Remove the earlier SEAL pass that checked selectors, branches and entry points.
-Instead require:
-
-- Program addresses and branch targets match the chosen depth: five bits at
-  32 words, four at 16; unused encoding bits must not expose extra addresses.
-- Defined behaviour for every instruction bit pattern, including reserved opcodes.
-- Reserved selector values resolve to constant zero.
-- Pin ownership cannot be escaped by any configuration.
-- Invalid channel/bank selections and host commands are contained by control logic.
-
-This is structural legality, not protocol correctness. Arbitrary programs can
-omit SAFE, drive nonsensical wire sequences or falsely declare a boundary. The
-watchdog and ownership protections still apply; protocol correctness requires
-verified program images.
-
-An image tag identifies the host's intended image. A matching tag is not an
-independent proof of payload integrity. On activation, resident selection/tag
-checks support the atomic-selection contract. A failed transfer is rejected before
-drain; a failure after activation has begun enters held, sticky ERROR.
-
-## 4. Persistent safety semantics
-
-A one-cycle SAFE event is insufficient. The flag means: **a safe boundary has been
-declared, and no operation invalidating that declaration has since been accepted**.
-
-| Event | Required effect on safe flag |
-|---|---|
-| SAFE retires with autonomous work quiescent | Set |
-| Blocked POP/PUSH, blocked WAITP | Preserve |
-| Plain delay or effect-free control flow | Preserve |
-| Successful FIFO pop/push | Clear |
-| Effective pin data/enable operation or interrupt | Clear |
-| Start/arm autonomous primitive work | Clear before that work can affect the interface |
-| Autonomous work still pending | Cannot establish a usable safe declaration |
-| Administrative HALT / state named IDLE | Does not independently grant safety |
-
-Effects are assessed across the entire channel, not just the retiring instruction.
-For example, a blocked wait does not preserve safety if an already-running engine
-changes a pin in parallel. SAFE cannot mask pending work. A control-flow instruction
-with an attached pin effect is not effect-free.
-
-When a complete swap request and a valid safe flag coincide, the controller must
-capture the boundary **before** accepting another FIFO transfer, pin update or
-primitive start. The separate SAFE/drain guard handoff now defines the component's
-cycle-level arbitration interface. A newly retired SAFE must receive equivalent
-treatment without permitting an intervening next-transaction effect.
-
-### Required idle cases
-
-```text
-SAFE → empty POP → swap request
-SAFE → WAITP for RX start → swap request
+```mermaid
+flowchart LR
+  host["Host<br/>SPI, 3 inputs and 2 outputs"] <--> spi["Transport and<br/>command decoder"]
+  spi -->|"load, swap, queues"| c0["Channel 0"]
+  spi -->|"load, swap, queues"| c1["Channel 1"]
+  store["Program and configuration store<br/>two banks for each channel"]
+  spi -->|"checked by each channel's loader"| store
+  store -->|"private read ports"| c0
+  store -->|"private read ports"| c1
+  c0 <--> p0["uio 0 to 3"]
+  c1 <--> p1["uio 4 to 7"]
 ```
 
-Both must permit activation without a dummy byte or an external start event. If
-a FIFO handshake or RX event becomes available on the request cycle, boundary
-capture prevents admitting the old program's next effect. If that effect was
-already accepted earlier, drain waits for the next declared boundary.
+The channels share only the clock, the reset, the host link and one write port into the store.
 
-For a receive program, starting timed capture is itself an invalidating action;
-merely observing the idle input through a synchronizer is not. The proof must
-cover cancellation of pending waits and prevent stale events leaking into the
-replacement image. A start bit arriving once boundary capture wins, including
-RECONFIG/READY, can be missed; the associated frame may be discarded without a
-per-frame loss notification. This receiver is not lossless across activation.
-The host must coordinate the sender for a lossless handover; the replacement must
-re-synchronize to a fresh frame rather than treat an in-progress frame as new.
+| Block | File |
+|---|---|
+| Top level, reset synchronizer | `tt_um_hsyad_protocol_emulator.v` |
+| Host transport, commands | `prototype/pe_spi_transport.v`, `prototype/pe_spi_host.v` |
+| Connection of the two channels | `prototype/pe_spi_programmable_proto.v`, `prototype/pe_programmable_proto.v` |
+| Store | `pe_image_store.v`, `pe_program_store_local.v`, `pe_program_bank.v` |
+| Prefetch, sequencer | `pe_prefetch.v`, `prototype/pe_seq_proto.v` |
+| Channel assembly | `pe_channel.v` |
+| Loader, swap control | `pe_image_loader.v`, `pe_activation.v`, `pe_safe_drain.v` |
+| Timer, counter, shifter | `pe_transfer_engine.v`, `pe_div.v`, `pe_cnt.v`, `pe_shift.v` |
+| Queues | `pe_channel_queues.v`, `pe_packet_fifo.v` |
+| Packet line engine | `pe_line_unit.v`, `pe_line_tx.v`, `pe_line_rx.v`, `pe_manchester_rx.v` |
+| Pins | `pe_pin_bank.v`, `pe_input_sync.v` |
 
-### Required unsafe case
+## One channel
 
-```text
-START → successful POP → send byte → empty POP → swap request
+```mermaid
+flowchart TB
+  store["Its two program banks"] --> pre["Prefetch and early decode"]
+  pre --> seq["Sequencer<br/>accumulator, loop counter"]
+  guard["Swap control<br/>SAFE, deadline"] -->|"permission"| seq
+  guard -->|"permission"| xfer
+  seq --> xfer["Timer, counter,<br/>32-bit shift register"]
+  seq <--> q["Send and receive queues<br/>32 bytes each"]
+  seq <--> line["Packet line engine"]
+  q <--> host["Host commands"]
+  xfer --> pins["Pin registers<br/>level and enable"]
+  seq --> pins
+  pins --> pads["4 pins"]
+  line -->|"pins 0 and 1 while sending"| pads
+  pads --> sync["Two-stage synchronizers"]
+  sync --> seq & xfer & line
 ```
 
-The channel is still within an I2C transaction. Empty FIFO status does not set
-the safe flag. The old program may consume further host data to reach STOP, then
-SAFE. If it never does, the independent watchdog leads to ERROR.
+Pin writes, transfers and queue accesses are requests that the swap control must permit. That single
+checkpoint makes a clean swap possible.
 
-A local stop alone cannot launder an unsafe program into swappability. Initial
-loading after reset is a separately stated bootstrap case with quiescent hardware
-and known high-impedance pins, not a general escape around SAFE.
+## Pins and the host link
 
-## 5. Lifecycle and pin behaviour
+`ui[0]` to `ui[2]` are chip select, clock and data from the host. `uo[0]` is data to the host. It
+cannot float, so `uo[1]` says when an external buffer should drive a shared wire.
 
-Retain the six lifecycle names, but derive their behaviour for wire protocols:
+The link is SPI mode 0, most significant bit first. One exchange is 17 bytes: an 8-byte request, one
+byte of turnaround and an 8-byte response. SPI signals are sampled by the system clock, so the host
+clock's high and low times must each be at least four system clocks. At 60 MHz that allows 7.5 MHz.
 
-| State | Contract |
+A command acts once, after its last request bit, and the response reports what happened to that
+command. Queue commands move one to four bytes, all or none.
+
+Each protocol pin has a registered level and output enable. Inputs pass through two flip-flops, so a
+program sees a pin two clocks late. The Tiny Tapeout `ena` signal only disconnects the outputs.
+
+## The life of an instruction
+
+Instructions are 16-bit words. The [instruction set](instruction-set.md) lists them.
+
+**Fetch ahead.** While one instruction runs, `pe_prefetch.v` reads the two words that could follow
+it: the next word, and the one other word it could go to by jumping or skipping. Each bank therefore
+has two read ports.
+
+**Early decode.** Both words are sorted into 17 bits describing what kind of instruction each is and
+what it waits for. When the present instruction finishes, one word and its sorted bits are loaded
+into registers.
+
+**Execute.** The sequencer starts from those bits. An instruction *retires*, meaning it finishes and
+the program counter moves, in the clock when what it needs is available:
+
+- Arithmetic and jumps need nothing, and take one clock. A taken jump costs no extra clock.
+- A pin write, queue access or transfer start retires when the effect is accepted.
+- A wait retires when its pin level, timer or line engine condition holds.
+
+An illegal word, or running past word 47, sets a fault flag and stops that program. The other
+channel is not affected.
+
+`formal/prefetch.sby` proves, at the full 48 words and with no time limit, that the instruction
+being executed is always the word at the program counter.
+
+## Timed transfers, and why programs add no jitter
+
+A transfer instruction hands the accumulator to the shift register and starts the timer, in one
+clock. The first delay and the period, each 1 to 65,535 clocks, come from the configuration loaded
+with the program.
+
+From then on the timer alone decides when bits move. Bit *n*, counting from 0, reaches the pin
+register exactly `first delay + n x period` clocks after the start. If the program writes a pin in the same clock as a timer
+event, the event wins and the program's write waits one clock.
+
+So within a transfer the edges do not depend on the program. The gap *between* transfers does: it is
+the instructions executed there, plus any wait for data.
+
+The shifter handles 8, 16 or 32 bits in either order, sending and receiving on the same event. A
+paired mode adds a clock on pin 1 for SPI.
+
+## Program storage
+
+Each channel has two banks: one runs while the other is loaded. A bank holds 48 program words and
+four configuration words. A single pointer per channel selects the program and its configuration
+together.
+
+Program words are held in latches and configuration words in flip-flops. A write is registered on a
+rising clock edge, and the selected latches are open during the low half of the clock that follows.
+Only the bank that is not running can be written, one word at a time. Neither kind of
+storage is reset; separate valid flags decide whether a bank may be used.
+
+**Long programs.** A program can keep a second half in the other bank and cross with the `FJMP`
+instruction. A crossing into the second half requires both banks to be complete and to carry the
+same 16-bit tag. The second bank cannot be loaded while it is running. Once loading of a replacement
+begins, `FJMP` no longer crosses, so the old program continues in its first half.
+`formal/long_program.sby` proves these rules, on a store of 16 words.
+
+## Swapping a program
+
+1. **Load.** The host writes all 52 words, in order, into the spare bank. A CRC-16 covers the
+   channel, bank, length, tag and every word. Any error makes the image unusable.
+2. **Commit.** The host asks for the swap with a deadline of 1 to 65,535 clocks, up to 1.09 ms at 60
+   MHz. It chooses what happens if time runs out and whether to empty either queue. The spare bank
+   is now locked.
+3. **Wait for SAFE.** The old program keeps running. The swap is taken in the first clock after the
+   commit in which a `SAFE` declaration stands and the timer and the line transmitter are idle.
+4. **Switch.** Old instructions have no effect from that clock on. Three more clocks change the
+   bank, clear the program's state and check the new tag. The first new instruction can run in the
+   clock after those, 67 ns after the switch began.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Empty: channel reset
+  Empty --> Waiting: commit
+  Running --> Waiting: commit
+  Waiting --> Switching: safe and idle
+  Waiting --> Running: deadline, cancel chosen
+  Waiting --> Stopped: deadline, stop chosen
+  Switching --> Running: tag matches
+  Switching --> Stopped: check fails
+  Stopped --> Empty: channel reset
+```
+
+An empty channel counts as safe, so its first program starts at once.
+
+`SAFE` is a lasting declaration, not a pulse. It stands while the program merely waits, for example
+on an empty queue or for a start bit. It ends when the program changes a pin, moves a byte through a
+queue, starts a transfer or sends a packet. If such an effect and the swap fall on the same clock,
+the swap wins and the effect does not happen. A byte about to be taken stays in the queue.
+
+**On cancel**, the old program loses nothing and does not pause. The new image stays ready for
+another commit.
+
+**On stop**, the channel halts with an error flag until the host resets it. This can cut a transfer
+short. Pin registers hold their last state, but a packet already in the line engine is still
+finished or cut short by that engine.
+
+### What the hardware guarantees
+
+- A replacement starts only from a `SAFE` the old program declared, with no effect in between.
+- The pin registers keep level and enable throughout the switch.
+- The wait ends within the deadline, whatever the program does.
+- An incomplete image, or one whose CRC did not match, cannot be started.
+- Queue contents survive a swap unless the host asked to empty them.
+
+### What it does not guarantee
+
+- That `SAFE` was put in the right place. That is the programmer's promise.
+- That nothing arriving is missed. The new program is not listening while it starts, and `SAFE`
+  waits for a packet being sent, not for one being received.
+- That old bytes in a queue make sense to the new program.
+- That the line engine suits the new program. Its settings belong to the channel, not to the image,
+  and most can be changed only while the engine is off.
+
+The guard is proven without a time limit, with a shortened deadline counter, and the assembled
+channel is checked for 18 clocks from reset. There is no proof covering the whole chip; the other
+channel's undisturbed timing is tested in simulation. See the [verification
+plan](verification-plan.md).
+
+## Queues that can be undone
+
+A packet's checksum comes last, so a receiver has to store bytes before it knows whether they are
+good. A sender may have to repeat a packet that was never acknowledged.
+
+Each 32-byte queue has four pointers instead of two. On the receive side the program can write bytes
+that stay invisible to the host until it keeps them, or drop them all. On the send side it can read
+bytes whose space is not released until it keeps them, or rewind and read them again. A swap undoes
+whatever is still unconfirmed.
+
+If a provisional byte finds the queue full, the packet is marked as lost rather than silently
+shortened.
+
+## The packet line engine
+
+Each channel has its own engine, driving pins 0 and 1 as a pair. The host sets the symbol rate, line
+code, stuffing length, CRC, sync pattern and end marker. The program supplies and consumes bytes,
+using the [packet instructions](packet-instructions.md).
+
+**Transmit.** Bytes leave least significant bit first. A stuffed 0 can be inserted after a run of
+1s, a CRC of up to 32 bits appended, and the result coded as NRZ, NRZI or Manchester. The end marker
+is a number of symbols with both wires low, then a number driven to a set level.
+
+Symbol timing comes from a 24-bit fractional counter. If the program is late with a byte, the packet
+is cut short, an underrun flag is set, and the rest of that packet is discarded so that it cannot go
+out as a new one.
+
+**Receive.** The engine looks for an 8-bit sync pattern, removes stuffed bits, checks the CRC and
+delivers bytes. It can listen on pins 0 and 1, or 2 and 3. It ignores the wires while it sends.
+
+**Clock recovery for NRZ and NRZI**, used for USB (`pe_line_rx.v`). Every transition restarts a
+phase counter, so the next sample falls half a bit later. A fixed allowance covers the delay before
+the transition was seen.
+
+**Clock recovery for Manchester**, used for Ethernet (`pe_manchester_rx.v`). A half-bit is only
+three clocks, so the wires are sampled on both clock edges. The first six edges of the preamble set
+the phase outright. After that each edge corrects it by an eighth of the error, and from the 23rd by
+a sixteenth, so one badly timed edge moves it little. A whole bit with no edge means that the signal
+has ended.
+
+## Clock and reset
+
+There is one clock. At 60 MHz a full-speed USB bit, at 12 Mbit/s, is exactly 5 clocks. A 10BASE-T
+bit is 6 clocks, and each Manchester half is 3. Both are therefore sent with symbols of equal
+length. At 48 MHz, which also suits USB, an Ethernet bit would be 4.8 clocks.
+
+Reset takes effect at once but is released through two flip-flops, so the whole chip leaves it on
+the same clock edge. Each channel also has its own reset, controlled by the host. It releases that
+channel's pins, empties its queues and invalidates its images. A chip reset leaves both channels
+held in reset until the host releases them.
+
+### Timing exceptions
+
+`project.sdc` adds two rules to the standard Tiny Tapeout constraints, both for the program latches.
+
+1. *A word read from a latch has one extra clock to reach the instruction register.* A latch opens
+   halfway through a clock, so by default the tools assume the new word is needed at the end of that
+   same clock. It never is, because the bank being written is not the one being run.
+2. *The word being written need not be held past the edge that closes the latch.* The store accepts
+   no new word while one is pending, so the data stays still for another whole clock.
+
+`formal/latch_window.sby` proves that a bank cannot become active while its latches are open or in
+the clock after, and that no second write is accepted while one is pending.
+`formal/long_program.sby` covers the remaining case, a program crossing into or running from its
+second half. Both prove the control rules on a flip-flop version of the store; layout analysis
+checks the latches' own timing.
+
+## How the timing was closed
+
+The layout is constrained to 16.5 ns, slightly less than the 16.67 ns clock. Commit `2ac0990` passes
+layout, precheck and the gate-level tests, with setup slack of +0.906 ns and hold slack of +0.057
+ns. The gate-level tests check function, not speed. These choices removed long paths:
+
+- **Prefetch** puts reading a program word and acting on it in different clocks.
+- **Early decode** starts execution from a few registered bits instead of a 16-bit word.
+- **Registered commit.** A swap is never taken in the clock of the commit, so the host's command
+  bits do not feed the decision whether an instruction may finish.
+- **Registered checks.** The new program's tag is compared one clock before the result is used. Host
+  commands are also checked for validity a clock early.
+- **Selector cells.** Reading two of 48 words in every bank needs much wiring. The library's
+  four-way selector cells need less than general gates. `formal/wide_select.sby` proves that they
+  read the same words.
+
+## Area
+
+Utilisation of the 8x4 tiles is 59.4%. Logic area before layout divides roughly as follows:
+
+| Part | Share |
 |---|---|
-| IDLE | Execution stopped; valid safe state or reset/bootstrap still required for activation |
-| BUSY | Execute normally; flag can remain set during idle waits |
-| DRAIN | Capture any valid persistent safe boundary; otherwise continue current work under deadline |
-| RECONFIG | Freeze registered output data and enables, select complete image, initialize execution |
-| READY | Keep drivers held while checking selection/tag and preparing release |
-| ERROR | Stop local execution, hold both driver registers, retain sticky error until reset |
+| Program and configuration store | 36% |
+| Queues | 20% |
+| Two packet line engines | 19% |
+| Everything else | 25% |
 
-There is no blanket queue-operation ban during unsafe drain. Conversely, once the
-safe boundary is captured, all old-program effects stop. The submitted image stays
-locked until activation resolves or explicit recovery takes place.
+## Design choices
 
-The watchdog counts every **system-clock cycle**, independently of instruction
-retirement, channel clock enables, blocked queues and autonomous waits. For a
-configured T ≥ 1, commit acceptance is edge 0. Capture an already-valid boundary
-there, or allow a boundary on edges 1 through T. If none is valid on edge T, the
-commit's KEEP bit decides: without it, enter ERROR on that edge; with it, drop the
-update, unlock the spare bank with its image still ready, and let the old program
-continue with no effect refused. Boundary capture wins over simultaneous expiry. The timer is
-not gated by sequencer progress. Reset explicitly aborts the request; the bound
-assumes the system clock keeps running. Counter width is deferred, its units and
-counting rule are not.
-
-Preserve the last driver state through RECONFIG and READY. Releasing execution
-must not itself mux a new combinational value onto a pad. Open-drain pins use
-data=0 with output enable controlling pull-low versus release, so holding data
-alone is insufficient. Cycle-level stability and physical glitch freedom are
-separate verification obligations.
-
-ERROR may hold SCL/SDA low. No claim of automatic bus recovery or a completed
-transaction applies to timeout. Local reset must affect only its channel and
-preserve bank isolation; global reset is outside the seamless-swap guarantee.
-
-### 5.1 FIFO contents and explicit flush
-
-TX and RX queues are host-visible channel state, not image state. Default
-activation preserves their contents and order; expose at least nonempty/full bits
-for each queue. Execution-state initialization does not clear acknowledged data.
-A POP suppressed by activation leaves its byte queued. The new image may consume
-it, so the host must manage protocol compatibility rather than assume a fresh FIFO.
-
-An explicit per-channel FLUSH command in the image transaction selects TX, RX or
-both. It records a request for successful-activation completion, not an immediate
-flush during unsafe drain. Freeze the policy with commit and apply it exactly
-once after the resident checks pass, before the first new-program instruction.
-Report completion. Rejected transfers, drain timeouts and activation failures do
-not apply the requested flush. Local reset explicitly clears local queues.
-
-All entries present when the flush is applied are discarded, including entries
-accepted after commit. The host should quiesce relevant queue traffic when it
-needs a precise discard set. A same-edge host access to an affected queue returns
-`RETRY_FLUSH`, an explicit negative acknowledgement meaning no enqueue/dequeue
-occurred; read payload is invalid. The host can retry after flush completion. Reads acknowledged before the
-flush remain valid. Host access to unaffected queues and channel j is independent.
-Without FLUSH, accepted host accesses operate normally across activation.
-
-The SPI front end must expose a command-correlated result: successful queue
-operations report success, flush conflicts report `RETRY_FLUSH`, and malformed
-commands report a distinguishable error. Resolve the queue operation before
-reporting success. A flush conflict must not appear as missing response or timeout.
-Retry only after that explicit rejection; a successful write must not be repeated.
-The [first SPI host profile](gpt-spi-host-handoff.md) now supplies provisional
-numeric encodings and a 17-byte request/turnaround/response exchange. It resolves
-each command once after the complete request and snapshots that operation's
-result. A lost response is ambiguous; identifier echo is not deduplication.
-The [lifecycle extension](gpt-spi-host-lifecycle-handoff.md) exposes RX occupancy,
-resident bank/tag/validity, pending updates and sticky watchdog status in a second
-atomic status page. COMMIT_ENABLE enables execution only on accepted admission,
-allowing disabled recovery to start without another host round trip. Include
-response state, serialization and retry/status control in host area and verification;
-this developer profile does not close independent or physical acceptance.
-
-P9 blocks old-program FIFO effects once the safe boundary is captured. A
-host-requested, reported flush is a separate activation effect, never a reason
-to resume the old program. No automatic flush occurs on swap success or error.
-
-## 6. Division of protocol work
-
-SHIFT supplies serialization/sampling; DIV and CNT provide timing and progress;
-EDGE observes synchronized pins. The sequencer launches operations and manages
-protocol phases. All baseline protocols must use those same generic resources,
-rather than select between hardwired UART/SPI/I2C blocks.
-
-| Protocol | Main-sequencer work | Autonomous work / open feasibility point |
+| Choice | Alternative rejected | Reason |
 |---|---|---|
-| UART | Start/stop framing, queue admission, SAFE after stop; wait for RX start | Serialize/sample bits at configured periods; establish receive midpoint timing |
-| SPI | CS setup/hold, launch transfer, finish after final clock, SAFE | Generate correct edge timing and full-duplex sample/shift ordering |
-| I2C | START/STOP, ACK/NACK, byte setup, repeated START, stretch handling | Shift/sample only on permitted observed clock phases; establish pause/resume controls |
+| Two private banks per channel | A spare bank shared by both | One channel's stuck swap would block the other's |
+| Program declares `SAFE` | Swap when the queue is empty | An I2C program can wait for data in the middle of a transaction |
+| Any 16-bit word is either defined or a fault | Scan a loaded image for bad instructions | No scan or extra read port; a bad word can stop only its own channel |
+| Queues kept across a swap | Always empty them | Accepted data would vanish; the host can still ask for it |
+| One line engine per channel | One shared engine | USB and Ethernet can run together, and be swapped separately |
+| Engine set by numbers | USB and Ethernet blocks | The same hardware serves both |
+| Program words in latches | Flip-flops | Latches are smaller, which makes two banks per channel affordable |
 
-The earlier detailed SEQ phase table is withdrawn. Whether these programs fit
-the selected 32- or 16-word depth, including waits and error handling, is an
-explicit feasibility gate.
-At 50 MHz there are nominally 62.5 clocks per 400 kHz half-period, but actual I2C
-timing needs asymmetric minimum periods, synchronization and pad delays accounted
-for. Encoded programs and measured program-fit results are documented in the
-prototype milestones above. The separate
-[UART TX integration demo](gpt-uart-tx-handoff.md) uses fixed framing control;
-its passing traces are distinct from the programmable-channel evidence.
+The [project proposal](../protocol-emulator-proposal.md) also considered SRAM macros. It notes that
+the published macro tables were for a different IHP process, SG13G2, and that four single-port
+macros would nominally take about eight tiles before integration. No measured comparison is in the
+repository.
 
-## 7. Area fallback
+## Limits
 
-Proposal §8.2 fixes the early benchmark ceiling at six nominal tile equivalents,
-using mapped cell area divided by the pinned placement-utilization target and
-30,000 µm² per equivalent. Flow smoke-test failure is diagnosed before this gate.
-A viable 32-word latch implementation exceeding the area gate triggers a 16-word
-latch trial. Unsupported or untimeable latches at either depth trigger a **16-word
-DFF** trial even if area passed. Remeasure the full benchmark against six; the
-program-only 3.2 DFF equivalent estimate is not a benchmark pass. Reduced depth
-requires actual program-fit evidence. Do not restore shared staging.
-
-Week 5 adds the full-chip projection in proposal §8.5: complete channel C ≤ 8,
-shared host H ≤ 4, and 2C + H ≤ 20 equivalents, leaving four for integration and
-routing contingency. Include nonzero allowances for unfinished blocks. Exceeding
-any limit starts fallback evaluation in week 5; an incomplete ledger is unresolved.
-Recheck at each milestone, including host response/retry cost.
-
-If either gate or full two-channel implementation cannot close, evaluate one
-programmable channel with its own two banks plus an independent fixed UART TX
-beacon on disjoint pins. Keep the beacon's pin sequence independent of all loading,
-drain, error and local-reset activity in the programmable channel. This supports
-a narrower pin-level isolation demonstration, not two programmable swap channels.
-
-Remeasure the reduced design, verify supported program sizes, and state the
-reduced scope in every result. If even it fails full area/timing or protocol-fit
-requirements, report the failure and re-plan; no fallback fit is assumed.
-
-## 8. Deferred work and evidence limits
-
-After the applicable feasibility gate: choose the exact instruction/image layout,
-CRC convention, FIFO depths, host clock-domain crossing, pin mapping for host
-access, and the implementation of the stated safe-flag/watchdog priorities.
-The benchmark fixes one representative 32-bit TX/RX SHIFT for fair area comparison;
-it does not settle the complete primitive/event interface or sequencer. Its
-cycle-level storage contract and omissions are in the benchmark handoff.
-
-The [verification plan](verification-plan.md) covers private-bank isolation,
-arbitrary image decoding, FIFO preservation/flush, safe-flag races and compositional
-isolation. The
-[source audit](source-audit.md) distinguishes measured thesis results, projections
-and unverified assumptions.
+- A program has 48 words, or two halves of 48, one accumulator and one loop counter. There is no
+  call and return.
+- A line engine symbol takes one clock or at least two when sent, and at least two when received. If
+  the rate does not divide the clock evenly, sent symbols vary by one clock.
+- The line engine works in whole bytes, stuffs only after 1s and cannot listen while it sends. It
+  therefore cannot make a CAN node that acknowledges frames.
+- The host link is polled. The chip has no interrupt output.
+- Everything here rests on simulation, proofs and layout analysis. No chip has been made or tested
+  yet.
