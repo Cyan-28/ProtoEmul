@@ -31,7 +31,7 @@ async def watch_swaps(dut, swaps):
     while True:
         await core.initialize_o.value_change
         if int(core.initialize_o.value) & 1:
-            swaps.append(int(core.line_busy.value))
+            swaps.append(int(core.line_status_o.value) >> 1 & 1)
 
 
 async def record(dut, bursts):
@@ -83,7 +83,7 @@ async def sends_frames(dut):
     @bridge
     def software():
         client.control(0)
-        client.line_setup(line_config.ethernet_10base_t(20_000_000), owner=0)
+        client.line_setup(line_config.ethernet_10base_t(20_000_000), channel=0)
         chip.load(client, 0, PROGRAM, 1, PERIOD)
         for number, (program, source) in enumerate([(None, 1), (None, 1), (OTHER, 1), (None, 0x77)]):
             if program:

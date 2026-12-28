@@ -21,9 +21,9 @@ export -f one
   echo 'line $PYTHON tests/line/run.py out/line src test_line'
   echo 'line-manchester $PYTHON tests/line/run.py out/line-manchester src test_manchester'
   chip() { echo "$1 \$PYTHON tests/chip/run.py out/$1 $2 '${3:--}'"; }
-  chip usb-slow test_usb rate_error=-0.015
-  chip usb-exact test_usb 'rate_error=0.0$'
-  chip usb-fast test_usb rate_error=0.015
+  chip usb-slow test_usb side=slow
+  chip usb-exact test_usb side=exact
+  chip usb-fast test_usb side=fast
   chip usb-own test_usb own_packet
   chip keyboard-setup test_usb_keyboard set_up
   chip keyboard-slow test_usb_keyboard rate_error=-0.015
@@ -32,12 +32,16 @@ export -f one
   chip keyboard-unknown test_usb_keyboard unknown_requests
   # The same USB tests at the clock Ethernet receive needs.
   at40() { echo "$1 USB_CLOCK_HZ=40000000 \$PYTHON tests/chip/run.py out/$1 $2 '$3'"; }
-  at40 usb-slow-40mhz test_usb rate_error=-0.015
-  at40 usb-exact-40mhz test_usb 'rate_error=0.0$'
-  at40 usb-fast-40mhz test_usb rate_error=0.015
+  at40 usb-slow-40mhz test_usb side=slow
+  at40 usb-exact-40mhz test_usb side=exact
+  at40 usb-fast-40mhz test_usb side=fast
   at40 keyboard-setup-40mhz test_usb_keyboard set_up
   at40 keyboard-slow-40mhz test_usb_keyboard rate_error=-0.015
   at40 keyboard-fast-40mhz test_usb_keyboard rate_error=0.015
+  # The same program at full speed, 12 Mbit/s, which needs a 48 MHz clock.
+  for side in slow exact fast; do echo "usb-full-$side USB_SPEED=full \$PYTHON tests/chip/run.py out/usb-full-$side test_usb side=$side"; done
+  echo "usb-full-own USB_SPEED=full \$PYTHON tests/chip/run.py out/usb-full-own test_usb own_packet"
+  chip two-engines test_two_engines
   chip demo demo_live_swap
   chip review3-live test_review3_random live_channels
   chip review3-swap test_review3_random swap_during_bursts

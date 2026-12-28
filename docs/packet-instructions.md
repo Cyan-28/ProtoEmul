@@ -33,7 +33,7 @@ bad and `GOOD` reads false. Swapping programs undoes whatever is unconfirmed.
 
 ## Line instructions
 
-Only the channel that owns the line engine may use these. On the other channel they
+Each channel has its own line engine, which the host must switch on first. With it off they
 stop the program with a fault.
 
 | Instruction | Effect |
@@ -66,7 +66,7 @@ branch on a condition:
 
 | Command | Effect |
 |---|---|
-| `0x40` | Write line engine setting 0-10; see `tools/host/line_config.py` |
+| `0x40` | Write setting 0-10 of a channel's line engine; see `tools/host/line_config.py` |
 | `0x34`-`0x37` | Queue 1 to 4 bytes. They fill the low end of the argument, first byte highest; the rest must be 0 |
 | `0x38`-`0x3b` | Read 1 to 4 bytes, returned in the same order |
 | `0x32` | Discard bytes waiting in a channel's send queue |
@@ -84,7 +84,7 @@ words and the control word.
 
 | Program | Size | Tested in simulation |
 |---|---|---|
-| `usb_low_speed_device.asm` | 34 and 23 of 48 (two halves) | Enumeration by an independent host model at -1.5%, 0 and +1.5% bit rate, with a damaged packet, a lost acknowledgement, a bus reset, an abandoned request, a live program swap and a UART on the other channel. The same program as a USB keyboard: see below |
+| `usb_device.asm` | 36 and 23 of 48 (two halves) | Low speed, 1.5 Mbit/s, at 20 and 40 MHz: enumeration by an independent host model at -1.5%, 0 and +1.5% bit rate, with a damaged packet, a lost acknowledgement, a bus reset, an abandoned request, a live program swap and a UART on the other channel. The same program as a USB keyboard: see below |
 | `ethernet_10base_t.asm` | 45 and 28 of 48 (two halves) | Both directions at 40 MHz: frames received with up to 9 ns of random shift on every edge and 200 ppm of clock error, up to 1,514 bytes long; damaged, cut, foreign and oversized messages refused; replies and link pulses sent in between; recovery from spikes and stuck wires |
 | `ethernet_10base_t_tx.asm` | 33 of 48 | Sending only, at 20 MHz. Frames with valid CRC-32, link pulses, and a live program swap requested during a frame |
 
@@ -108,7 +108,8 @@ another `QUALIFY` could finish without waiting.
 
 ## Limits
 
-- One line engine is shared, so only one channel can run a packet protocol at a time.
+- Both channels can run packet protocols at once. A USB device beside Ethernet in both directions
+  is tested at 40 MHz.
 - Ethernet receive needs a 40 MHz clock. At 20 MHz the signal is sampled too coarsely: in
   simulation 6 of 30 frames were lost even without jitter. Sending works at 20 or 40 MHz.
 - With 40 MHz, random edge shifts up to 13.5 ns lost none of 30 frames; 16 ns lost 14.
@@ -118,10 +119,10 @@ another `QUALIFY` could finish without waiting.
 - On a Manchester line `LGET` reports the end of a bad, empty packet whenever a whole bit passes
   without an edge, so a program should wait for the pin to move before `LNEXT`.
 - A sent symbol takes exactly one system clock, or two or more. A received one needs at
-  least two. All the USB tests use a 20 MHz clock.
+  least two. Low-speed USB is tested at 20 and 40 MHz, full-speed USB at 48 MHz.
 - Bytes are sent and received least significant bit first.
 - The USB program has endpoint 0 and one endpoint to the PC. While its second half is
   being replaced it answers every read with NAK, so the PC waits and tries again.
-- If a PC misses the acknowledgement of a SETUP and repeats it before the host software has
-  read the first copy, the queue is full and the chip stays silent until it is read.
+- If a PC misses the acknowledgement of a SETUP and repeats it, one or two copies fit in the
+  queue beside the first. After that the chip stays silent until the host software reads them.
 - Queues hold 32 bytes. Longer packets need the program to generate the rest, as the Ethernet example does.

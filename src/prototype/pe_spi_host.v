@@ -28,7 +28,7 @@ module pe_spi_host #(
     // Packet line engine settings; the word travels on data_o.
     output reg [1:0] tx_clear_o,      // discard bytes not yet sent, extended core only
     output reg line_config_o, output wire [3:0] line_index_o,
-    input wire line_config_accept_i, input wire [4:0] line_status_i,
+    input wire line_config_accept_i, input wire [7:0] line_status_i,
     // Later bytes of a multiple read, sent to the transport's response register.
     output wire append_o, append_flushed_o, output wire [7:0] append_data_o
 );
@@ -91,7 +91,7 @@ module pe_spi_host #(
             8'h36: legal=legal && EXTENDED!=0 && arg[31:24]==0;
             8'h37: legal=legal && EXTENDED!=0;
             8'h38,8'h39,8'h3a,8'h3b: legal=legal && EXTENDED!=0 && arg==0;
-            8'h40: legal=legal && EXTENDED!=0 && arg[31:20]==0 && !ch;
+            8'h40: legal=legal && EXTENDED!=0 && arg[31:20]==0;
             default: legal=0;
         endcase
         if (opcode < 8'h10 || opcode > 8'h13) legal=legal && !select_byte[1];
@@ -143,7 +143,7 @@ module pe_spi_host #(
                     payload=0;
                     payload[5:0]=rx_level;
                     payload[13:8]=tx_level;
-                    payload[20:16]=line_status_i;
+                    payload[16]=line_status_i[ch*4]; payload[20:18]=line_status_i[ch*4+1 +: 3];
                 end
             end else if (opcode==8'h01) result=OK;
             else if (opcode==8'h40) result=line_config_accept_i ? OK : REJECTED;

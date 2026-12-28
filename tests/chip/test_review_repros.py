@@ -49,28 +49,6 @@ done:   JMP done
     assert (await bus.send(Op.STATUS, 0, 1)) & 0xFFFF == 2
 
 
-@cocotb.test(timeout_time=20, timeout_unit="ms")
-async def owner_change_drops_old_packet(dut):
-    cocotb.start_soon(Clock(dut.clk, CLOCK_PS, unit="ps").start())
-    await reset_chip(dut)
-    bus = Host(dut)
-    for ch in (0, 1):
-        await bus.send(Op.CONTROL, ch, 1)
-    await bus.line(0x4000, 0, 2, owner=0)
-    await bus.load(image_from("""
-        WAITPIN 3 1
-        LPUT 165
-        LEND
-done:   JMP done
-    """), 0)
-    await FallingEdge(dut.clk)
-    dut.uio_in.value = 8
-    await pins_on(dut, 0, 3)
-    await bus.send(Op.LINE, 0, (10 << 16) | 3)
-    assert int(dut.uio_oe.value) & 0x30 == 0, (
-        f"old packet appeared on the new owner's undriven pins, OE={int(dut.uio_oe.value):02x}")
-
-
 async def capture(dut, peer, trace, start, stop):
     def pins():
         return tuple((int(port.value) >> (peer * 4)) & 15 for port in (dut.uio_out, dut.uio_oe))
@@ -198,7 +176,7 @@ async def usb_reset_discards_old_setup(dut):
     @bridge
     def configure():
         client.control(0)
-        client.line_setup(usb_chip.line_config.usb_low_speed(usb_chip.CLOCK_HZ), owner=0)
+        client.line_setup(usb_chip.line_config.usb_low_speed(usb_chip.CLOCK_HZ), channel=0)
         usb_chip.load(client, 0, usb_chip.PROGRAM, 1, 16)
         return usb_chip.UsbFirmware(client, 0, {0x0100: usb_chip.DEVICE}, clock=usb_chip.seconds)
 

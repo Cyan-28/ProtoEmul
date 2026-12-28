@@ -44,7 +44,7 @@ def reset_after_new_setup():
     b.chip.queues = lambda ch: real(ch) | {"line_long_low": flag[0]}
     write = b.chip.line_word
 
-    def line_word(index, value):
+    def line_word(index, value, channel=0):
         write(index, value)
         if index == 10 and value & 4:
             flag[0] = 0
@@ -65,6 +65,23 @@ def early_status():
     return isinstance(answer, bytes) and answer[0] == DATA[1] and len(answer) == 9, answer
 
 
+def repeated_setup_behind_status():
+    """The PC lost our ACK and sent its SETUP again, with the packet before it still unread.
+    All three fit in the queue, and each must be read at its own length."""
+    b = Bench()
+    b.setup("8006000100000800")
+    assert len(b.ask(IN)) == 9
+    chip = b.chip
+    assert chip.bus(OUT, 0, 0, bytes([DATA[1]])) == "ACK"
+    again = bytes([DATA[0]]) + bytes.fromhex("8006000100001200")
+    answers = [chip.bus(SETUP, 0, 0, again) for _ in range(2)]
+    b.poll(8)
+    lengths = [len(p) for p in b.board.log[1:]]
+    first = b.ask(IN)
+    good = answers == ["ACK", "ACK"] and lengths == [4, 12, 12] and isinstance(first, bytes) and len(first) == 9 and first[0] == DATA[1]
+    return good, (answers, lengths, first)
+
+
 def exact_multiple():
     b = Bench()
     b.setup("8006000100001000")
@@ -73,7 +90,8 @@ def exact_multiple():
 
 
 wrong = 0
-for case in (zero_length_read, reset_after_new_setup, early_status, exact_multiple):
+for case in (zero_length_read, reset_after_new_setup, early_status, exact_multiple,
+             repeated_setup_behind_status):
     good, seen = case()
     wrong += not good
     print("PASS" if good else "FAIL", case.__name__, seen)

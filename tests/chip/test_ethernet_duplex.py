@@ -65,7 +65,7 @@ async def boot(dut):
     @bridge
     def setup():
         client.control(0)
-        client.line_setup(line_config.ethernet_10base_t(40_000_000), owner=0)
+        client.line_setup(line_config.ethernet_10base_t(40_000_000), channel=0)
         client.line_word(8, ADDRESS[4] << 8 | ADDRESS[5])  # MATCH0
         client.line_word(9, 0xFFFF)  # MATCH1
         chip.load(client, 0, PROGRAM, 1, PERIOD)

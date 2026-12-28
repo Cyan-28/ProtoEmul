@@ -1,6 +1,6 @@
 """The chip as a USB keyboard: a PC configures it, reads key presses and sets its lights.
 
-Programs and host code: programs/usb_low_speed_device.asm, tools/host/usb_keyboard.py.
+Programs and host code: programs/usb_device.asm, tools/host/usb_keyboard.py.
 The PC side here follows the order Windows and Linux use and shares no code with them.
 """
 import cocotb
@@ -42,7 +42,7 @@ async def plug_in(dut, rate_error=0.0):
     @bridge
     def software():
         client.control(0)
-        client.line_setup(line_config.usb_low_speed(CLOCK_HZ), owner=0)
+        client.line_setup(line_config.usb_low_speed(CLOCK_HZ), channel=0)
         load(client, 0, PROGRAM, 0x10, BIT)
         control["board"] = board = UsbKeyboard(client, 0, clock=seconds)
         while control["run"]:

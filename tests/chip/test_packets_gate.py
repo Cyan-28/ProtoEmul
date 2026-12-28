@@ -37,7 +37,7 @@ async def usb_device_answers(dut):
     @bridge
     def software():
         client.control(0)
-        client.line_setup(line_config.usb_low_speed(usb.CLOCK_HZ), owner=0)
+        client.line_setup(line_config.usb_low_speed(usb.CLOCK_HZ), channel=0)
         usb.load(client, 0, usb.PROGRAM, 0x10, 16)
         control["ready"] = firmware = UsbFirmware(
             client, 0, {0x0100: usb.DEVICE, 0x0200: usb.CONFIG}, clock=usb.seconds)
@@ -76,7 +76,7 @@ async def ethernet_frame_is_valid(dut):
     @bridge
     def software():
         client.control(0)
-        client.line_setup(line_config.ethernet_10base_t(usb.CLOCK_HZ), owner=0)
+        client.line_setup(line_config.ethernet_10base_t(usb.CLOCK_HZ), channel=0)
         usb.load(client, 0, ethernet.PROGRAM, 1, ethernet.PERIOD)
         client.put_bytes(0, bytes([len(message)]) + message)
         while client.queues(0)["tx_used"]:

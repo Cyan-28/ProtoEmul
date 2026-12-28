@@ -232,7 +232,7 @@ async def sending_round(dut, rng, watch):
     for _ in range(3):
         outcomes.add(await one_pass(rng.randrange(1, 256)))
     # Lifecycle events at any moment of a pass.
-    for event in ("swap", "swap", "swap", "hand over", rng.choice(("reset", "timeout", "pause"))):
+    for event in ("swap", "swap", "swap", "switch off", rng.choice(("reset", "timeout", "pause"))):
         length = sum(len(line.cells(whole)) for whole, _ in packets) * line.ticks
         moment = rng.randrange(-20, length + 20)
         await event_in_pass(dut, rng, bus, watch, line, owner, peer, event, moment, packets, text, settle)
@@ -285,8 +285,8 @@ async def event_in_pass(dut, rng, bus, watch, line, owner, peer, event, moment, 
         # Too little time to reach SAFE: ERROR, unless the program was already there.
         await bus.load(image_from("end: JMP end", 60), owner, bank, activate=False)
         await act(Op.COMMIT, owner, 1)
-    elif event == "hand over":
-        await act(Op.LINE, 0, 10 << 16 | 1 | peer << 1)
+    elif event == "switch off":
+        await act(Op.LINE, owner, 10 << 16)
     elif event == "pause":
         await act(Op.CONTROL, owner, 1)
         await Timer(settle * NS, unit="ns")
@@ -304,8 +304,8 @@ async def event_in_pass(dut, rng, bus, watch, line, owner, peer, event, moment, 
         assert [g[0] for g in got] == [0, 1] or packets[0] == packets[1], f"pause: {got}"
         await drain(bus, owner)
         return
-    if event == "hand over":
-        await bus.send(Op.LINE, 0, 10 << 16 | 1 | owner << 1)
+    if event == "switch off":
+        await bus.send(Op.LINE, owner, 10 << 16 | 1)
     await restart(bus, owner, line, text, 1)
 
 
@@ -369,7 +369,7 @@ async def receiving_round(dut, rng, watch):
             del heard[:len(packet)]
 
     for _ in range(14):
-        size = rng.choice((1, 2, 3, 5, 7, 11, 16, 17))
+        size = rng.choice((1, 2, 3, 5, 7, 11, 16, 27, 32, 33))
         body = bytes(rng.randrange(256) for _ in range(size))
         # The whole packet, CRC included, goes to the host.
         packet = body + crc(body, line.crc_bits)
@@ -383,7 +383,7 @@ async def receiving_round(dut, rng, watch):
             cells[at] ^= 3
         elif kind == "short":
             del cells[rng.randrange(9, data_cells):data_cells]
-        room = 16 - (await bus.send(Op.STATUS, owner, 2) & 31)
+        room = 32 - (await bus.send(Op.STATUS, owner, 2) & 63)
         if kind == "swap":
             tag += 1
             bank = 1 - await bank_of(bus, owner)
@@ -398,8 +398,8 @@ async def receiving_round(dut, rng, watch):
         await task
         drive(2)
         await Timer(60 * line.ticks * NS, unit="ns")
-        count = await bus.send(Op.STATUS, owner, 2) & 31
-        came = count - (16 - room)
+        count = await bus.send(Op.STATUS, owner, 2) & 63
+        came = count - (32 - room)
         dut._log.info(f"  {kind} {size}+{line.crc_bits // 8}: room {room}, came {came}")
         if kind in ("flipped", "short"):
             assert came == 0, f"{kind} packet accepted"
@@ -410,7 +410,7 @@ async def receiving_round(dut, rng, watch):
                 f"{came} bytes of a {len(packet)}-byte packet with room for {room}")
         if came:
             unread.append(packet)
-        for _ in range(rng.choice((0, 0, 3, 9, 16))):
+        for _ in range(rng.choice((0, 0, 3, 9, 32))):
             result, value = await bus.spi.exchange(Op.RX, owner)
             if result == Result.OK:
                 heard.append(value)
@@ -467,7 +467,7 @@ async def retry_round(dut, rng, watch):
         # Keep the queue topped up with whole messages.
         used = sum(len(m) + 1 for m in waiting)
         message = bytes(rng.randrange(256) for _ in range(rng.randrange(1, 7)))
-        if step < 12 and used + len(message) + 1 <= 16:
+        if step < 12 and used + len(message) + 1 <= 32:
             waiting.append(message)
             for byte in bytes([len(message)]) + message:
                 await bus.send(Op.TX, owner, byte)
@@ -481,7 +481,7 @@ async def retry_round(dut, rng, watch):
             raise AssertionError(f"message {waiting[0].hex()} never sent")
         got = match(line, watch.bursts[-1], [(waiting[0] + crc(waiting[0], line.crc_bits), waiting[0])])
         assert got == (0, None), f"expected {waiting[0].hex()}, wire {watch.bursts[-1]}"
-        used = (await bus.send(Op.STATUS, owner, 2)) >> 8 & 31
+        used = (await bus.send(Op.STATUS, owner, 2)) >> 8 & 63
         assert used == sum(len(m) + 1 for m in waiting), "an unconfirmed message lost its space"
         event = rng.choice(("take", "take", "refuse", "swap"))
         if event == "swap":                    # with the message still in doubt
@@ -504,7 +504,7 @@ async def retry_round(dut, rng, watch):
         if verdict:
             waiting.pop(0)
     # Every message checked above was the oldest one not yet taken.
-    used = (await bus.send(Op.STATUS, owner, 2)) >> 8 & 31
+    used = (await bus.send(Op.STATUS, owner, 2)) >> 8 & 63
     assert used == sum(len(m) + 1 for m in waiting), "messages left over do not match the queue"
     check_witness(watch.edges[peer], period, started)
 

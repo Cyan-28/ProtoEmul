@@ -167,13 +167,12 @@ class SpiClient:
     def queues(self, channel):
         return decode_queues(self.command(Op.STATUS, channel, 2))
 
-    def line_word(self, index, value):
-        self.command(Op.LINE, 0, (index << 16) | integer(value, 0, 65535, 'line word'))
+    def line_word(self, index, value, channel=0):
+        self.command(Op.LINE, channel, (index << 16) | integer(value, 0, 65535, 'line word'))
 
-    def line_setup(self, words, owner):
-        """Load line_config.words() with the engine off, then give it to a channel."""
-        owner = integer(owner, 0, 1, 'owner')
-        self.line_word(10, 0)
+    def line_setup(self, words, channel):
+        """Load line_config.words() into a channel's packet engine and switch it on."""
+        self.line_word(10, 0, channel)
         for index, value in enumerate(words):
-            self.line_word(index, value)
-        self.line_word(10, 1 | (owner << 1))
+            self.line_word(index, value, channel)
+        self.line_word(10, 1, channel)

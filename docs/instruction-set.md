@@ -107,7 +107,7 @@ the right tag and is never written. `tests/chip/test_long_programs.py` tests the
 
 ## Packets
 
-Only the channel that owns the shared line engine may use these.
+These need the channel's packet line engine to be switched on.
 [Packet instructions](packet-instructions.md) describes them in full.
 
 | Instruction | Effect | Example | Word |

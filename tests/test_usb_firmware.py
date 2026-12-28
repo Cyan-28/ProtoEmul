@@ -27,7 +27,7 @@ class Chip:
             self.between()
             self.busy = False
 
-    def line_word(self, index, value):
+    def line_word(self, index, value, channel=0):
         self.step()
         self.words[index] = value
 
@@ -45,7 +45,7 @@ class Chip:
 
     def put_byte(self, _, byte):
         self.step()
-        assert len(self.tx) < 16, "send queue overflow"
+        assert len(self.tx) < 32, "send queue overflow"
         self.tx.append(byte)
 
     def get_bytes(self, _, count):
@@ -62,7 +62,7 @@ class Chip:
         for at in range(0, len(data), 4):
             self.step()
             self.tx += data[at:at + 4]
-            assert len(self.tx) <= 16, "send queue overflow"
+            assert len(self.tx) <= 32, "send queue overflow"
 
     def bus(self, pid, address, endpoint, data=b"", ack=True):
         """None is silence, "NAK", "ACK", "STALL", or the packet sent."""
@@ -73,7 +73,7 @@ class Chip:
             packet = bytes([pid]) + data + b"cc"
             if pid == OUT and self.rx:
                 return "NAK"
-            if len(self.rx) + len(packet) > 16:
+            if len(self.rx) + len(packet) > 32:
                 # Known limit: a SETUP repeated before the first copy is read finds
                 # the queue full and gets no answer. The PC here just keeps trying.
                 waiting = bytes(self.rx)

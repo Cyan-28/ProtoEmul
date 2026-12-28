@@ -26,7 +26,7 @@ module pe_spi_programmable_proto #(
     wire [1:0] tx_clear;
     wire line_config,line_config_accept;
     wire [3:0] line_index;
-    wire [4:0] line_status;
+    wire [7:0] line_status;
     wire [31:0] resident_tag;
     wire [1:0] update_pending,timeout_event;
     wire append,append_flushed;

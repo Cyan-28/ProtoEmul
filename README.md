@@ -69,7 +69,7 @@ PIO are in the [proposal](protocol-emulator-proposal.md).
   stored in latches.
 - **Sequencer** executing uploaded programs ([instruction set](docs/instruction-set.md)), with generic primitives for clock
   division, event counting, synchronized input observation and shifting.
-- **Packet line engine**, shared, for NRZ, NRZI and Manchester lines, with bit
+- **Packet line engine**, one for each channel, for NRZ, NRZI and Manchester lines, with bit
   stuffing and CRC, all set by the host. Receiving Ethernet needs a 40 MHz clock. See
   [docs/packet-instructions.md](docs/packet-instructions.md).
 - **Loader** with streaming CRC and per-bank tag and validity, so a bad or
