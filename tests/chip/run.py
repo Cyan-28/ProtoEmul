@@ -16,8 +16,11 @@ if os.name == "nt" and local.is_dir():
     os.environ["PATH"] = f"{local};C:/msys64/ucrt64/bin;" + os.environ["PATH"]
 files = re.findall(r'^    - "(.+?\.v)"$', (ROOT / "info.yaml").read_text(encoding="utf-8"), re.M)
 runner = get_runner("icarus")
-runner.build(sources=[rtl / f for f in files] + [ROOT / "test/tb.v"], hdl_toplevel="tb", build_dir=out,
-             always=True, build_args=["-g2012", "-DPE_SIM_FLOP_STORE"], timescale=("1ns", "1ps"))
+# WIDE_SELECT=1 reads program words through the layout's selector cells, with a model of the cell.
+wide = os.environ.get("WIDE_SELECT") == "1"
+extra = [ROOT / "tests/chip/mux4_model.v"] if wide else []
+runner.build(sources=[rtl / f for f in files] + [ROOT / "test/tb.v"] + extra, hdl_toplevel="tb", build_dir=out,
+             always=True, build_args=["-g2012", "-DPE_SIM_FLOP_STORE"] + ["-DPE_WIDE_SELECT"] * wide, timescale=("1ns", "1ps"))
 results = runner.test(hdl_toplevel="tb", test_module=module, build_dir=out, test_dir=out, test_filter=only,
                       extra_env={"PYTHONDONTWRITEBYTECODE": "1"})
 count, failed = get_results(results)
