@@ -71,15 +71,15 @@ module store_local_fv #(
             end
             assert (!(write_accept && write_reject));
 
-            // LS2: a promotion is only accepted for a live, locked channel with no
+            // LS2: a promotion is only accepted for a locked channel with no
             // write of its own pending.
+            // The channel's reset is not tested: nobody asks during it (activation_fv), and
+            // LS3 below shows that the pointer would not move.
             if (promote_accept[0]) begin
-                assert (channel_reset_n[0]);
                 assert (staging_locked[0]);
                 assert (promote[0]);
             end
             if (promote_accept[1]) begin
-                assert (channel_reset_n[1]);
                 assert (staging_locked[1]);
                 assert (promote[1]);
             end

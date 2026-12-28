@@ -110,16 +110,17 @@ module pe_programmable_proto #(
         assign pin_data_o[g*4 +: 4]=line_oe ? {bank_data[3:2],line_neg,line_pos} : bank_data;
         assign pin_oe_o[g*4 +: 4]=bank_oe | {2'b0,{2{line_oe}}};
         wire goes_away;
-        pe_prefetch #(.AW(AW)) prefetch (
+        wire [16:0] kind;
+        pe_prefetch #(.AW(AW),.PROGRAM_WORDS(DEPTH),.EXTENDED(EXTENDED)) prefetch (
             .clk_i(clk_i),.reset_n_i(live[g]),.initialize_i(initialize_o[g]),
-            .retire_i(retire_o[g]),.away_i(goes_away),.instruction_o(instruction[g]),
+            .retire_i(retire_o[g]),.away_i(goes_away),.instruction_o(instruction[g]),.kind_o(kind),
             .ahead_o(ahead[g]),.ahead_bank_1_o(ahead_bank_1[g]),.ahead_data_i(ahead_data[g]),
             .away_o(away[g]),.away_far_o(away_far[g]),.away_data_i(away_data[g])
         );
-        pe_seq_proto #(.PROGRAM_WORDS(DEPTH),.EXTENDED(EXTENDED)) sequencer (
+        pe_seq_proto #(.PROGRAM_WORDS(DEPTH),.EXTENDED(EXTENDED),.DECODED(1)) sequencer (
             .clk_i(clk_i),.reset_n_i(live[g]),.initialize_i(initialize_o[g]),.active_valid_i(valid_o[g]),
             .enable_i(execution_enable_i[g]),.execution_allowed_i(execution_allowed),
-            .instruction_i(instruction[g]),.address_o(),.away_o(goes_away),.safe_o(safe),.pop_o(pop),.pin_o(pin_write),.launch_o(launch),
+            .instruction_i(instruction[g]),.kind_i(kind),.address_o(),.away_o(goes_away),.safe_o(safe),.pop_o(pop),.pin_o(pin_write),.launch_o(launch),
             .pin_mask_o(mask),.pin_data_o(pin_data),.pin_oe_o(pin_oe),.transfer_count_o(count),.accumulator_o(accumulator),
             .safe_accept_i(safe_accept),.pop_accept_i(pop_accept),.pin_accept_i(pin_accept),.launch_accept_i(launch_accept),
             .pop_data_i(pop_data),.runtime_active_i(runtime_active_o[g]),.retire_o(retire_o[g]),.fault_o(seq_fault_o[g]),.pc_o(pc_o[g*6 +: 6]),
@@ -138,7 +139,7 @@ module pe_programmable_proto #(
             .line_get_end_i(get_end),.line_good_i(line_good),.line_underrun_i(line_underrun),.match_i(match),
             .halves_match_i(halves_match[g]),.second_o(second_o[g])
         );
-        pe_channel #(.CHANNEL_ID(g),.IMAGE_WORDS(DEPTH+4),.DIV_WIDTH(16),.WATCHDOG_WIDTH(16),.INPUT_SYNC(1),.ALLOW_RX_ONLY(1),.ALLOW_PAIRED(1),.FIFO_DEPTH(FIFO_DEPTH),.TENTATIVE(EXTENDED)) channel (
+        pe_channel #(.CHANNEL_ID(g),.IMAGE_WORDS(DEPTH+4),.DIV_WIDTH(16),.WATCHDOG_WIDTH(16),.INPUT_SYNC(1),.ALLOW_RX_ONLY(1),.ALLOW_PAIRED(1),.FIFO_DEPTH(FIFO_DEPTH),.TENTATIVE(EXTENDED),.ONE_REQUEST(1),.STEADY_CONFIG(1)) channel (
             .clk_i(clk_i),.reset_n_i(live[g]),.load_command_i(command_i && command_channel_i==g),
             .load_operation_i(operation_i),.load_bank_i(command_bank_i),.load_index_i(index_i),
             .load_data_i(data_i),.load_tag_i(tag_i),.load_crc_i(crc_i),

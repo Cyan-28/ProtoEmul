@@ -174,17 +174,17 @@ module gclk_local_fv #(
             assert (!(p_write_accept && p_write_reject));
             if (p_write_reject) assert (p_reset_n);
 
-            // LS5: a promotion is accepted only for a live, locked channel with no write
+            // LS5: a promotion is accepted only for a locked channel with no write
             // of its OWN in flight. The per-channel pending bit is what matters here,
             // not the shared tag.
+            // A reset channel is not tested for: nobody asks then (quiet_in_reset in
+            // activation_fv), and LS7 shows that its pointer stays at bank 0.
             if (p_promote_accept[0]) begin
-                assert (p_live[0]);
                 assert (p_staging_locked[0]);
                 assert (p_promote[0]);
                 assert (!p_m_pending_0);
             end
             if (p_promote_accept[1]) begin
-                assert (p_live[1]);
                 assert (p_staging_locked[1]);
                 assert (p_promote[1]);
                 assert (!p_m_pending_1);

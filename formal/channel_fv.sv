@@ -169,7 +169,7 @@ module channel_fv #(parameter integer TENTATIVE = 0) (input wire clk, input wire
             if (launched) launch_runs: assert (active);  // an accepted transfer is never lost
             if (stopped[1]) stop_ends: assert (!active);
             swap_line: assert (!(capture && valid) || !line_busy);
-            needs_program: assert (!effect || valid);
+            needs_program: assert (!(effect || safe_accept || allowed) || valid);
             needs_enable: assert (enable || !(launch_accept || pop_accept || push_accept || pin_accept));
             if (was_live && was_capture) swap_stops: assert (!valid);
             // No program, or one being replaced: the pins keep their last state.

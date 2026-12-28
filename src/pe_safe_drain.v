@@ -50,10 +50,10 @@ module pe_safe_drain #(
     wire accepted_effect;
 
     assign live = (state_q == RUN) || (state_q == DRAIN);
-    // A SAFE with an attached effect cannot create a new usable declaration.
-    // Quiescence describes pre-edge pending work, excluding new launch requests.
-    assign fresh_safe = execution_enable_i && safe_request_i && quiescent_i &&
-                        !instruction_effect_i && !autonomous_effect_i;
+    // Quiescence describes pre-edge pending work, excluding new launch requests. An effect
+    // offered together with SAFE needs no test here: a capture refuses it, and if it is
+    // accepted instead it ends the declaration below. Testing it would lengthen a slow path.
+    assign fresh_safe = execution_enable_i && safe_request_i && quiescent_i;
     assign boundary_valid = quiescent_i && (safe_q || fresh_safe);
     assign commit_accept_o = (state_q == RUN) && commit_i &&
                              image_ready_i && (timeout_i != 0);

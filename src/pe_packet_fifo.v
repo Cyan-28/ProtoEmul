@@ -27,9 +27,11 @@ module pe_packet_fifo #(
     wire [AW:0] read_next = read_q + {{AW{1'b0}}, pop_accept_o};
     assign count_o = shown_q - read_q;
     assign used_o = write_q - kept_q;
-    assign push_ready_o = !flush_i && (used_o != DEPTH);
+    // Not held back by flush_i, a late signal: the caller keeps the two apart where it matters.
+    // Whatever is accepted in the clock of a flush is flushed with the rest.
+    assign push_ready_o = (used_o != DEPTH);
     assign push_accept_o = push_i && push_ready_o;
-    assign pop_ready_o = !flush_i && (count_o != 0);
+    assign pop_ready_o = (count_o != 0);
     assign pop_accept_o = pop_i && pop_ready_o;
     assign head_o = (count_o != 0) ? words[read_q[AW-1:0]] : {WIDTH{1'b0}};
 

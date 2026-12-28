@@ -261,8 +261,8 @@ run_mutant sync_bypass_stage1 inputsync_fv 14 "$SYNC_SRC" src/pe_input_sync.v pe
   "IN4 and IN6: the second stage would sample the pin directly" \
   'assert (levels == $past(m_stage1))'
 run_mutant sync_ready_one_early inputsync_fv 14 "$SYNC_SRC" src/pe_input_sync.v pe_input_sync \
-  "assign ready_o=reset_n_i && !rearm_i && settled_q[1];" \
-  "assign ready_o=reset_n_i && !rearm_i && settled_q[0];" \
+  "assign ready_o=!rearm_i && settled_q[1];" \
+  "assign ready_o=!rearm_i && settled_q[0];" \
   "IN5: readiness would appear one edge after a rearm" \
   "assert (!ready"
 run_mutant sync_rearm_no_discard inputsync_fv 14 "$SYNC_SRC" src/pe_input_sync.v pe_input_sync \

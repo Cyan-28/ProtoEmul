@@ -10,6 +10,7 @@ module pe_activation #(
     input wire safe_request_i, input wire instruction_effect_i,
     input wire autonomous_effect_i, input wire revoke_i,
     output wire instruction_effect_accept_o, output wire autonomous_effect_accept_o,
+    output wire instruction_permit_o,
     output wire safe_accept_o, output wire execution_allowed_o,
     input wire commit_i, input wire image_ready_i,
     input wire [WATCHDOG_WIDTH-1:0] timeout_i, input wire keep_i,
@@ -56,14 +57,15 @@ module pe_activation #(
     // they reach is held by the same reset, and mixing it in made it a slow path of its own.
     assign promote_o = (state_q == PROMOTE) && guard_held &&
                        !guard_error && !activation_fault_i && !selection_ok;
-    // The part of phase_failed that applies in INIT, to keep the rest out of this path.
-    assign initialize_o = (state_q == INIT) && guard_held &&
-                          !guard_error && !activation_fault_i && selection_ok;
-    assign activation_success_o = (state_q == CHECK) && guard_held &&
-                                  !guard_error && !phase_failed;
+    // Not held back by phase_failed, a slow signal in front of every instruction: if INIT fails,
+    // the channel goes to ERROR with this clock, and clearing the program's state does no harm.
+    assign initialize_o = (state_q == INIT) && guard_held && !guard_error && !activation_fault_i;
+    // The part of phase_failed that applies in CHECK, to keep the promotion out of this path.
+    assign activation_success_o = (state_q == CHECK) && guard_held && !guard_error &&
+                                  !activation_fault_i && selection_ok && resident_ok_q;
     // REGISTERED error only: never wire combinational timeout into queue abort.
-    // On a held activation failure phase_failed is independent of queue readiness.
-    assign activation_abort_o = error_o || (guard_held && phase_failed);
+    // A failed activation reaches ERROR, and so this output, one clock later.
+    assign activation_abort_o = error_o;
     // From registers only. The loader itself refuses a word in the clock of the commit, so the
     // commit is not repeated here, where it would add a long path through the promotion check.
     assign staging_locked_o = (!cold && (state_q != RUN)) || error_o;
@@ -75,6 +77,9 @@ module pe_activation #(
     assign pin_hold_o = !reset_n_i || cold || guard_held || boundary_capture_o || timeout_o;
     assign execution_allowed_o = guard_execution && running && valid_q;
     assign instruction_effect_accept_o = guard_instruction && running && valid_q;
+    // For requesters that test their own request as well, to leave the search for any effect
+    // at all out of their path. With a request the two are the same.
+    assign instruction_permit_o = execution_allowed_o && execution_enable_i;
     assign autonomous_effect_accept_o = guard_autonomous && running && valid_q;
     assign safe_accept_o = guard_safe && running && valid_q;
 

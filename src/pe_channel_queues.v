@@ -64,14 +64,20 @@ module pe_channel_queues #(
         // to the queue and unconfirmed writes are discarded.
         wire [ADDR_WIDTH:0] tx_unread, rx_used;
         reg lost_q;
+        // The program cannot run while an activation completes, so only the host must be kept from
+        // touching a queue in the clock of its flush. host_tx_clear_i can meet a running program.
+        wire tx_space, tx_waiting, rx_waiting;
+        assign tx_push_ready = tx_space && !flush_applied_o[0] && !host_tx_clear_i;
+        assign program_tx_ready_o = tx_waiting && !host_tx_clear_i;
+        assign rx_pop_ready = rx_waiting && !flush_applied_o[1];
         pe_packet_fifo #(.WIDTH(8), .DEPTH(DEPTH)) tx (
             .clk_i(clk_i), .reset_n_i(reset_n_i), .flush_i(flush_applied_o[0] || host_tx_clear_i),
-            .push_i(host_tx_push_i), .push_tentative_i(1'b0), .push_data_i(host_tx_data_i),
+            .push_i(host_tx_push_i && tx_push_ready), .push_tentative_i(1'b0), .push_data_i(host_tx_data_i),
             .push_keep_i(1'b0), .push_drop_i(1'b0),
-            .pop_i(program_tx_pop_i && program_allow_i), .pop_tentative_i(program_tx_tentative_i),
+            .pop_i(program_tx_pop_i && program_allow_i && !host_tx_clear_i), .pop_tentative_i(program_tx_tentative_i),
             .pop_keep_i(program_tx_keep_i), .pop_rewind_i(program_tx_rewind_i || activation_consumed_o),
-            .push_ready_o(tx_push_ready), .push_accept_o(host_tx_accept_o),
-            .pop_ready_o(program_tx_ready_o), .pop_accept_o(program_tx_accept_o),
+            .push_ready_o(tx_space), .push_accept_o(host_tx_accept_o),
+            .pop_ready_o(tx_waiting), .pop_accept_o(program_tx_accept_o),
             .head_o(tx_head), .count_o(tx_unread), .used_o(tx_count_o)
         );
         pe_packet_fifo #(.WIDTH(8), .DEPTH(DEPTH)) rx (
@@ -79,9 +85,9 @@ module pe_channel_queues #(
             .push_i(program_rx_push_i && program_allow_i), .push_tentative_i(program_rx_tentative_i),
             .push_data_i(program_rx_data_i),
             .push_keep_i(program_rx_keep_i), .push_drop_i(program_rx_drop_i || activation_consumed_o),
-            .pop_i(host_rx_pop_i), .pop_tentative_i(1'b0), .pop_keep_i(1'b0), .pop_rewind_i(1'b0),
+            .pop_i(host_rx_pop_i && rx_pop_ready), .pop_tentative_i(1'b0), .pop_keep_i(1'b0), .pop_rewind_i(1'b0),
             .push_ready_o(program_rx_ready_o), .push_accept_o(program_rx_accept_o),
-            .pop_ready_o(rx_pop_ready), .pop_accept_o(host_rx_accept_o),
+            .pop_ready_o(rx_waiting), .pop_accept_o(host_rx_accept_o),
             .head_o(rx_head), .count_o(rx_count_o), .used_o(rx_used)
         );
         assign tx_empty_o = tx_count_o == 0;

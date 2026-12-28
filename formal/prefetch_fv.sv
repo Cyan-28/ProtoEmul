@@ -30,6 +30,9 @@ module prefetch_fv #(parameter integer WORDS = 48) (input wire clk, input wire r
     wire second, retire, away, far;
     wire [5:0] pc;
     wire [15:0] ins;
+    wire [4:0] asks;
+    wire [16:0] kind, kind_now;
+    pe_decode #(.PROGRAM_WORDS(WORDS), .EXTENDED(1)) now (.word_i(ins), .kind_o(kind_now));
     wire [AW-1:0] ahead, ahead_1, other;
     function [15:0] word(input which, input [AW-1:0] at);
         word = (at >= WORDS) ? 16'b0 : which ? bank_1[at] : bank_0[at];
@@ -39,14 +42,14 @@ module prefetch_fv #(parameter integer WORDS = 48) (input wire clk, input wire r
     wire [15:0] ahead_data = here ? word(1, ahead_1) : word(0, ahead);
     wire [15:0] other_data = word(here ^ far, other);
 
-    pe_prefetch #(.AW(AW)) dut (.clk_i(clk), .reset_n_i(reset_n), .initialize_i(init),
-        .retire_i(retire), .away_i(away), .instruction_o(ins),
+    pe_prefetch #(.AW(AW), .PROGRAM_WORDS(WORDS), .EXTENDED(1)) dut (.clk_i(clk), .reset_n_i(reset_n), .initialize_i(init),
+        .retire_i(retire), .away_i(away), .instruction_o(ins), .kind_o(kind),
         .ahead_o(ahead), .ahead_bank_1_o(ahead_1), .ahead_data_i(ahead_data),
         .away_o(other), .away_far_o(far), .away_data_i(other_data));
-    pe_seq_proto #(.PROGRAM_WORDS(WORDS), .EXTENDED(1)) sequencer (
+    pe_seq_proto #(.PROGRAM_WORDS(WORDS), .EXTENDED(1), .DECODED(1)) sequencer (
         .clk_i(clk), .reset_n_i(reset_n), .initialize_i(init), .active_valid_i(valid), .enable_i(enable),
-        .execution_allowed_i(allowed), .instruction_i(ins), .address_o(), .away_o(away),
-        .safe_o(), .pop_o(), .pin_o(), .launch_o(), .push_o(),
+        .execution_allowed_i(allowed), .instruction_i(ins), .kind_i(kind), .address_o(), .away_o(away),
+        .safe_o(asks[0]), .pop_o(asks[1]), .pin_o(asks[2]), .launch_o(asks[3]), .push_o(asks[4]),
         .receive_only_o(), .paired_o(), .pin_mask_o(), .pin_data_o(), .pin_oe_o(), .transfer_count_o(),
         .accumulator_o(), .safe_accept_i(safe_ok), .pop_accept_i(pop_ok), .pin_accept_i(pin_ok),
         .launch_accept_i(launch_ok), .pop_data_i(pop_data), .runtime_active_i(running),
@@ -73,7 +76,7 @@ module prefetch_fv #(parameter integer WORDS = 48) (input wire clk, input wire r
         end
     always @* begin
         if (write) assume (write_addr < WORDS && !second && !halves && !promote);
-        if (valid) assume (!stale && !started_last && !init && !promote);
+        if (allowed) assume (!stale && !started_last && !init && !promote);
         if (promote) assume (!init);
     end
 
@@ -85,6 +88,8 @@ module prefetch_fv #(parameter integer WORDS = 48) (input wire clk, input wire r
             copies_agree: assert (ahead_1 == ahead);
             if (!stale && !started_last) begin
                 held_word: assert (ins == word(here, pc[AW-1:0]));
+                one_request: assert ((asks & (asks - 1'b1)) == 0);  // pe_channel ONE_REQUEST
+                sorted: assert (kind == kind_now);
                 one_ahead: assert (ahead == pc[AW-1:0] + 1'b1);
             end
             if (started_last) from_zero: assert (pc == 0 && !second && ahead == 0);

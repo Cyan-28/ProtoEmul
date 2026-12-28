@@ -55,7 +55,7 @@ module packet_fifo_fv #(parameter integer DEPTH = 4) (input wire clk, input wire
         if (!past) assume (!reset_n);
         if (past && reset_n) begin
             levels: assert (count == unread && used == total && total <= DEPTH);
-            ready: assert (push_ready == (!flush && total != DEPTH) && pop_ready == (!flush && unread != 0));
+            ready: assert (push_ready == (total != DEPTH) && pop_ready == (unread != 0));
             if (live) inside: assert (place < total);
             if (live && place == taken && unread != 0) order: assert (head == value);
             c_replay: cover (live && place == taken && taken == 0 && unread == DEPTH && $past(pop_rewind) && $past(taken) == 2);
