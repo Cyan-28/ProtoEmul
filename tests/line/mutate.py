@@ -20,7 +20,7 @@ MUTANTS = {
     "rx_early_sync": ("pe_line_rx.v", " && seen_q >= 7", ""),
     "rx_extra_bit_refused": ("pe_line_rx.v", "(manchester_i && count_q == 1 && whole_ok_q)", "1'b0"),
     "rx_extra_bit_unchecked": ("pe_line_rx.v", "whole_ok_q <= count_q == 0 && crc_ok;", "whole_ok_q <= count_q == 0;"),
-    "manchester_never_nudged": ("pe_manchester_rx.v", "(lock_q != 6) ? 2'd2 : 2'd1", "(lock_q != 6) ? 2'd2 : 2'd0"),
+    "manchester_never_nudged": ("pe_manchester_rx.v", "(lock_q < SET) ? 2'd2 : 2'd1", "(lock_q < SET) ? 2'd2 : 2'd0"),
     "manchester_one_sample": ("pe_manchester_rx.v", "at_first ? first_q : second_q", "first_q"),
     "manchester_never_ends": ("pe_manchester_rx.v", "if (moved_before) begin", "if (1'b1) begin"),
 }
