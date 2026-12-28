@@ -307,10 +307,22 @@ Utilisation of the 8x4 tiles is 59.4%. Logic area before layout divides roughly 
 | Engine set by numbers | USB and Ethernet blocks | The same hardware serves both |
 | Program words in latches | Flip-flops | Latches are smaller, which makes two banks per channel affordable |
 
-The [project proposal](../protocol-emulator-proposal.md) also considered SRAM macros. It notes that
-the published macro tables were for a different IHP process, SG13G2, and that four single-port
-macros would nominally take about eight tiles before integration. No measured comparison is in the
-repository.
+### Why not SRAM
+
+The process offers SRAM macros, and the competition allows them. The figures below are the macro sizes
+in the published IHP library; we have not tried a layout with them.
+
+| Store | Area |
+|---|---|
+| Present store: four banks of 48 words and configuration, two read ports on each bank | 171,000 um2 of cells |
+| Eight 64x16 single-port macros, two copies of each bank so that two words can be read at once | 122,000 um2, plus spacing and the configuration words |
+| Four 64x22 dual-port macros | 158,000 um2, plus the same |
+| For comparison, one 256x16 single-port macro | 28,000 um2 |
+
+So for short programs SRAM would save some area, but not a large part of the chip. It would also cost a
+clock: a macro takes its address on a clock edge, while the latches are read within the clock, and
+that is what lets a taken jump cost nothing. The last row shows the other side. SRAM area grows slowly with
+depth, so a version of this chip with programs of a few hundred words should use it.
 
 ## Limits
 

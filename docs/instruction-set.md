@@ -144,7 +144,7 @@ To assemble a program into an image the host can load:
 
 ```
 python tools/assembler/proto_asm.py programs/uart_tx_8n1_proto.asm --out-dir out \
-    --depth 48 --channel 0 --bank 1 --tag 1 --period 174
+    --depth 48 --channel 0 --bank 1 --tag 1 --period 521
 ```
 
-At 20 MHz a period of 174 clocks gives 115,200 baud.
+At 60 MHz a period of 521 clocks gives 115,200 baud.
