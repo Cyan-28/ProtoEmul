@@ -132,7 +132,7 @@ Each channel has two banks: one runs while the other is loaded. A bank holds 48 
 four configuration words. A single pointer per channel selects the program and its configuration
 together.
 
-Program words are held in latches and configuration words in flip-flops. A write is registered on a
+Program and configuration words are both held in latches. A write is registered on a
 rising clock edge, and the selected latches are open during the low half of the clock that follows.
 Only the bank that is not running can be written, one word at a time. Neither kind of
 storage is reset; separate valid flags decide whether a bank may be used.
@@ -301,6 +301,10 @@ ns. The [layout results](layout-results.md) include a run of the netlist with re
   bits do not feed the decision whether an instruction may finish.
 - **Registered checks.** The new program's tag is compared one clock before the result is used. Host
   commands are also checked for validity a clock early.
+- **Short wires.** The layout tools may not leave a wire longer than 500 um without a buffer. Before that,
+  a few gates drove wires so long that their signals changed too slowly.
+- **Input hold time.** While the layout is built, `project_pnr.sdc` takes inputs to change 0.4 ns earlier than
+  they are really assumed to. The final check uses `project.sdc`, without that margin.
 - **Selector cells.** Reading two of 48 words in every bank needs much wiring. The library's
   four-way selector cells need less than general gates. `formal/wide_select.sby` proves that they
   read the same words.
@@ -311,10 +315,12 @@ Utilisation of the 8x4 tiles is 57.9%. Logic area before layout divides roughly 
 
 | Part | Share |
 |---|---|
-| Program and configuration store | 36% |
-| Queues | 20% |
+| Program and configuration store | 38% |
 | Two packet line engines | 19% |
-| Everything else | 25% |
+| Queue control | 14% |
+| Everything else | 29% |
+
+The two SRAM macros take another 0.293 mm2, about 70% as much as all the logic together.
 
 ## Design choices
 
@@ -337,7 +343,7 @@ in the published IHP library; we have not tried a layout with programs in them.
 
 | Store | Area |
 |---|---|
-| Present store: four banks of 48 words and configuration, two read ports on each bank | 171,000 um2 of cells |
+| Present store: four banks of 48 words and configuration, two read ports on each bank | 162,000 um2 of cells |
 | Eight 64x16 single-port macros, two copies of each bank so that two words can be read at once | 122,000 um2, plus spacing and the configuration words |
 | Four 64x22 dual-port macros | 158,000 um2, plus the same |
 | For comparison, one 256x16 single-port macro | 28,000 um2 |

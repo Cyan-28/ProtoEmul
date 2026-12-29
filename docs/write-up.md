@@ -164,7 +164,7 @@ More detail: [architecture](architecture.md), [instruction set](instruction-set.
 | Clock | 60 MHz, the slowest that gives whole clocks for both a full-speed USB bit and a 10BASE-T half-bit |
 | Time to spare, worst corner | Setup 3.05 ns, hold 0.23 ns |
 | Area | 58% of 8x4 tiles |
-| Largest parts, before layout | Program store 36%, queues 20%, two line engines 19% |
+| Largest parts, before layout | Of the logic: program store 38%, two line engines 19%, queue control 14%. Two SRAM macros besides |
 
 [Layout results](layout-results.md) has every corner. The queues are SRAM, but the program store is latches, so that a jump costs no extra clock. The architecture page has
 [the comparison](architecture.md#why-programs-are-not-in-sram).
