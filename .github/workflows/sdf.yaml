@@ -20,9 +20,9 @@ jobs:
         with: {name: tt_submission, path: tt_submission, run-id: 52429078871, github-token: "${{ github.token }}"}
       - name: Fetch the cell models of the same library version
         run: |
-          cat tt_submission/pdk.json
-          v=$(jq -r .PDK_VERSION tt_submission/pdk.json); mkdir lib
-          echo "::notice title=library::$(tr '\n' ' ' < tt_submission/pdk.json)"
+          json=$(find tt_submission -name pdk.json | head -1)
+          v=$(jq -r .PDK_VERSION $json); mkdir lib
+          echo "::notice title=library::$(tr '\n' ' ' < $json)"
           for f in udp stdcell; do
             curl -sfL -o lib/sg13cmos5l_$f.v https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/$v/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_$f.v
           done; ls -l lib
