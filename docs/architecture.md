@@ -270,7 +270,7 @@ checks the latches' own timing.
 
 ## How the timing was closed
 
-The layout is constrained to 16.5 ns, slightly less than the 16.67 ns clock. Commit `31b741e` passes
+The layout is constrained to 16.5 ns, slightly less than the 16.67 ns clock. Commit `44b6f9b` passes
 layout, precheck and the gate-level tests, with setup slack of +2.94 ns and hold slack of +0.005
 ns. The gate-level tests check function, not speed. These choices removed long paths:
 

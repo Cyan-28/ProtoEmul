@@ -49,7 +49,7 @@ equipment.
 
 | Check | Result |
 |---|---|
-| Tiny Tapeout layout, precheck and gate-level test | Pass for commit `31b741e`, whose hardware is the same as this version's |
+| Tiny Tapeout layout, precheck and gate-level test | Pass for commit `44b6f9b`, whose hardware is the same as this version's |
 | Timing at 60 MHz | Met in every corner: setup 2.94 ns to spare, hold 0.005 ns |
 | Area | 57% of 8x4 tiles used |
 | Tests at the chip's pins | Pass: every protocol, random programs and swaps, poor USB and Ethernet signals |
