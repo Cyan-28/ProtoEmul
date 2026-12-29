@@ -27,34 +27,29 @@ met = Counter()                   # how often each rare situation was reached
 
 
 class BitCheck:
-    """The check over single bits, from packet-instructions.md: the bits are kept, and judged anew when asked."""
+    """The check over single bits, from packet-instructions.md."""
 
     def __init__(self, settings=(0, 0, 0)):
         self.polynomial, self.ones, self.stuff = settings
         self.new()
-        self.fresh = False
-
-    def run(self):
-        """How many equal bits came last, stuffed ones included."""
-        return next((n for n, bit in enumerate(reversed(self.seen)) if bit != self.seen[-1]), len(self.seen))
-
-    def take(self, bit):
-        self.stuffed = bool(self.stuff) and self.run() >= self.stuff and bit != self.seen[-1]
-        self.broken |= bool(self.stuff) and self.run() >= self.stuff and bit == self.seen[-1]
-        self.seen.append(bit)
-        if not self.stuffed:
-            self.kept.append(bit)
-        return self.stuffed
+        self.value = 0                # until the first CHECKNEW
 
     def new(self):
-        self.seen, self.kept, self.stuffed, self.broken, self.fresh = [], [], False, False, True
+        self.value = (1 << self.ones) - 1     # bit 0 is the first to send
+        self.last, self.run, self.stuffed, self.broken = None, 0, False, False
+
+    def take(self, bit):
+        due = bool(self.stuff) and self.run >= self.stuff      # now comes a bit of the other level
+        self.stuffed = due and bit != self.last
+        self.broken |= due and bit == self.last
+        self.run = self.run + 1 if bit == self.last else 1
+        self.last = bit
+        if not self.stuffed:
+            self.value = self.value >> 1 ^ (self.polynomial if (self.value ^ bit) & 1 else 0)
+        return self.stuffed
 
     def crc(self):
-        """Bit 0 is the first to send. Before the first CHECKNEW the register starts from 0."""
-        value = (1 << self.ones) - 1 if self.fresh else 0
-        for bit in self.kept:
-            value = value >> 1 ^ (self.polynomial if (value ^ bit) & 1 else 0)
-        return value
+        return self.value
 
 
 class LiveChannel(Channel):
