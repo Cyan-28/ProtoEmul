@@ -2,6 +2,7 @@
 ; Needs the extended core at exactly 40 MHz with the line engine set by
 ; line_config.ethernet_10base_t. Pins 0 and 1 are the transmit pair, 2 and 3 the receive pair.
 ; The period must make 63 periods last 8 to 24 ms (10160 clocks at 40 MHz).
+; At 60 MHz use ethernet_10base_t_60mhz.asm, which counts its two short delays for that clock.
 ;
 ; Frames both ways use EtherType 88b5 and carry a message at the start of the payload:
 ; a length of 1 to 31, then that many bytes. The host reads and writes it in that form.

@@ -29,7 +29,8 @@ module tb_i2c_probe;
     reg [15:0] vectors[0:3*RECORD-1];
     wire [7:0] probe_address=((sent[0]%112)+8)<<1;
     wire [15:0] host_data={8'h96 ^ sent[1][7:0],probe_address};
-    integer checks=0,cycle=0,half_period=8,peer_before,stop_before,ack_before,deadline;
+    // Shortest SCL phase, set-up and bus-free time in clocks: three of the program's periods, 8 or 13 clocks.
+    integer checks=0,cycle=0,minimum=24,peer_before,stop_before,ack_before,deadline;
     integer rises=0,last_rise=0,last_fall=0,start_cycle=0,last_stop=0;
     reg transaction=0,captured=0,peer_decoding=0;
     reg [7:0] observed,expected_byte,held_pads,held_oes;
@@ -89,14 +90,14 @@ module tb_i2c_probe;
     // according to address bits and stretches each low phase by varying amounts.
     always @(negedge sda) if(reset_n && local_n[0] && scl) begin
         check(!transaction,"no repeated START inside a probe");
-        check(cycle-last_stop>=half_period,"bus-free interval before START");
+        check(cycle-last_stop>=minimum,"bus-free interval before START");
         check(consumed<sent[0],"START has an acknowledged host address");
         expected_byte=expected_tx[0][consumed];consumed++;started++;
         check(!expected_byte[0] && expected_byte[7:1]>=8 && expected_byte[7:1]<=119,"host supplies an ordinary write address");
         transaction=1;rises=0;observed=0;start_cycle=cycle;
     end
     always @(posedge scl) if(reset_n && local_n[0] && transaction) begin
-        check(cycle-last_fall>=half_period,"SCL low interval includes data setup");
+        check(cycle-last_fall>=minimum,"SCL low interval includes data setup");
         last_rise=cycle;
         if(rises<8) begin
             observed={observed[6:0],sda};rises++;
@@ -113,16 +114,16 @@ module tb_i2c_probe;
         end
     end
     always @(negedge scl) if(reset_n && local_n[0] && transaction) begin
-        if(rises==0)check(cycle-start_cycle>=half_period,"START hold interval");
-        else check(cycle-last_rise>=half_period,"SCL high interval waits for actual bus high");
+        if(rises==0)check(cycle-start_cycle>=minimum,"START hold interval");
+        else check(cycle-last_rise>=minimum,"SCL high interval waits for actual bus high");
         last_fall=cycle;
         if(rises==8) target_sda=!nack;
         if(rises==9) target_sda=0;
-        target_scl=1;stretch_left=half_period+23+((started+rises)%7);
+        target_scl=1;stretch_left=minimum+23+((started+rises)%7);
     end
     always @(posedge sda) if(reset_n && local_n[0] && scl && transaction) begin
         check(rises==10,"STOP follows eight data clocks, ACK and STOP setup");
-        check(cycle-last_rise>=half_period,"STOP setup interval");
+        check(cycle-last_rise>=minimum,"STOP setup interval");
         transaction=0;stopped++;last_stop=cycle;
     end
     always @(negedge local_n[0] or negedge reset_n) begin
@@ -169,22 +170,22 @@ module tb_i2c_probe;
         check(pc[5:0]==2 && started==0 && !sda,"busy initial SDA prevents START until bus-free qualification");
         target_sda=0;drain;
         load_image(2);stuck=1;supply(1);
-        while(pc[5:0]!=16 || !target_scl || oes[1])tick;
+        while(pc[5:0]!=13 || !target_scl || oes[1])tick;
         captured=0;peer_before=decoded;commit=1;#1;check(ca[0] && !capture[0],"stretched probe cannot capture an update");tick;commit=0;
         repeat(200)tick;
-        check(pc[5:0]==16 && !captured && !error[0] && !scl && decoded>peer_before,"stretch waits for actual SCL high before retirement");
-        stuck=0;while(!captured)tick;half_period=13;while(!valid[0])tick;drain;
+        check(pc[5:0]==13 && !captured && !error[0] && !scl && decoded>peer_before,"stretch waits for actual SCL high before retirement");
+        stuck=0;while(!captured)tick;minimum=39;while(!valid[0])tick;drain;
         check(bank[0]==0 && stopped==1,"replacement follows STOP and bus free");
         stop_before=stopped;supply(112);drain;check(stopped==stop_before+112,"all ordinary addresses at H=13");
         load_image(0);host_pop=0;supply(5);
-        while(pc[5:0]!=32 || acknowledged-received<5)tick;
+        while(pc[5:0]!=24 || acknowledged-received<5)tick;
         check(transaction && !scl && !active[0],"RX-full response stalls before STOP");
         captured=0;peer_before=decoded;commit=1;#1;check(ca[0] && !capture[0],"RX backpressure prevents capture before STOP");tick;commit=0;
-        repeat(200)tick;check(!captured && pc[5:0]==32 && decoded>peer_before,"blocked ACK response preserves unsafe transaction");
-        host_pop=1;while(!captured)tick;half_period=8;while(!valid[0])tick;drain;
+        repeat(200)tick;check(!captured && pc[5:0]==24 && decoded>peer_before,"blocked ACK response preserves unsafe transaction");
+        host_pop=1;while(!captured)tick;minimum=24;while(!valid[0])tick;drain;
         stop_before=stopped;supply(112);drain;check(stopped==stop_before+112,"all ordinary addresses at H=8");
         load_image(2);stuck=1;supply(1);
-        while(pc[5:0]!=16 || !target_scl || oes[1])tick;
+        while(pc[5:0]!=13 || !target_scl || oes[1])tick;
         held_pads=pads;held_oes=oes;timeout_value[15:0]=32;commit=1;#1;check(ca[0] && !capture[0],"stuck clock enters unsafe drain");tick;commit=0;
         for(deadline=1;deadline<=32;deadline++) begin
             #1;check(!retire[0] && expired[0]==(deadline==32),"stretch timeout counts system clocks without retirements");tick;
@@ -199,7 +200,7 @@ module tb_i2c_probe;
         // low during STOP setup after the host already received its response.
         load_image(2);ack_before=acknowledged;supply(1);
         while(acknowledged==ack_before)tick;
-        stuck=1;while(pc[5:0]!=40 || oes[1])tick;
+        stuck=1;while(pc[5:0]!=29 || oes[1])tick;
         check(received==acknowledged && transaction && !scl,"response can precede a stuck STOP");
         commit=1;#1;check(ca[0] && !capture[0],"delivered ACK cannot make an unfinished STOP safe");tick;commit=0;
         for(deadline=1;deadline<=32;deadline++) begin

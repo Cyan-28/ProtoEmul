@@ -1,5 +1,5 @@
 ; NEC infrared remote transmitter with its 38 kHz carrier. Pin 0 = LED, high = lit.
-; Period = 173 clocks at 20 MHz: a third of a carrier cycle, less the instructions.
+; Period = a third of a carrier cycle, less the instructions: 173 clocks at 20 MHz, 519 at 60.
 ; Host sends 4 then address, inverted address, command, inverted command; or 0 for
 ; the repeat code of a held key. A zero byte comes back when the frame has gone.
         PIN 1, 0, 1

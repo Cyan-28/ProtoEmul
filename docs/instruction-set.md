@@ -31,6 +31,8 @@ checked against the assembler by `tools/assembler/test_instruction_set_doc.py`.
 
 Inputs pass through two synchronizing flip-flops, so a program sees a pin two clocks late.
 
+To write a program for a new protocol, start with the [worked example](new-protocol.md).
+
 ## Timed transfers
 
 These start the timer and shift register, then the program carries on. `n` is the number of
@@ -44,6 +46,19 @@ timer events; 0 uses the count loaded with the program.
 | `WAIT` | Wait for the transfer to finish | `WAIT` | `8000` |
 | `STOP` | End a running transfer early. The pins stay as they are; `READRX` gives the bits so far. A transfer started straight after it waits one clock | `STOP` | `040a` |
 | `READRX` | Wait for the transfer to finish, then `A` = the received bits | `READRX` | `b000` |
+
+**Count.** `XFER` and `RXFER` take 1 to 63, or 0 for the loaded count. `PXFER` takes even numbers. A
+transfer with a count, period or first delay of 0 stops the program with a fault.
+
+**Time.** The first event comes the loaded first delay after the instruction, and each later one a period
+after that. So `RXFER n` and `WAIT` together last the first delay, `n - 1` periods and a few clocks.
+
+**Driving.** `XFER` drives pin 0 both high and low, and switches the drive on at each event even if the pin
+was released (`PXFER` does so with pins 0 and 1). Do not use it on an open-drain wire: send those bits
+with `ODBIT` in a loop.
+
+**Received bits.** With MSB first, the last bit received is bit 0 of `A`. With LSB first, bits enter at the
+top of the loaded width, so the last is the highest: 10 bits at width 16 are in bits 6 to 15, and need `SHR 6`.
 
 ## Accumulator and branches
 
@@ -66,6 +81,9 @@ timer events; 0 uses the count loaded with the program.
 
 The eight conditions are listed in [Packet instructions](packet-instructions.md#decisions).
 
+There is no addition or exclusive-or. The host must work out checksums and parity, apart from
+the packet CRC that the line engine provides.
+
 ## Queues and swapping
 
 | Instruction | Effect | Example | Word |
@@ -86,6 +104,10 @@ A `SAFE` declaration lasts until the program next affects anything outside itsel
 program that is waiting for work can still be replaced. How the hardware uses it is
 described in the [architecture notes](architecture.md).
 
+If a program can go longer than 65,535 clocks (1.09 ms at 60 MHz) between `SAFE` points, a swap
+deadline can expire before it reaches one. Ask with `keep=True`, so that the old program
+carries on if that happens, and ask again.
+
 ## Long programs
 
 A program that needs more than 48 words can put the rest in the channel's other bank, the one
@@ -99,6 +121,9 @@ crosses between the two. The settings loaded with the first half apply to both.
   `SpiClient.start(make_images(...))` does both.
 - While the second half runs, load commands for that bank are answered `RETRY_LOAD` and
   change nothing. The program should therefore return to its first half to wait for work.
+- Give each new program a tag unlike the one it replaces. Until its second half arrives, the other bank
+  still holds the old first half, and with equal tags `FJMP` would cross into that.
+- A program that stops with a fault, or is disabled, in its second half blocks loading. Reset the channel first.
 - Replacing a long program: as soon as loading starts, `FJMP` stops crossing. The old program
   runs in its first half until the new one takes over at a safe point.
 
@@ -144,7 +169,7 @@ To assemble a program into an image the host can load:
 
 ```
 python tools/assembler/proto_asm.py programs/uart_tx_8n1_proto.asm --out-dir out \
-    --depth 48 --channel 0 --bank 1 --tag 1 --period 174
+    --depth 48 --channel 0 --bank 1 --tag 1 --period 521
 ```
 
-At 20 MHz a period of 174 clocks gives 115,200 baud.
+At 60 MHz a period of 521 clocks gives 115,200 baud.

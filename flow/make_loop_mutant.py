@@ -1,6 +1,6 @@
 """Build the negative-control mutant for flow/structural_check.sh.
 
-Re-introduces the exact defect recorded in docs/gpt-uart-tx-handoff.md: driving the
+Re-introduces the exact defect recorded in docs/development-notes/gpt-uart-tx-handoff.md: driving the
 queue abort from the COMBINATIONAL timeout_event instead of the REGISTERED error_o,
 which closes a loop timeout -> queue abort -> program readiness -> launch_request.
 

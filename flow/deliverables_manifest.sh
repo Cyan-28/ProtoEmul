@@ -9,7 +9,7 @@
 # delivered, and reported a clean pass throughout. This manifest had the same
 # shape and the same risk, so it is now enumerated from the tree.
 #
-# Ownership comes from docs/work-split.md: tests/, formal/, flow/ and generated
+# Ownership comes from docs/development-notes/work-split.md: tests/, formal/, flow/ and generated
 # reports/ are mine. Build outputs, solver working directories and generated
 # mutants are excluded -- they are evidence, not deliverables, and they change
 # on every run.

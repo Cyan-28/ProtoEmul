@@ -1,23 +1,39 @@
 """Short USB and Ethernet checks, using pins only, so that they also run on the finished netlist.
 
-test/Makefile runs these next to test/test.py. test_usb.py and test_ethernet.py test far more,
-but on the RTL only.
+test/Makefile runs these next to test/test.py. They cover full-speed USB and Ethernet in both
+directions together at 60 MHz, low-speed USB at 60 MHz, and the send-only Ethernet program at 20 MHz.
+The gates have no delays, so this checks function and not speed. test_usb.py, test_ethernet.py and
+others test far more, but on the RTL only.
 """
 import binascii
+import os
 
-import cocotb
-from cocotb.clock import Clock
-from cocotb.task import bridge
-from cocotb.triggers import Timer
+for name, value in (("USB_SPEED", "full"), ("USB_CLOCK_HZ", "60000000"), ("ETH_CLOCK_HZ", "60000000")):
+    os.environ[name] = value  # the benches below read these as they are imported
 
-import test_ethernet as ethernet  # first: this sets the path to the tools
-import test_usb as usb
-import line_config
-from usb_firmware import UsbFirmware
-from usb_host import IN, UsbHost
+import cocotb  # noqa: E402
+from cocotb.clock import Clock  # noqa: E402
+from cocotb.task import bridge  # noqa: E402
+from cocotb.triggers import Timer  # noqa: E402
+
+import test_ethernet as ethernet  # noqa: E402  first: this sets the path to the tools
+import test_usb as usb  # noqa: E402
+import test_two_engines as two  # noqa: E402
+import line_config  # noqa: E402
+from usb_firmware import UsbFirmware  # noqa: E402
+from usb_host import IN, UsbHost  # noqa: E402
+
+BENCH = {name: getattr(usb, name) for name in ("CLOCK_HZ", "CLOCK_PS", "IDLE", "Pins", "loopback")}
+SLOW_PROGRAM = (usb.ROOT / "programs/usb_device.asm").read_text(encoding="utf-8")
 
 
-async def boot(dut):
+def bench(**changes):
+    """Other tests change the shared USB bench, so each one here starts by setting it."""
+    for name, value in {**BENCH, **changes}.items():
+        setattr(usb, name, value)
+
+
+async def wake(dut):
     """Gates start unknown, so reset once before the bench's own reset starts watching the pins."""
     dut.ena.value, dut.rst_n.value, dut.ui_in.value, dut.uio_in.value = 1, 0, 1, 0xFE
     clock = cocotb.start_soon(Clock(dut.clk, usb.CLOCK_PS, unit="ps").start())
@@ -25,20 +41,36 @@ async def boot(dut):
     dut.rst_n.value = 1
     await Timer(10 * usb.CLOCK_PS, unit="ps")
     clock.cancel()
+
+
+async def boot(dut):
+    await wake(dut)
     return await usb.boot(dut)
 
 
 @cocotb.test(timeout_time=60, timeout_unit="ms")
-async def usb_device_answers(dut):
+async def full_speed_usb_beside_ethernet(dut):
+    """Both line engines at once: USB reads on channel 0, Ethernet received and answered on channel 1."""
+    bench()
+    await wake(dut)
+    await two.both_at_once(dut, (31, 4))
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+@cocotb.parametrize(full=[True, False])
+async def usb_device_answers(dut, full):
     """Read the descriptor, change address, configure: the start of every enumeration."""
+    bench(IDLE=(1, 0) if full else (0, 1))
+    line = (line_config.usb_full_speed if full else line_config.usb_low_speed)(usb.CLOCK_HZ)
+    program, period = (usb.PROGRAM, usb.USB_PERIOD) if full else (SLOW_PROGRAM, 48)
     pins, client = await boot(dut)
     control = {"run": True}
 
     @bridge
     def software():
         client.control(0)
-        client.line_setup(line_config.usb_low_speed(usb.CLOCK_HZ), channel=0)
-        usb.load(client, 0, usb.PROGRAM, 0x10, 16)
+        client.line_setup(line, channel=0)
+        usb.load(client, 0, program, 0x10, period)
         control["ready"] = firmware = UsbFirmware(
             client, 0, {0x0100: usb.DEVICE, 0x0200: usb.CONFIG}, clock=usb.seconds)
         while control["run"]:
@@ -49,7 +81,7 @@ async def usb_device_answers(dut):
     while "ready" not in control:
         await Timer(20, unit="us")
         assert not task.done(), task.result()
-    pc = UsbHost(pins, 0.01, 0)
+    pc = UsbHost(pins, 0.0025 if full else 0.01, 0, full_speed=full)
     await pc.reset()
     await Timer(300, unit="us")
     assert await pc.control_read(bytes.fromhex("8006000100004000")) == usb.DEVICE
@@ -69,6 +101,7 @@ async def usb_device_answers(dut):
 
 @cocotb.test(timeout_time=60, timeout_unit="ms")
 async def ethernet_frame_is_valid(dut):
+    bench(CLOCK_HZ=20_000_000, CLOCK_PS=50_000)
     _, client = await boot(dut)
     bursts, message = [], bytes((29 * i + 3) & 255 for i in range(14))
     cocotb.start_soon(ethernet.record(dut, bursts))
@@ -77,7 +110,7 @@ async def ethernet_frame_is_valid(dut):
     def software():
         client.control(0)
         client.line_setup(line_config.ethernet_10base_t(usb.CLOCK_HZ), channel=0)
-        usb.load(client, 0, ethernet.PROGRAM, 1, ethernet.PERIOD)
+        usb.load(client, 0, ethernet.PROGRAM, 1, ethernet.PERIOD, **ethernet.settings(usb.CLOCK_HZ))
         client.put_bytes(0, bytes([len(message)]) + message)
         while client.queues(0)["tx_used"]:
             pass

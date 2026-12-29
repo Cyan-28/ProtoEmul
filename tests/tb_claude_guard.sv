@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Independent guard acceptance tests for pe_safe_drain, written from the contract
-// in docs/gpt-guard-handoff.md. The lead testbench is not reused.
+// in docs/development-notes/gpt-guard-handoff.md. The lead testbench is not reused.
 //
 // Sampling rule: every handshake is combinational and is consumed by the register
 // update at the same rising edge. Inputs are therefore driven after a negedge and

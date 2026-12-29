@@ -1,6 +1,7 @@
 #!/bin/bash
 # Every fast test of the current design, several at a time: bash tests/run_all_chip.sh [JOBS]
 # Run from the repository root with Python (cocotb 2.1.0) and Icarus Verilog on PATH.
+# PART=2/4 runs the second of four parts, to share the tests between machines.
 # Each line below is a name and a command. Logs are in out/NAME.log.
 JOBS=${1:-4}; PYTHON=${PYTHON:-python}; export PYTHON; mkdir -p out; rm -f out/failed
 one() {
@@ -72,16 +73,42 @@ export -f one
   chip swap-ethernet test_swap_under_load kind=ethernet
   chip swap-stop test_swap_under_load without_keep
   # Two of the 40 request times, with and without the guard. The whole sweep draws docs/unguarded-swap.svg.
-  echo 'swap-unguarded SWAP_ONLY=LANE $PYTHON tests/chip/run.py out/swap-unguarded demo_unguarded_swap'
-  chip i2c-standard test_i2c_speed name=standard
-  chip i2c-fast test_i2c_speed name=fast
-  for name in long_programs review3_repros i2c_hold timed_waits bursts packets_gate ethernet spi_modes review_repros review2_repros random line_random older_programs nec_ir can onewire jtag swd ps2 mdio; do chip $name test_$name; done
+  echo 'swap-unguarded SWAP_ONLY=2,30 $PYTHON tests/chip/run.py out/swap-unguarded demo_unguarded_swap'
+  for mode in standard fast; do
+    chip i2c-$mode test_i2c_speed name=$mode
+    at60 i2c-$mode-60mhz test_i2c_speed name=$mode
+    chip i2c-programs-$mode test_i2c_hold mode=$mode
+    at60 i2c-programs-$mode-60mhz test_i2c_hold mode=$mode
+  done
+  chip i2c-slow-fall test_i2c_hold slow_clock_fall
+  at60 i2c-slow-fall-60mhz test_i2c_hold slow_clock_fall
+  # The I2C target program. The test chooses the 60 MHz clock itself.
+  for speed in fast standard; do
+    for part in transfers cut_short stretching swapped_beside_others; do chip i2c-target-$part-$speed test_i2c_target "$part.name=$speed"; done
+  done
+  for pin in 4 5; do for third in 0 1 2; do chip i2c-target-spikes-$pin-$third test_i2c_target "spikes.pin=$pin.third=$third"; done; done
+  chip i2c-target-faults-1 test_i2c_target 'mistakes.*=(hold|address|no_stop|no_restart)'
+  chip i2c-target-faults-2 test_i2c_target 'mistakes.*=(no_nack|no_ack|setup|overflow)'
+  chip i2c-target-faults-3 test_i2c_target 'mistakes.*=(early_safe|falsestart|unfiltered)'
+  for name in long_programs load_races review3_repros timed_waits bursts packets_gate ethernet spi_modes review_repros review2_repros random line_random older_programs nec_ir can onewire jtag swd ps2 mdio; do chip $name test_$name; done
   # The same programs from the 60 MHz clock that full-speed USB and Ethernet share.
-  for name in can onewire ws2812 jtag swd ps2 mdio; do at60 $name-60mhz test_$name; done
+  for name in can onewire ws2812 jtag swd ps2 mdio ethernet spi_modes older_programs; do at60 $name-60mhz test_$name; done
   at60 nec_ir-60mhz-both test_nec_ir both_directions
   at60 nec_ir-60mhz-wrong test_nec_ir mistakes_are_noticed
   at60 nec_ir-60mhz-cut test_nec_ir cut_off_frame
   at40 ws2812-40mhz test_ws2812 -
-} | xargs -P "$JOBS" -d '\n' -I{} bash -c 'one "$1"' _ {}
+  echo 'ethernet-40mhz ETH_CLOCK_HZ=40000000 $PYTHON tests/chip/run.py out/ethernet-40mhz test_ethernet'
+  chip dmx-frames test_dmx sends_frames
+  for fault in break mark stop; do chip dmx-fault-$fault test_dmx fault=$fault; done
+  # LIN runs from 60 MHz. These use ten times its fastest bit rate to save time, and the last the real 20 kbit/s.
+  chip lin-rules test_lin rules
+  chip lin-receive-short test_lin 'length=[1-4]$'
+  chip lin-receive-long test_lin 'length=[5-8]$'
+  for name in lengths=short lengths=long ignores error=-0.02 error=0.02 sign=-1 sign=1 pause=0 pause=70 host_late collision \
+    kind=foreign kind=receive kind=answer commander_sends commander_receives commander_swap; do
+    chip lin-$name test_lin $name\$
+  done
+  echo 'lin-real-rate LIN_RATE=20000 $PYTHON tests/chip/run.py out/lin-real-rate test_lin one_of_each'
+} | awk -v part="${PART:-1/1}" 'BEGIN { split(part, p, "/") } (NR - 1) % p[2] == p[1] - 1' | xargs -P "$JOBS" -d '\n' -I{} bash -c 'one "$1"' _ {}
 if [ -f out/failed ]; then echo "FAILED: $(tr '\n' ' ' < out/failed)"; exit 1; fi
-echo "PASS all"
+echo "PASS all${PART:+ of part $PART}"

@@ -39,7 +39,7 @@ TILE_UM2=30000
 # six-equivalent verdict against the prototype, which compared the wrong things.
 #
 # pe_programmable_proto is one shared pe_image_store plus TWO channels, each with
-# a pe_seq_proto and a pe_channel. The envelope that applies is architecture.md
+# a pe_seq_proto and a pe_channel. The envelope that applies is the first architecture document, since rewritten,
 # section 8.5: per-channel C <= 8, shared host H <= 4, and 2C + H <= 20 of the 24
 # tiles, leaving four for integration. A two-channel prototype maps onto the
 # 2C + H <= 20 term.
@@ -54,7 +54,7 @@ D_BEFORE=$(digest)
 echo "source digest (sha256 over the concatenated source set, first 16 hex): $D_BEFORE"
 echo "liberty: $LIB   utilization: $UTIL   tile: ${TILE_UM2}um2"
 echo "scope: 2 channels + 2 sequencers + shared image store; compared against"
-echo "       architecture.md 8.5 term 2C + H <= ${ENVELOPE_EQ} eq, NOT the 8.2 benchmark ceiling of 6"
+echo "       first architecture document 8.5 term 2C + H <= ${ENVELOPE_EQ} eq, NOT the 8.2 benchmark ceiling of 6"
 echo
 printf "%-6s %-6s %-8s %-7s %-7s %-7s %-13s %-8s %s\n" DEPTH LATCH cells flops latches seq "mapped um2" "tile-eq" disposition
 

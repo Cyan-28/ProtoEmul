@@ -9,6 +9,7 @@ lights an LED. Everything drawn is decoded from the pins first, and checked.
 from html import escape
 
 from surprise import ROOT, SCALE, Timer, chip, boot, bridge, cocotb, get, healthy, load, now, program
+from test_i2c_speed import period
 
 SLOW, TEXT = 1736, b"still going fine"           # settings for 20 MHz, which load() scales
 SLOW_BIT, FAST_BIT = (round(p * SCALE) * chip.CLOCK_PS / 1000 for p in (SLOW, 174))     # ns
@@ -119,7 +120,7 @@ async def demo(dut):
         marks["uart"] = now()
         client.send(1, b"Hi")
         begin = now()
-        load(client, 1, program("i2c_write_proto"), 2, 18, width=8, lsb_first=False, count=1)
+        load(client, 1, program("i2c_write_proto"), 2, period(400), exact=True, width=8, lsb_first=False, count=1)
         loads.append((begin, now()))
         marks["i2c"] = now()
         client.send(1, [ADDRESS << 1])

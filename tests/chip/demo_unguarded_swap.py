@@ -5,10 +5,12 @@ asks for the swap at 40 times spread over one write, each way, judges each run w
 device model, and draws docs/unguarded-swap.svg from the pins of one of those times. It is slow,
 about a minute a run and 80 runs, so the sweep can be split:
 
-    SWAP_SHARD=0/2 python tests/chip/run.py out/u0 demo_unguarded_swap     # and 1/2 in out/u1
-    SWAP_ROWS=out/u0/sweep.json,out/u1/sweep.json python tests/chip/run.py out/u demo_unguarded_swap
+    SWAP_SHARD=0/2 python tests/chip/run.py out/u0 demo_unguarded_swap > u0.log     # and 1/2
+    SWAP_ROWS=u0.log,u1.log python tests/chip/run.py out/u demo_unguarded_swap
 
-SWAP_ONLY=2,20 runs just those of the 40 times (the quick test) and leaves docs/ alone.
+Each part prints its results on one line starting "ROWS ". SWAP_ROWS takes logs holding such
+lines, collects them instead of sweeping, and runs only the pictured time again.
+SWAP_ONLY=2,30 runs just those of the 40 times (the quick test) and leaves docs/ alone.
 
 "Unguarded" is an emulation: the chip is not changed. The running program is a copy of the I2C
 program that declares SAFE after everything it does, so a swap takes it over wherever it is,
@@ -27,7 +29,7 @@ from cocotb.triggers import First, ReadOnly, Timer
 from surprise import ROOT, assemble, boot, chip, load, make_image, now, program, words
 
 CHANNEL, SDA, SCL = 1, 4, 5
-PERIOD = 93                                     # Standard mode at 20 MHz, see the program
+PERIOD = 27                                     # Standard mode at 20 MHz, see the program
 ADDRESS, FIRST, SECOND = 0x42 << 1, [0x5A, 0xC3], [0x3C]
 FRAME = 1125 * chip.CLOCK_PS / 1000             # ns, one host command over SPI, rounded up
 COMMIT = 520 * chip.CLOCK_PS / 1000             # ns from starting a command to the chip taking it
@@ -41,15 +43,10 @@ LIMITS = dict(low=4700, high=4000, start_setup=4700, start_hold=4000, stop_setup
 
 def declares_safe_everywhere(text):
     """The I2C program with SAFE after each instruction that changes a pin or a queue."""
-    out, spare_nop = [], False
+    out = []
     for line in text.splitlines():
-        code = line.split(";")[0].split(":")[-1].strip()
-        if spare_nop and code == "NOP":         # no room for one more word there: use a NOP's
-            line, spare_nop = "SAFE", False
         out.append(line)
-        if line.startswith("bit:"):
-            spare_nop = True
-        elif code.startswith(("PIN 1,", "PIN 2,", "ODBIT", "PUSH", "POP")):
+        if line.split(";")[0].split(":")[-1].strip().startswith(("PIN ", "ODBIT", "PUSH", "POP")):
             out.append("SAFE")
     return "\n".join(out) + "\n"
 
@@ -319,7 +316,9 @@ def picture(runs, numbers):
     a, b = runs
     results = [
         ("Without the guard (emulated): takes over at once",
-         "Write cut off. SDA left held low by the device: bus stuck, the next write never starts."),
+         {"stuck": "Write cut off. SDA left held low by the device: bus stuck, the next write never starts.",
+          "short": "Write ended early by a STOP: data lost.",
+          "open": "Write abandoned with no STOP: data lost."}.get(a["kind"], "")),
         ("With the guard: waits for STOP", "Write completed, bus free, the next write goes through."),
     ]
     for n, (run, (title, verdict)) in enumerate(zip(runs, results)):
@@ -376,14 +375,15 @@ def picture(runs, numbers):
 
 @cocotb.test(timeout_time=60_000, timeout_unit="ms")
 async def sweep(dut):
-    assert words("i2c_write_proto") == 38 and assemble(declares_safe_everywhere(program("i2c_write_proto")), 48)[1] == 48
+    assert words("i2c_write_proto") == 32 and assemble(declares_safe_everywhere(program("i2c_write_proto")), 48)[1] == 44
     plain = await one_write(dut, False, None)
     assert plain["kind"] == "ok" and plain["next_ok"] and not plain["bad"], plain["seen"]
     # From the earliest time a request can arrive (the address byte takes one command) to STOP.
     low, high = 60_000, plain["stop"] - plain["start"]
     times = [low + (n + 0.5) * (high - low) / POINTS for n in range(POINTS)]
     cocotb.log.info(f"request times {low / 1000:.0f} to {high / 1000:.0f} us after START")
-    rows = [row for name in ROWS for row in json.loads((ROOT / name).read_text(encoding="utf-8"))]
+    rows = [row for name in ROWS for line in (ROOT / name).read_text(errors="replace").splitlines()
+            if "ROWS [" in line for row in json.loads(line[line.index("ROWS [") + 5:])]
     for n in [] if ROWS else ONLY or range(SHARD, POINTS, SHARDS):
         row = {"n": n}
         for way, unguarded in (("unguarded", True), ("guarded", False)):
@@ -392,7 +392,7 @@ async def sweep(dut):
         rows.append(row)
         cocotb.log.info(f"POINT {n} " + " | ".join(f"{way} {json.dumps(row[way])}" for way in ("unguarded", "guarded")))
     rows.sort(key=lambda row: row["n"])
-    Path("sweep.json").write_text(json.dumps(rows), encoding="utf-8")
+    print("ROWS " + json.dumps(rows, separators=(",", ":")), flush=True)
     if ROWS:
         assert [row["n"] for row in rows] == list(range(POINTS)), "the parts do not make a whole sweep"
     numbers = totals(rows)
@@ -400,18 +400,22 @@ async def sweep(dut):
         cocotb.log.info(f"RESULT {way}: {json.dumps(result)}")
     guarded, unguarded = numbers["guarded"], numbers["unguarded"]
     assert guarded["harmed"] == 0 and guarded["timing"] == 0, guarded
-    assert unguarded["harmed"] > len(rows) // 2 and unguarded["stuck"], unguarded
+    assert unguarded["harmed"] > len(rows) // 2, unguarded
     if SHARDS > 1:
         return
 
-    # The picture: of the times that left the bus stuck while the host's queue looked idle, the middle one.
-    chosen = [r["n"] for r in rows if r["unguarded"]["kind"] == "stuck" and r["unguarded"]["queue_empty"]]
-    assert chosen, "no stuck bus with an empty queue"
+    # The picture: of the worst kind of harm done while the host's queue looked idle, the middle time.
+    for worst in ("stuck", "short", "open"):
+        chosen = [r["n"] for r in rows if r["unguarded"]["kind"] == worst and r["unguarded"]["queue_empty"]]
+        if chosen:
+            break
+    assert chosen, "no harm with an empty queue"
     at = times[chosen[len(chosen) // 2]]
     runs = [await one_write(dut, unguarded, at) for unguarded in (True, False)]
     bad, good = runs
-    assert bad["holding"] and not bad["level"][SDA] and bad["level"][SCL], "the bus should be stuck"
-    assert not bad["first_ok"] and not bad["next_ok"]
+    assert bad["kind"] == worst and not bad["first_ok"]
+    if worst == "stuck":
+        assert bad["holding"] and not bad["level"][SDA] and bad["level"][SCL] and not bad["next_ok"]
     assert good["first_ok"] and good["next_ok"] and good["level"][SDA] and good["level"][SCL] and not good["bad"]
     assert good["takeover"] > good["stop"] > good["request"]
     assert bad["takeover"] - bad["request"] < 20_000

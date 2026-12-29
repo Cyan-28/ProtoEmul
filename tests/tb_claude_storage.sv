@@ -1,6 +1,6 @@
 `timescale 1ns/1ps
 // Independent acceptance tests for pe_program_store, written from the contract in
-// docs/gpt-benchmark-handoff.md sections 1-2. The lead testbench is not reused.
+// docs/development-notes/gpt-benchmark-handoff.md sections 1-2. The lead testbench is not reused.
 // Covers the four cases named in that handoff, item 1 of the next-handoff list.
 module tb_claude_storage;
     parameter integer DEPTH = 32;

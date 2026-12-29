@@ -28,7 +28,7 @@ here, as of 27 December 2026. The plan itself follows unchanged, except for sect
 - Nothing has run on a board or with a real device.
 
 Scope and results are in the [status report](../reports/claude-verification-status.md), which covers the
-work up to October, and [judge readiness](gpt-judge-readiness.md).
+work up to October, and [judge readiness](development-notes/gpt-judge-readiness.md).
 
 Tools are constrained to open-source and free alternatives; the selection and the
 authoring rules it forces are in the
@@ -208,7 +208,7 @@ Ch. 8.3 summarizes it. Do not describe it as an unguarded physical-bitstream tes
 
 ## 5. Flow bring-up, decision gates and implementation
 
-Follow the [proposal schedule](../protocol-emulator-proposal.md):
+Follow the [proposal schedule](development-notes/protocol-emulator-proposal.md):
 
 - Week 1A: inventory the actual tools/WSL environment, install what is missing, pin
   template/tool/PDK versions, and harden the unmodified CMOS5L template. Preserve

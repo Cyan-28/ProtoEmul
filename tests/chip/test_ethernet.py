@@ -1,8 +1,10 @@
 """10BASE-T frames and link pulses at the chip's pins, decoded from the wires.
 
 Swaps in a second program with another source address while the chip is running.
+ETH_CLOCK_HZ sets the chip's clock, 20 MHz if absent.
 """
 import binascii
+import os
 from pathlib import Path
 import sys
 
@@ -18,11 +20,17 @@ import test_usb as chip  # noqa: E402
 import line_config  # noqa: E402
 from proto_asm import make_image  # noqa: E402
 
-CLOCK_PS = 50_000
-PERIOD = 100  # shortened from 5080 so that the test sees many link pulses
+CLOCK_HZ = int(os.environ.get("ETH_CLOCK_HZ", "20000000"))
+CLOCK_PS = 2 * round(5e11 / CLOCK_HZ)
+PERIOD = CLOCK_HZ // 200_000  # shortened from 5080 at 20 MHz so that the test sees many link pulses
 PROGRAM = (ROOT / "programs/ethernet_10base_t_tx.asm").read_text(encoding="utf-8")
 OTHER = PROGRAM.replace("LPUT 0x01", "LPUT 0x77")
 assert OTHER != PROGRAM
+
+
+def settings(clock_hz):
+    """The first delay times the 100 ns link pulse."""
+    return dict(first_delay=clock_hz // 10_000_000 - 1)
 
 
 async def watch_swaps(dut, swaps):
@@ -34,14 +42,19 @@ async def watch_swaps(dut, swaps):
             swaps.append(int(core.line_status_o.value) >> 1 & 1)
 
 
-async def record(dut, bursts):
-    """Each burst is a list of (level, nanoseconds) while the pair is driven."""
+def signal(dut):
+    """Whether the pair carries a voltage. Driven low together it is as quiet as when released."""
+    return int(dut.uio_oe.value) & 3 and int(dut.uio_out.value) & 3
+
+
+async def record(dut, bursts, times=None):
+    """Each burst is a list of (level, nanoseconds) while the pair carries a signal."""
     while True:
-        while not int(dut.uio_oe.value) & 3:
-            await dut.uio_oe.value_change
+        while not signal(dut):
+            await First(dut.uio_out.value_change, dut.uio_oe.value_change)
             await Timer(1, unit="ns")
-        burst = []
-        while int(dut.uio_oe.value) & 3:
+        burst, begin = [], get_sim_time("ns")
+        while signal(dut):
             pair, since = int(dut.uio_out.value) & 3, get_sim_time("ns")
             assert int(dut.uio_oe.value) & 3 == 3 and pair in (1, 2), "pair must stay differential"
             await First(dut.uio_out.value_change, dut.uio_oe.value_change)
@@ -52,6 +65,8 @@ async def record(dut, bursts):
             else:
                 burst.append((pair == 1, now - since))
         bursts.append(burst)
+        if times is not None:
+            times.append((begin, get_sim_time("ns")))
 
 
 def frame_bytes(burst):
@@ -75,19 +90,19 @@ def frame_bytes(burst):
 async def sends_frames(dut):
     chip.CLOCK_PS = CLOCK_PS
     pins, client = await chip.boot(dut)
-    bursts, expected = [], []
-    cocotb.start_soon(record(dut, bursts))
+    bursts, expected, times = [], [], []
+    cocotb.start_soon(record(dut, bursts, times))
     swaps = []
     cocotb.start_soon(watch_swaps(dut, swaps))
 
     @bridge
     def software():
         client.control(0)
-        client.line_setup(line_config.ethernet_10base_t(20_000_000), channel=0)
-        chip.load(client, 0, PROGRAM, 1, PERIOD)
+        client.line_setup(line_config.ethernet_10base_t(CLOCK_HZ), channel=0)
+        chip.load(client, 0, PROGRAM, 1, PERIOD, **settings(CLOCK_HZ))
         for number, (program, source) in enumerate([(None, 1), (None, 1), (OTHER, 1), (None, 0x77)]):
             if program:
-                client.upload(make_image(program, 48, 0, 0, 2, PERIOD)[0])
+                client.upload(make_image(program, 48, 0, 0, 2, PERIOD, **settings(CLOCK_HZ))[0])
             message = bytes([15 - number]) + bytes((17 * number + 29 * i) & 255 for i in range(15 - number))
             for byte in message[:-1]:
                 client.put_byte(0, byte)
@@ -109,13 +124,16 @@ async def sends_frames(dut):
         return client.basic_status(0), client.queues(0)
 
     status, queues = await software()
-    await Timer(100, unit="us")
+    await Timer(1000, unit="us")     # a few more link pulses
     frames = [frame_bytes(b) for b in bursts if len(b) > 1]
     pulses = [b for b in bursts if len(b) == 1]
     assert [f[:8] for f in frames] == [b"\x55" * 7 + b"\xd5"] * 4
     assert [f[8:-4] for f in frames] == expected
     for frame in frames:
         assert len(frame) == 72 and frame[-4:] == binascii.crc32(frame[8:-4]).to_bytes(4, "little")
+    gaps = [times[n][0] - times[n - 1][1] for n, burst in enumerate(bursts) if n and len(burst) > 1]
+    cocotb.log.info(f"pulses of {pulses[0][0][1]:.0f} ns, frames at least {min(gaps):.0f} ns after what went before")
+    assert min(gaps) >= 9600, "802.3 asks for 9.6 us between frames"
     assert len(pulses) > 10 and all(level and abs(ns - 100) < 3 for [(level, ns)] in pulses)
     assert len(swaps) >= 2 and not any(swaps), f"swap during a frame: {swaps}"
     assert not status["sequencer_fault"] and not status["error"] and not queues["line_underrun"]

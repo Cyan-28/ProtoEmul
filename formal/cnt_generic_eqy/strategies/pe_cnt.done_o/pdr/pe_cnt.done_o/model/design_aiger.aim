@@ -1,7 +1,0 @@
-input 0 0 __pi_remaining_o
-input 1 1 __pi_remaining_o
-input 2 2 __pi_remaining_o
-input 3 3 __pi_remaining_o
-input 4 4 __pi_remaining_o
-input 5 5 __pi_remaining_o
-input 6 0 __pi_event_accept_o

@@ -4,6 +4,9 @@ Each mode runs twice: with the slowest rise it allows, and with sharp edges, whe
 same program is at its fastest. The device answers as late as the mode allows. Limits are
 from the I2C-bus specification, UM10204 table 10 and its note 3 (hold_data). hold_data is
 measured on the chip's own pins, because a slow rise would hide an early release.
+
+USB_CLOCK_HZ sets the chip's clock, 20 MHz if absent. The programs stay the same: only
+their period follows the clock.
 """
 from pathlib import Path
 import sys
@@ -21,11 +24,15 @@ from spi_client import SpiClient  # noqa: E402
 
 SDA, SCL = 4, 5   # channel 1's pins 0 and 1
 # Nanoseconds. rise and answer are what we inflict; the rest are minimums we must meet.
-PERIOD = {"standard": 93, "fast": 18}
+def period(khz):
+    """The rule in the programs' headers: 27 and 6 clocks at 20 MHz, 85 and 20 at 60 MHz."""
+    return -(-(chip.CLOCK_HZ // (1000 * khz) - 11) // 7)
+
+
 MODES = {
-    "standard": dict(period=PERIOD["standard"], khz=100, rise=1000, answer=3450, low=4700, high=4000, hold_start=4000,
+    "standard": dict(period=period(100), khz=100, rise=1000, answer=3450, low=4700, high=4000, hold_start=4000,
                      setup_start=4700, setup_data=250, setup_stop=4000, bus_free=4700, hold_data=300),
-    "fast": dict(period=PERIOD["fast"], khz=400, rise=300, answer=900, low=1300, high=600, hold_start=600,
+    "fast": dict(period=period(400), khz=400, rise=300, answer=900, low=1300, high=600, hold_start=600,
                  setup_start=600, setup_data=100, setup_stop=600, bus_free=1300, hold_data=300),
 }
 ADDRESS, REGISTER = 0x50, 0xA7
@@ -169,12 +176,28 @@ def measure(events):
     return seen
 
 
+LIMITS = ("low", "high", "hold_start", "setup_start", "hold_data", "setup_data", "setup_stop", "bus_free")
+
+
+def choose(name, edges):
+    return dict(MODES[name], **({"rise": 10} if edges == "sharp" else {}))
+
+
+def check(bus, title, limits=LIMITS):
+    """Every limit in the list must have been exercised, and met."""
+    mode, seen = bus.mode, measure(bus.events)
+    if bus.holds:
+        seen["hold_data"] = min(bus.holds)
+    cocotb.log.info(f"{title}: up to {1e6 / seen['cycle']:.0f} kHz; " + ", ".join(f"{k} {v:.0f}" for k, v in seen.items()))
+    for limit in limits:
+        assert seen[limit] >= mode[limit], f"{limit}: {seen[limit]} ns, needs {mode[limit]}"
+    assert seen["cycle"] >= 1e6 / mode["khz"], f"faster than {mode['khz']} kHz"
+
+
 @cocotb.test(timeout_time=60, timeout_unit="ms")
 @cocotb.parametrize(name=list(MODES), edges=["slow", "sharp"])
 async def meets_limits(dut, name, edges):
-    mode = dict(MODES[name])
-    if edges == "sharp":
-        mode["rise"] = 10
+    mode = choose(name, edges)
     dut.ena.value, dut.rst_n.value, dut.uio_in.value = 1, 0, 0xFF
     pins, bus = chip.Pins(dut), Bus(dut, mode)
     dut.uio_in.value = 0xFF
@@ -232,9 +255,4 @@ async def meets_limits(dut, name, edges):
     assert answers[7:10:2] == [REGISTER, REGISTER] and answers[6] & 1 == answers[8] & 1 == 0, answers
     assert [a & 1 for a in answers[10::2]] == [0, 0, 0, 1] and answers[-1] == REGISTER, answers
     assert (bus.starts, bus.stops) == (7, 6) and bus.level == {SDA: 1, SCL: 1}
-    seen = measure(bus.events)
-    seen["hold_data"] = min(bus.holds)
-    cocotb.log.info(f"{name}, {edges} edges: up to {1e6 / seen['cycle']:.0f} kHz; " + ", ".join(f"{k} {v:.0f}" for k, v in seen.items()))
-    for limit in ("low", "high", "hold_start", "setup_start", "hold_data", "setup_data", "setup_stop", "bus_free"):
-        assert seen[limit] >= mode[limit], f"{limit}: {seen[limit]} ns, needs {mode[limit]}"
-    assert seen["cycle"] >= 1e6 / mode["khz"]
+    check(bus, f"{name}, {edges} edges")

@@ -89,7 +89,7 @@ reported a tool error. Both are fixed; the fix is what produced the clean result
 
 ## 1a. Corrections following the GPT review of 24 September
 
-The review at `docs/gpt-review-claude-2026-09-24.md` found two incorrect claims in
+The review at `docs/development-notes/gpt-review-claude-2026-09-24.md` found two incorrect claims in
 this report. Both are accepted; both are corrected here rather than argued with.
 
 **1. Yosys does not resolve hierarchical references at all.** This report
@@ -376,7 +376,7 @@ mutation testing.
 | 5 | `tests/tb_claude_guard.sv`, independent, W=8 and W=16 | 2/2 PASS |
 
 Expected values are derived from the documented contracts in
-`docs/gpt-benchmark-handoff.md` and `docs/gpt-guard-handoff.md`. No GPT execution
+`docs/development-notes/gpt-benchmark-handoff.md` and `docs/development-notes/gpt-guard-handoff.md`. No GPT execution
 model is imported; the SHIFT test in particular derives its expectation from the
 documented wire order by transmitting a word and reconstructing it through a
 loopback, which is independent of how the RTL is written.
@@ -2131,7 +2131,7 @@ and **a fifth** on 29 September at 22:18 when `SAMPLESHIFT` joined it at
 ### The documentation gap is now closed
 
 This is worth recording as a change in kind rather than another increment.
-`docs/gpt-programmable-proto-handoff.md` now carries a **complete encoding table**:
+`docs/development-notes/gpt-programmable-proto-handoff.md` now carries a **complete encoding table**:
 twenty-five rows covering every legal word from `0000` through `f200..f21f`, ending
 with "Other words | `TRAP` assembles as `f000` | No action; enter local sequencer
 trap".
@@ -2199,10 +2199,10 @@ reading a number in this report should check its digest against the tree.
 
 **Documentation gaps found on the way, both since closed.** When `TRYPUSH` first
 appeared it was in the RTL and the assembler and in no document;
-`docs/gpt-streaming-rx-handoff.md` has since documented it, including the overflow
+`docs/development-notes/gpt-streaming-rx-handoff.md` has since documented it, including the overflow
 semantics. `PXFER` was briefly in the same position -- implemented, accepted by the
 RTL, used by the SPI program, named nowhere -- and
-`docs/gpt-programmable-spi-handoff.md` now pins it to encodings `7040..707e` with
+`docs/development-notes/gpt-programmable-spi-handoff.md` now pins it to encodings `7040..707e` with
 an even six-bit half-cycle count and odd counts trapping. That matches the
 predicate I had derived from the assembler independently, which is the outcome I
 wanted: the documentation, the assembler and the RTL now agree, and I reached the
@@ -3252,7 +3252,7 @@ What it does not support, stated plainly:
 ## 4x. Client fault injection: the real client, deliberately misled
 
 `tests/test_claude_client_faults.py`, `flow/client_fault_test.sh`, group 33. This answers
-the explicit request in `docs/gpt-spi-client-rtl-handoff.md`: *"Claude should
+the explicit request in `docs/development-notes/gpt-spi-client-rtl-handoff.md`: *"Claude should
 independently exercise the real client with bad framing, delayed responses, additional
 swap/timeout phases and peer traffic, retaining its existing tests."*
 
@@ -3376,7 +3376,7 @@ thing worth knowing before hardware exists rather than after.
   those ways, which is a different question and one the formal sections address for the
   parts they cover.
 - **Device-side personality is still absent.** Both channels here run the controller-side
-  UART program. The device-emulation gap named in `docs/gpt-judge-readiness.md` is
+  UART program. The device-emulation gap named in `docs/development-notes/gpt-judge-readiness.md` is
   untouched by this.
 - The swap and timeout phases exercised are the ones reachable through this bridge's
   command set; the lead's own extended runner covers a longer scenario sequence and the
@@ -4146,7 +4146,7 @@ running the tool rather than by carrying the claim forward.
 1. **PARTLY SUPERSEDED, and no longer mine.** The "no CMOS5L result" item, and the WSL
    and Docker-daemon diagnosis under it, described MY environment. GPT has since run the
    pinned CMOS5L flow locally, so those environment claims no longer describe the
-   project; see `docs/gpt-judge-readiness.md`. What GPT reports as reached:
+   project; see `docs/development-notes/gpt-judge-readiness.md`. What GPT reports as reached:
    - the unmodified Tiny Tapeout CMOS5L template completes with zero route DRC, zero
      Magic DRC and zero LVS errors;
    - the full wrapped top maps in CMOS5L at **202,874.3388 um^2** by native Yosys, with
@@ -4230,7 +4230,7 @@ running the tool rather than by carrying the claim forward.
     real client against RTL under eight transport fault classes, with delayed/not-ready
     responses, bounded polling, peer traffic and recovery, each fault paired with a
     pass-through control. That answers the lead's explicit request in
-    `docs/gpt-spi-client-rtl-handoff.md`.
+    `docs/development-notes/gpt-spi-client-rtl-handoff.md`.
 
     Still open on the RTL side: receive-queue stalls, pending replacement part-way
     through a transaction, watchdog expiry with the peer still making progress, and reset

@@ -1,5 +1,5 @@
 ; NEC infrared receiver for a demodulator whose output is low during carrier. Pin 0.
-; Period = 1125 clocks at 20 MHz: 56 us, a tenth of the NEC unit.
+; Period = 56 us, a tenth of the NEC unit: 1125 clocks at 20 MHz, 3375 at 60.
 ; The host gets 0 for a repeat code, or 1 then four bytes, last sent byte first and
 ; each with its first bit at the top. It should check the inverted copies.
 ; A frame that stops part way is dropped after 3.4 ms, and the host sees nothing of it.
