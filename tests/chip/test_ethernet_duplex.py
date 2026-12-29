@@ -18,10 +18,19 @@ import line_config  # noqa: E402
 
 CLOCK_HZ = int(os.environ.get("ETH_CLOCK_HZ", "40000000"))
 CLOCK_PS = 2 * round(5e11 / CLOCK_HZ)
-PERIOD = 200 * CLOCK_HZ // 40_000_000   # shortened from 10160 so that the test sees many link pulses: one in 315 us
+PERIOD = CLOCK_HZ // 1_000_000
 PROGRAM = (ROOT / "programs/ethernet_10base_t.asm").read_text(encoding="utf-8")
 if CLOCK_HZ == 60_000_000:
     PROGRAM = line_config.ethernet_at_60_mhz(PROGRAM)
+
+
+def quick(program, waits=5):
+    """Link pulses every 315 us instead of 16 ms, so that a test sees many of them."""
+    assert program.count("SETLOOP 255             ; as many waits") == 1
+    return program.replace("SETLOOP 255             ; as many waits", f"SETLOOP {waits}             ; as many waits")
+
+
+PROGRAM = quick(PROGRAM)
 ADDRESS = bytes.fromhex("020000000001")
 BROADCAST = b"\xff" * 6
 SEED = int(os.environ.get("ETH_SEED", "1227"))

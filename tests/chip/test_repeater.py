@@ -46,7 +46,7 @@ class Side:
         raise AssertionError("nothing came through")
 
 
-async def start(dut):
+async def start(dut, text=wire.quick(PROGRAM)):
     chip.CLOCK_PS, chip.loopback = wire.CLOCK_PS, wire.no_loopback
     pins, client = await chip.boot(dut)
     dut.uio_in.value = 0x88
@@ -57,7 +57,7 @@ async def start(dut):
         for channel in (0, 1):
             client.control(channel)
             client.line_setup(line_config.ethernet_10base_t(60_000_000), channel, counted=True, link=True)
-            chip.load(client, channel, PROGRAM, channel + 1, wire.PERIOD)
+            chip.load(client, channel, text, channel + 1, wire.PERIOD)
     await host()
     return client, sides
 
@@ -79,9 +79,9 @@ async def healthy(client):
 
 @cocotb.test(timeout_time=60, timeout_unit="ms")
 async def ping_through(dut):
-    """The computer on one side finds and pings the one on the other."""
+    """The computer on one side finds and pings the one on the other. The programs are exactly those shipped."""
     random.seed(5)
-    client, (here, there) = await start(dut)
+    client, (here, there) = await start(dut, PROGRAM)
     other = network.Station(HOMES[1], IPS[1])
     arp = b"\xff" * 6 + HOMES[0] + network.ARP + bytes.fromhex("0001080006040001") + HOMES[0] + IPS[0] + bytes(6) + IPS[1]
     data = random.randbytes(56)
@@ -92,12 +92,12 @@ async def ping_through(dut):
     ping = HOMES[1] + HOMES[0] + network.IPV4 + ip + icmp
     for number, question in enumerate((arp, ping)):
         await here.send(question)
-        arrived = await there.next(number)
+        arrived = await there.next(number, 400)
         assert arrived == question.ljust(60, b"\0")
         answer = other.answer(arrived)
         assert answer
         await there.send(answer)
-        assert await here.next(number) == answer.ljust(60, b"\0")
+        assert await here.next(number, 400) == answer.ljust(60, b"\0")
     assert here.heard()[0][20:22] == b"\0\2" and here.heard()[0][22:32] == HOMES[1] + IPS[1]
     assert here.heard()[1][34:36] == b"\0\0" and here.heard()[1].endswith(data)
     await healthy(client)
