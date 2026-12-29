@@ -21,11 +21,15 @@ runner = get_runner("icarus")
 # WIDE_SELECT=1 reads program words through the layout's selector cells, with a model of the cell.
 wide = os.environ.get("WIDE_SELECT") == "1"
 extra = [ROOT / "tests/chip/mux4_model.v"] if wide else []
+# These fill a queue of 32 bytes, or compare the processor with a model whose queues answer at once.
+# The chip's own queues are longer, and slower to answer: tests/queues checks those.
+SHORT = ("test_random", "test_review3_random", "test_live_halves", "test_line_random", "test_bursts", "test_i2c_target",
+         "test_review_repros", "test_review2_repros", "test_review3_repros")
 # PIN_LOG=1 also writes the bidirectional wires to OUT_DIR/pins.vcd, for tests/decode.py.
 log = os.environ.get("PIN_LOG") == "1"
 extra += [ROOT / "tests/chip/pin_log.v"] if log else []
 runner.build(sources=[rtl / f for f in files] + [ROOT / "test/tb.v"] + extra, hdl_toplevel="tb", build_dir=out,
-             always=True, build_args=["-g2012", "-DPE_SIM_FLOP_STORE"] + ["-DPE_WIDE_SELECT"] * wide + ["-s", "pin_log"] * log, timescale=("1ns", "1ps"))
+             always=True, build_args=["-g2012", "-DPE_SIM_FLOP_STORE"] + ["-DPE_WIDE_SELECT"] * wide + ["-DPE_SHORT_QUEUES"] * (module in SHORT) + ["-s", "pin_log"] * log, timescale=("1ns", "1ps"))
 results = runner.test(hdl_toplevel="tb", test_module=module, build_dir=out, test_dir=out, test_filter=only,
                       extra_env={"PYTHONDONTWRITEBYTECODE": "1"})
 count, failed = get_results(results)

@@ -21,6 +21,8 @@ export -f one
   echo 'usb-firmware-edges $PYTHON tests/test_usb_firmware_edges.py'
   echo 'line $PYTHON tests/line/run.py out/line src test_line'
   echo 'line-manchester $PYTHON tests/line/run.py out/line-manchester src test_manchester'
+  for c in 0 1; do for s in 1 2 3 4; do echo "queues-$c-$s \$PYTHON tests/queues/run.py out/queues-$c-$s counted=$c/seed=$s"; done; done
+  echo 'queues-burst $PYTHON tests/queues/run.py out/queues-burst no_push'
   chip() { echo "$1 \$PYTHON tests/chip/run.py out/$1 $2 '${3:--}'"; }
   chip usb-slow test_usb side=slow
   chip usb-exact test_usb side=exact

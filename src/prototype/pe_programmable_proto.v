@@ -37,7 +37,10 @@ module pe_programmable_proto #(
     input wire [1:0] host_tx_clear_i,
     input wire line_config_i, input wire [3:0] line_index_i,
     output wire line_config_accept_o,
-    output wire [7:0] line_status_o  // each channel: long low, underrun, busy, enabled
+    output wire [7:0] line_status_o, // each channel: long low, underrun, busy, enabled
+    // Long queues only: hidden bytes from the host, and what a command may move at once.
+    input wire host_tx_hide_i, input wire [1:0] host_tx_show_i,
+    output wire [1:0] tx_start_o, output wire [5:0] rx_ready_o
 );
     wire [1:0] live={2{reset_n_i}} & channel_reset_n_i;
     wire [1:0] halves_match;
@@ -68,6 +71,18 @@ module pe_programmable_proto #(
     );
     wire [1:0] line_accept;
     assign line_config_accept_o=line_accept[command_channel_i];
+    // Outside the loop below, so that the layout can name each memory simply.
+    wire [1:0] mem_read,mem_write;
+    wire [2*FW-1:0] mem_address;
+    wire [15:0] mem_write_data,mem_read_data;
+    generate if(FIFO_DEPTH>64) begin: long_queues
+        pe_queue_memory #(.AW(FW)) memory_0 (.clk_i(clk_i),.read_i(mem_read[0]),.write_i(mem_write[0]),
+            .address_i(mem_address[0 +: FW]),.data_i(mem_write_data[7:0]),.data_o(mem_read_data[7:0]));
+        pe_queue_memory #(.AW(FW)) memory_1 (.clk_i(clk_i),.read_i(mem_read[1]),.write_i(mem_write[1]),
+            .address_i(mem_address[FW +: FW]),.data_i(mem_write_data[15:8]),.data_o(mem_read_data[15:8]));
+    end else begin: short_queues
+        assign mem_read_data=0;
+    end endgenerate
     genvar g;
     generate for(g=0;g<2;g=g+1) begin: channels
         wire safe,pop,pin_write,launch,safe_accept,pop_accept,pin_accept,launch_accept,execution_allowed;
@@ -84,13 +99,14 @@ module pe_programmable_proto #(
         // Each channel has its own packet line engine.
         wire line_enabled,line_busy,line_underrun,line_long_low,line_pos,line_neg,line_oe;
         wire [31:0] match;
+        wire counted;
         wire put,line_end,line_end_crc,next,get,put_ready,end_ready,next_ready,get_ready,get_byte,get_end,line_good;
         wire [7:0] put_data,get_data;
         if(EXTENDED!=0) begin: line_engine
             pe_line_unit line (
                 .clk_i(clk_i),.reset_n_i(reset_n_i),
                 .config_write_i(line_config_i && command_channel_i==g),.config_index_i(line_index_i),.config_data_i(data_i),
-                .config_accept_o(line_accept[g]),.enabled_o(line_enabled),.long_low_o(line_long_low),.match_o(match),
+                .config_accept_o(line_accept[g]),.enabled_o(line_enabled),.counted_o(counted),.long_low_o(line_long_low),.match_o(match),
                 .channel_live_i(live[g]),.channel_init_i(initialize_o[g]),
                 .put_i(put),.put_data_i(put_data),.put_ready_o(put_ready),
                 .end_i(line_end),.end_crc_i(line_end_crc),.end_ready_o(end_ready),
@@ -103,7 +119,7 @@ module pe_programmable_proto #(
         end else begin: no_line_engine
             assign {line_enabled,line_busy,line_underrun,line_long_low,line_pos,line_neg,line_oe}=0;
             assign {put_ready,end_ready,next_ready,get_ready,get_byte,get_end,line_good,line_accept[g]}=0;
-            assign match=0; assign get_data=0;
+            assign counted=0; assign match=0; assign get_data=0;
         end
         assign line_status_o[g*4 +: 4]={line_long_low,line_underrun,line_busy,line_enabled};
         // While it transmits, the line engine takes this channel's pins 0 and 1.
@@ -169,7 +185,11 @@ module pe_programmable_proto #(
             .receive_only_i(receive_only),.input_levels_o(input_levels),.paired_i(paired),
             .host_tx_clear_i(host_tx_clear_i[g]),.tx_tentative_i(pop_tentative),.tx_keep_i(tx_keep),.tx_rewind_i(tx_rewind),
             .rx_tentative_i(push_tentative),.rx_keep_i(rx_keep),.rx_drop_i(rx_drop),.line_busy_i(line_busy),.timer_stop_i(timer_stop),
-            .tx_any_o(tx_any),.tx_packet_o(tx_packet),.rx_empty_o(rx_empty),.rx_lost_o(rx_lost)
+            .tx_any_o(tx_any),.tx_packet_o(tx_packet),.rx_empty_o(rx_empty),.rx_lost_o(rx_lost),
+            .host_tx_hide_i(host_tx_hide_i),.host_tx_show_i(host_tx_show_i[g]),.counted_i(counted),
+            .tx_start_o(tx_start_o[g]),.rx_ready_o(rx_ready_o[g*3 +: 3]),
+            .mem_read_o(mem_read[g]),.mem_write_o(mem_write[g]),.mem_address_o(mem_address[g*FW +: FW]),
+            .mem_data_o(mem_write_data[g*8 +: 8]),.mem_data_i(mem_read_data[g*8 +: 8])
         );
     end endgenerate
 endmodule

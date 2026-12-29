@@ -35,7 +35,13 @@ module pe_channel_queues #(
     // only sees effects that can happen. This one says the attempt itself counted.
     input wire program_running_i,
     input wire program_rx_tentative_i, input wire program_rx_keep_i, input wire program_rx_drop_i,
-    output wire tx_any_o, output wire tx_packet_o, output wire rx_lost_o
+    output wire tx_any_o, output wire tx_packet_o, output wire rx_lost_o,
+    // Long queues only: see pe_long_queues.v.
+    input wire host_tx_hide_i, input wire host_tx_show_i, input wire counted_i,
+    output wire tx_start_o, output wire [2:0] rx_ready_o,
+    // The memory that holds long queues.
+    output wire mem_read_o, mem_write_o, output wire [ADDR_WIDTH:0] mem_address_o,
+    output wire [7:0] mem_data_o, input wire [7:0] mem_data_i
 );
     reg pending_q;
     reg [1:0] flush_q;
@@ -59,7 +65,47 @@ module pe_channel_queues #(
         end
     end
 
-    generate if (TENTATIVE != 0) begin : packet_queues
+    generate if (DEPTH > 64) begin : long_queues
+        // The same rules as packet_queues below, with the bytes in a memory.
+        reg lost_q;
+        wire tx_space, tx_waiting, rx_space;
+        assign tx_push_ready = tx_space && !flush_applied_o[0] && !host_tx_clear_i;
+        assign program_tx_ready_o = tx_waiting && !host_tx_clear_i;
+        assign rx_pop_ready = rx_ready_o != 0 && !flush_applied_o[1];
+        assign host_tx_accept_o = host_tx_push_i && tx_push_ready;
+        assign host_rx_accept_o = host_rx_pop_i && rx_pop_ready;
+        assign program_tx_accept_o = program_tx_pop_i && program_allow_i && program_tx_ready_o;
+        assign program_rx_ready_o = rx_space;
+        assign program_rx_accept_o = program_rx_push_i && program_allow_i && rx_space;
+        pe_long_queues #(.AW(ADDR_WIDTH)) queues (
+            .clk_i(clk_i), .reset_n_i(reset_n_i), .counted_i(counted_i),
+            .tx_flush_i(flush_applied_o[0] || host_tx_clear_i), .tx_push_i(host_tx_accept_o),
+            .tx_hide_i(host_tx_hide_i), .tx_show_i(host_tx_show_i), .tx_data_i(host_tx_data_i),
+            .tx_start_o(tx_start_o), .tx_space_o(tx_space), .tx_used_o(tx_count_o),
+            .tx_take_i(program_tx_accept_o), .tx_tentative_i(program_tx_tentative_i),
+            .tx_keep_i(program_tx_keep_i), .tx_rewind_i(program_tx_rewind_i || activation_consumed_o),
+            .tx_ready_o(tx_waiting), .tx_any_o(tx_any_o), .tx_packet_o(tx_packet_o), .tx_head_o(tx_head),
+            .rx_flush_i(flush_applied_o[1]), .rx_put_i(program_rx_accept_o), .rx_tentative_i(program_rx_tentative_i),
+            .rx_data_i(program_rx_data_i), .rx_keep_i(program_rx_keep_i), .rx_drop_i(program_rx_drop_i || activation_consumed_o),
+            .rx_space_o(rx_space), .rx_empty_o(rx_empty_o),
+            .rx_take_i(host_rx_accept_o), .rx_ready_o(rx_ready_o), .rx_head_o(rx_head), .rx_count_o(rx_count_o),
+            .mem_read_o(mem_read_o), .mem_write_o(mem_write_o), .mem_address_o(mem_address_o),
+            .mem_data_o(mem_data_o), .mem_data_i(mem_data_i)
+        );
+        assign tx_empty_o = tx_count_o == 0;
+        assign tx_full_o = !tx_space;
+        assign rx_full_o = !rx_space;
+        assign rx_lost_o = lost_q;
+        always @(posedge clk_i or negedge reset_n_i) begin
+            if (!reset_n_i) lost_q <= 0;
+            else if (program_rx_keep_i || program_rx_drop_i || activation_consumed_o ||
+                     (program_rx_accept_o && !program_rx_tentative_i)) lost_q <= 0;
+            else if (program_rx_push_i && program_running_i && program_rx_tentative_i && !program_rx_accept_o)
+                lost_q <= 1;
+        end
+    end else if (TENTATIVE != 0) begin : packet_queues
+        assign {mem_read_o, mem_write_o, mem_address_o, mem_data_o} = 0;
+        assign tx_start_o = 1'b0; assign rx_ready_o = 3'b0;  // the host works these out from the counts
         // A new program starts with nothing tentative: unconfirmed reads return
         // to the queue and unconfirmed writes are discarded.
         wire [ADDR_WIDTH:0] tx_unread, rx_used;
@@ -107,6 +153,8 @@ module pe_channel_queues #(
                 lost_q <= 1;
         end
     end else begin : byte_queues
+        assign {mem_read_o, mem_write_o, mem_address_o, mem_data_o} = 0;
+        assign tx_start_o = 1'b0; assign rx_ready_o = 3'b0;
         pe_fifo #(.WIDTH(8), .DEPTH(DEPTH), .ADDR_WIDTH(ADDR_WIDTH)) tx (
             .clk_i(clk_i), .reset_n_i(reset_n_i), .flush_i(flush_applied_o[0]),
             .push_i(host_tx_push_i), .push_data_i(host_tx_data_i),

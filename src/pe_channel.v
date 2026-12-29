@@ -66,7 +66,11 @@ module pe_channel #(
     input wire rx_tentative_i, rx_keep_i, rx_drop_i,
     input wire timer_stop_i,          // accepted by the sequencer already
     input wire line_busy_i,           // this channel's packet is still being sent
-    output wire tx_any_o, tx_packet_o, rx_empty_o, rx_lost_o
+    output wire tx_any_o, tx_packet_o, rx_empty_o, rx_lost_o,
+    input wire host_tx_hide_i, host_tx_show_i, counted_i,   // long queues only
+    output wire tx_start_o, output wire [2:0] rx_ready_o,
+    output wire mem_read_o, mem_write_o, output wire [FW-1:0] mem_address_o,
+    output wire [7:0] mem_data_o, input wire [7:0] mem_data_i
 );
     wire [4:0] requests={pin_write_i,rx_push_i,tx_pop_i,launch_i,safe_i};
     // The sequencer can only ask for one thing at a time (formal/prefetch_fv.sv), and says so
@@ -173,7 +177,11 @@ module pe_channel #(
         .host_tx_clear_i(host_tx_clear_i),.program_running_i(execution_allowed_o && execution_enable_i),
         .program_tx_tentative_i(tx_tentative_i),.program_tx_keep_i(tx_keep_i),.program_tx_rewind_i(tx_rewind_i),
         .program_rx_tentative_i(rx_tentative_i),.program_rx_keep_i(rx_keep_i),.program_rx_drop_i(rx_drop_i),
-        .tx_any_o(tx_any_o),.tx_packet_o(tx_packet_o),.rx_lost_o(rx_lost_o)
+        .tx_any_o(tx_any_o),.tx_packet_o(tx_packet_o),.rx_lost_o(rx_lost_o),
+        .host_tx_hide_i(host_tx_hide_i),.host_tx_show_i(host_tx_show_i),.counted_i(counted_i),
+        .tx_start_o(tx_start_o),.rx_ready_o(rx_ready_o),
+        .mem_read_o(mem_read_o),.mem_write_o(mem_write_o),.mem_address_o(mem_address_o),
+        .mem_data_o(mem_data_o),.mem_data_i(mem_data_i)
     );
     pe_pin_bank pins (
         .clk_i(clk_i),.reset_n_i(reset_n_i),.hold_i(pin_hold),.write_i(pin_event || paired_launch || pin_write_accept_o),

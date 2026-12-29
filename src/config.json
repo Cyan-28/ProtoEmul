@@ -5,7 +5,7 @@
   "CLOCK_PERIOD": 16.5,
 
   "//": "Density 66 gave a 60 MHz trial layout more timing room than 60 did.",
-  "PL_TARGET_DENSITY_PCT": 66,
+  "PL_TARGET_DENSITY_PCT": 72,
 
   "//": "Program storage is deliberately latch-based; this waives two reviewed source lines only.",
   "LINTER_VLTS": ["dir::cmos5l_intentional_storage.vlt"],
@@ -18,7 +18,7 @@
   "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10,
 
   "//": "Four-way selector cells for the program words, which need less wiring. See pe_program_bank.v.",
-  "VERILOG_DEFINES": ["PE_WIDE_SELECT"],
+  "VERILOG_DEFINES": ["PE_WIDE_SELECT", "PE_SRAM_MACRO"],
 
   "CTS_APPLY_NDR": "none",
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.25,
@@ -28,6 +28,41 @@
   "CLOCK_PORT": "clk",
   "PNR_SDC_FILE": "dir::project.sdc",
   "SIGNOFF_SDC_FILE": "dir::project.sdc",
+
+  "//": "The two queue memories, set up as in github.com/TinyTapeout/ttihp-cmos5l-sram-example, whose notes",
+  "//": "explain each line. They stand side by side at the right, with their signal pins at the top. x is 3.36 plus",
+  "//": "a multiple of 11.24, so that the power stripes below meet the memories' own power columns.",
+  "meta": {"flow": "Classic", "substituting_steps": {"+OpenROAD.GeneratePDN": "Project.ExtendPowerStripes"}},
+  "MACROS": {
+    "RM_IHPSG13_1P_4096x8_c3_bm_bist": {
+      "instances": {
+        "core.core.long_queues.memory_0.sram": {"location": [1228.52, 3.78], "orientation": "FS"},
+        "core.core.long_queues.memory_1.sram": {"location": [1475.8, 3.78], "orientation": "FS"}
+      },
+      "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_4096x8_c3_bm_bist.gds"],
+      "lef": ["pdk_dir::libs.ref/sg13cmos5l_sram/lef/RM_IHPSG13_1P_4096x8_c3_bm_bist.lef"],
+      "lib": {
+        "*_typ_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_4096x8_c3_bm_bist_typ_1p20V_25C.lib"],
+        "*_fast_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_4096x8_c3_bm_bist_fast_1p32V_m55C.lib"],
+        "*_slow_*": ["pdk_dir::libs.ref/sg13cmos5l_sram/lib/RM_IHPSG13_1P_4096x8_c3_bm_bist_slow_1p08V_125C.lib"]
+      }
+    }
+  },
+  "PDN_MACRO_CONNECTIONS": [
+    "core\\.core\\.long_queues\\.memory_0\\.sram VPWR VGND VDD! VSS!",
+    "core\\.core\\.long_queues\\.memory_0\\.sram VPWR VGND VDDARRAY! VSS!",
+    "core\\.core\\.long_queues\\.memory_1\\.sram VPWR VGND VDD! VSS!",
+    "core\\.core\\.long_queues\\.memory_1\\.sram VPWR VGND VDDARRAY! VSS!"
+  ],
+  "PDN_CFG": "dir::pdn_cfg.tcl",
+  "EXTEND_STRIPES_SRAM_ARRAY_EVERY_OTHER": true,
+  "ERROR_ON_PDN_VIOLATIONS": 0,
+  "RUN_MAGIC_DRC": 0,
+  "ERROR_ON_ILLEGAL_OVERLAPS": 0,
+  "PDN_VPITCH": 44.96,
+  "PDN_VWIDTH": 2.1,
+  "PDN_VSPACING": 3.52,
+  "PDN_VOFFSET": 6.15,
 
   "//": "Template settings below this point are unchanged.",
   "RUN_KLAYOUT_XOR": 0,
@@ -41,8 +76,6 @@
   "GRT_ALLOW_CONGESTION": 1,
   "IO_PIN_H_LENGTH": 2,
   "IO_PIN_V_LENGTH": 2,
-  "PDN_VPITCH": 50.0,
-  "PDN_VWIDTH": 2.1,
   "RUN_CTS": 1,
   "PDN_MULTILAYER": 0,
   "MAGIC_DEF_LABELS": 0,

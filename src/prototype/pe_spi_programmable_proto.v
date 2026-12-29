@@ -31,6 +31,9 @@ module pe_spi_programmable_proto #(
     wire [1:0] update_pending,timeout_event;
     wire append,append_flushed;
     wire [7:0] append_data;
+    wire tx_hide;
+    wire [1:0] tx_show,tx_start;
+    wire [5:0] rx_ready;
     pe_spi_transport transport (
         .clk_i(clk_i),.reset_n_i(reset_n_i),.cs_n_i(host_cs_n_i),
         .sck_i(host_sck_i),.mosi_i(host_mosi_i),.miso_o(host_miso_o),.miso_oe_o(host_miso_oe_o),
@@ -50,7 +53,8 @@ module pe_spi_programmable_proto #(
         .runtime_active_i(runtime_active),.rx_overflow_i(rx_overflow),.pc_i(pc),.second_i(second),.tx_count_i(tx_count),
         .rx_count_i(rx_count),.resident_tag_i(resident_tag),.update_pending_i(update_pending),.timeout_i(timeout_event),
         .tx_clear_o(tx_clear),.line_config_o(line_config),.line_index_o(line_index),.line_config_accept_i(line_config_accept),.line_status_i(line_status),
-        .append_o(append),.append_flushed_o(append_flushed),.append_data_o(append_data)
+        .append_o(append),.append_flushed_o(append_flushed),.append_data_o(append_data),
+        .tx_hide_o(tx_hide),.tx_show_o(tx_show),.tx_start_i(tx_start),.rx_ready_i(rx_ready)
     );
     pe_programmable_proto #(.DEPTH(DEPTH),.USE_LATCHES(USE_LATCHES),.EXTENDED(EXTENDED),.FIFO_DEPTH(FIFO_DEPTH)) core (
         .clk_i(clk_i),.reset_n_i(reset_n_i),.channel_reset_n_i(local_reset),.execution_enable_i(enable),
@@ -65,6 +69,7 @@ module pe_spi_programmable_proto #(
         .commit_accept_o(commit_accept),.commit_reject_o(commit_reject),.pc_o(pc),.second_o(second),.runtime_active_o(runtime_active),
         .tx_count_o(tx_count),.rx_overflow_o(rx_overflow),.rx_count_o(rx_count),
         .resident_tag_o(resident_tag),.update_pending_o(update_pending),.timeout_o(timeout_event),
-        .host_tx_clear_i(tx_clear),.line_config_i(line_config),.line_index_i(line_index),.line_config_accept_o(line_config_accept),.line_status_o(line_status)
+        .host_tx_clear_i(tx_clear),.line_config_i(line_config),.line_index_i(line_index),.line_config_accept_o(line_config_accept),.line_status_o(line_status),
+        .host_tx_hide_i(tx_hide),.host_tx_show_i(tx_show),.tx_start_o(tx_start),.rx_ready_o(rx_ready)
     );
 endmodule
