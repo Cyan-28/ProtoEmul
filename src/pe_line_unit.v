@@ -131,7 +131,7 @@ module pe_line_unit (
         .valid_o(rx_valid), .data_o(rx_data), .active_o(rx_active), .done_o(rx_done), .ok_o(rx_ok),
         .low_sample_o(rx_low)
     );
-    assign next_ready_o = run_q && !busy_o && !rx_active && !rx_done;
+    assign next_ready_o = run_q && !busy_o && !rx_active && !rx_done && !bit_lost;
     assign get_byte_o = byte_q;
     assign get_data_o = byte_data_q;
     assign get_ready_o = run_q && (byte_q || done_q);
@@ -157,7 +157,7 @@ module pe_line_unit (
                     if (byte_q && !(get_i && get_ready_o)) late_q <= 1;
                     if (done_q) late_q <= 1;
                 end
-                if (rx_done) begin done_q <= 1; ok_q <= rx_ok; end
+                if (rx_done && !done_q) begin done_q <= 1; ok_q <= rx_ok; end  // an idle Manchester line repeats it
             end
             if (pos || neg) low_q <= 0;
             else if (rx_low && !low_q[4]) low_q <= low_q + 1'b1;

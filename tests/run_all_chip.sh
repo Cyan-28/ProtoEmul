@@ -66,6 +66,8 @@ export -f one
   chip review3-live test_review3_random live_channels
   chip review3-swap test_review3_random swap_during_bursts
   chip review3-late test_review3_random late_bytes
+  at60 manchester-good-60mhz test_manchester_good
+  chip live-halves test_live_halves
   chip ethernet-receive test_ethernet_duplex receives
   chip ethernet-answer test_ethernet_duplex answers
   chip swap-uart test_swap_under_load kind=uart
