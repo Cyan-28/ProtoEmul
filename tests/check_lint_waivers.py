@@ -7,6 +7,7 @@ from pathlib import Path
 SRC = Path(__file__).resolve().parents[1] / "src"
 REVIEWED = {
     ("LATCH", "pe_program_bank.v"): "always @* begin",
+    ("LATCH", "pe_image_store.v"): "always @* if(!clk_i && write_i) value<=data_i;",
     ("MULTIDRIVEN", "pe_program_store_local.v"): "reg [1:0] active_bank_q, pending_q;",
 }
 text = (SRC / "cmos5l_intentional_storage.vlt").read_text(encoding="utf-8")

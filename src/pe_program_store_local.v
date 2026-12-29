@@ -5,14 +5,20 @@
 module pe_program_store_local #(
     parameter integer DEPTH = 32,
     parameter integer USE_LATCHES = 1,
-    parameter integer AW = (DEPTH > 32) ? 6 : 5
+    parameter integer AW = (DEPTH > 32) ? 6 : 5,
+    // Words past the program that the caller stores itself, written through the same one-word window.
+    parameter integer EXTRA = 0,
+    parameter integer WAW = (EXTRA == 0) ? AW : $clog2(DEPTH + EXTRA)
 ) (
     input wire clk_i, input wire reset_n_i,
     input wire [1:0] channel_reset_n_i,
     input wire write_valid_i, input wire write_channel_i,
-    input wire [AW-1:0] write_addr_i, input wire [15:0] write_data_i,
+    input wire [WAW-1:0] write_addr_i, input wire [15:0] write_data_i,
     output wire write_accept_o, output wire write_reject_o,
     output wire write_pending_o, output wire pending_channel_o,
+    // The word being written, for the caller's own latches: which banks, {channel 1, channel 0} of each.
+    output wire [1:0] window_0_o, output wire [1:0] window_1_o,
+    output wire [WAW-1:0] window_addr_o, output wire [15:0] window_data_o,
     input wire [1:0] staging_locked_i, input wire [1:0] promote_i,
     output wire [1:0] promote_accept_o, output wire [1:0] active_bank_o,
     // Fetch from the inactive bank instead: the second half of a long program.
@@ -33,20 +39,26 @@ module pe_program_store_local #(
     reg [1:0] active_bank_q, pending_q;
     // Never reset payload/selectors: reset only closes the affected latch gate.
     reg write_channel_q, write_bank_q;
-    reg [AW-1:0] write_addr_q;
+    reg [WAW-1:0] write_addr_q;
     reg [15:0] write_data_q;
 
     // One word at a time: the payload must not change on the edge that closes the latches,
     // so a write is refused while the last one is still settling. src/project.sdc relies on
     // this, and formal/latch_window.sby proves it. The host link is far too slow to notice.
     assign write_accept_o = channel_live[write_channel_i] && write_valid_i && !write_pending_o &&
-        (write_addr_i < DEPTH) && !staging_locked_i[write_channel_i] &&
+        (write_addr_i < DEPTH + EXTRA) && !staging_locked_i[write_channel_i] &&
         !promote_i[write_channel_i];
     // No response during global reset; locally reset targets explicitly reject.
     assign write_reject_o = reset_n_i && write_valid_i && !write_accept_o;
     assign write_pending_o = |pending_q;
     assign pending_channel_o = write_channel_q;
     assign active_bank_o = active_bank_q;
+    assign window_0_o = pending_q & {2{!write_bank_q}};
+    assign window_1_o = pending_q & {2{write_bank_q}};
+    assign window_addr_o = write_addr_q;
+    assign window_data_o = write_data_q;
+    // A bank compares AW bits, so an extra word needs telling apart only if its address is longer.
+    wire in_program = (WAW == AW) || write_addr_q < DEPTH;
 
     genvar channel;
     generate for (channel=0; channel<2; channel=channel+1) begin : g_channel
@@ -73,14 +85,14 @@ module pe_program_store_local #(
         // Reset clears pending_q at once, which closes the latches. Gating them with the
         // reset itself as well would put a chip-wide signal in a half-clock path.
         pe_program_bank #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) bank_0 (
-            .clk_i(clk_i), .write_enable_i(pending_q[channel] && !write_bank_q),
-            .write_addr_i(write_addr_q), .write_data_i(write_data_q),
+            .clk_i(clk_i), .write_enable_i(window_0_o[channel] && in_program),
+            .write_addr_i(write_addr_q[AW-1:0]), .write_data_i(write_data_q),
             .read_addr_i(fetch_addr), .read_data_o(data_0),
             .read_addr_2_i(away_addr), .read_data_2_o(away_0)
         );
         pe_program_bank #(.DEPTH(DEPTH), .USE_LATCHES(USE_LATCHES)) bank_1 (
-            .clk_i(clk_i), .write_enable_i(pending_q[channel] && write_bank_q),
-            .write_addr_i(write_addr_q), .write_data_i(write_data_q),
+            .clk_i(clk_i), .write_enable_i(window_1_o[channel] && in_program),
+            .write_addr_i(write_addr_q[AW-1:0]), .write_data_i(write_data_q),
             .read_addr_i(fetch_addr_bank_1), .read_data_o(data_1),
             .read_addr_2_i(away_addr), .read_data_2_o(away_1)
         );

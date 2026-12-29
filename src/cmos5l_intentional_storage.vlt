@@ -4,4 +4,6 @@
 lint_off -rule LATCH -file "*/pe_program_bank.v" -lines 28
 // The generate loop assigns distinct constant vector bits, with separate local
 // resets. No individual bit has two drivers; MULTIDRIVEN checks whole vectors.
-lint_off -rule MULTIDRIVEN -file "*/pe_program_store_local.v" -lines 33
+lint_off -rule MULTIDRIVEN -file "*/pe_program_store_local.v" -lines 39
+// Channel settings use the same kind of latch.
+lint_off -rule LATCH -file "*/pe_image_store.v" -lines 81
