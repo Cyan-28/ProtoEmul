@@ -100,7 +100,7 @@ async def uart_sends(dut, program, period):
     while edges:
         begin, level = edges.pop(0)
         assert not level and begin >= end, "a stop bit was cut short"
-        value, before, last = 0x100, 0, 0
+        value, before, last = 0, 0, 0
         while edges and edges[0][0] < begin + 9 * bit + CLOCK_PS:
             at, level = edges.pop(0)
             count, rest = divmod(at - begin, bit)
