@@ -41,37 +41,51 @@ def cells(text):
     return re.sub(r"\bmodule\b.*?\bendmodule\b", module, text, flags=re.S)
 
 
+def plain(name):
+    """The simulator cannot find delays for names like \\a.b[1], so such names are spelled out in both files."""
+    return "n_" + re.sub(r"\W", lambda c: f"_{ord(c[0]):x}_", name)
+
+
+def renamed_netlist(text):
+    return re.sub(r"\\(\S+)\s", lambda m: plain(m[1]) + " ", text)
+
+
+def renamed_delays(text):
+    return re.sub(r"(?:[\w$\[\]]|\\.)*\\.(?:[\w$\[\]]|\\.)*", lambda m: plain(m[0].replace("\\", "")), text)
+
+
 def delays(text, pick):
     """One delay per path: the pick (max or min) of all those the file gives for different other inputs."""
+    text = renamed_delays(text)
     number = re.compile(r"\(([-\d.]*):([-\d.]*):([-\d.]*)\)")
 
-    def unwrap(cell):
-        plain, best = [], {}
-        depth_cond = re.compile(r"^\s*\(COND .*?(\(IOPATH .*\))\)\s*$")
-        for line in cell.split("\n"):
-            inner = depth_cond.match(line)
-            line = inner[1] if inner else line
-            path = re.match(r"\s*\(IOPATH (\([^)]*\)|\S+) (\S+) (.*)\)\s*$", line)
-            if not path:
-                plain.append(line)
-                continue
-            values = [[float(v) if v else None for v in n] for n in number.findall(path[3])]
-            if path.group(1, 2) not in best:
-                best[path.group(1, 2)] = values
-                plain.append(path.group(1, 2))
-            else:
-                best[path.group(1, 2)] = [[pick(a, b) if None not in (a, b) else (a if b is None else b) for a, b in zip(x, y)]
-                                          for x, y in zip(best[path.group(1, 2)], values)]
-        out = []
-        for line in plain:
-            if isinstance(line, tuple):
-                shown = " ".join("(" + ":".join("" if v is None else f"{v:.3f}" for v in n) + ")" for n in best[line])
-                line = f"    (IOPATH {line[0]} {line[1]} {shown})"
-            out.append(line)
-        return "\n".join(out)
-    head, *rest = re.split(r"(?=^ \(CELL)", text, flags=re.M)
-    text = head + "".join(unwrap(cell) for cell in rest)
-    return re.sub(r"^\s*\(TIMINGCHECK\b.*?^\s*\)\s*$", "", text, flags=re.M | re.S)
+    def one(found):                                                         # (low:middle:high), any of which may be missing
+        values = [float(v) for v in found.groups() if v]
+        return "(" + ":".join([f"{pick(values):.3f}"] * 3) + ")" if values else "()"
+    text = number.sub(one, text)
+    path = re.compile(r"(?:\(COND\s+[^\n]*?\s*)?\(IOPATH\s+(\([^)]*\)|\S+)\s+(\S+)((?:\s+\([-\d.:]*\))+)\s*\)(\s*\))?")
+
+    def cell(body):
+        best = {}
+        for found in path.finditer(body):
+            values = [float(v.split(":")[0]) if v else None for v in re.findall(r"\(([-\d.:]*)\)", found[3])]
+            old = best.setdefault((found[1], found[2]), values)
+            best[found[1], found[2]] = [b if a is None else a if b is None else pick(a, b) for a, b in zip(old, values)]
+        done = set()
+
+        def once(found):
+            key, end = (found[1], found[2]), "" if found[0].startswith("(COND") else found[4] or ""
+            if key in done:
+                return end
+            done.add(key)
+            shown = " ".join("()" if v is None else f"({v:.3f}:{v:.3f}:{v:.3f})" for v in best[key])
+            return f"(IOPATH {key[0]} {key[1]} {shown})" + end
+        return path.sub(once, body)
+    head, *rest = re.split(r"(?=^ \(CELL\s*$)", text, flags=re.M)
+    text = head + "".join(cell(body) for body in rest)
+    text = re.sub(r"^  \(TIMINGCHECK\b.*?^  \)\s*$", "", text, flags=re.M | re.S)
+    assert "COND" not in text and text.count("(") == text.count(")"), "the delay file has a form this does not know"
+    return text
 
 
 def main():
@@ -87,7 +101,9 @@ def main():
     (out / "delays.sdf").write_text(delays(sdf.read_text(), min if corner == "fast" else max))
     (out / "annotate.v").write_text(
         f'`timescale 1ns/1ps\nmodule annotate;\n  initial $sdf_annotate("{(out / "delays.sdf").as_posix()}", tb.user_project);\nendmodule\n')
-    (netlist,) = (layout / "nl").glob("*.v")
+    (source,) = (layout / "nl").glob("*.v")
+    netlist = out / "netlist.v"
+    netlist.write_text(renamed_netlist(source.read_text()))
     os.environ.setdefault("CLOCK_NS", "16.668")
     sys.path[:0] = [str(ROOT / "test"), str(ROOT / "tests/chip")]
     os.environ["PYTHONPATH"] = os.pathsep.join(sys.path[:2] + [os.environ.get("PYTHONPATH", "")])
