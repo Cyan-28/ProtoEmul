@@ -27,7 +27,7 @@ CASES = {
     "nec": ("test_nec_ir", "both_directions", {}, 1000, "ir_nec:ir=p4:polarity=active-high:cd_freq=38000"),
     "dmx": ("test_dmx", "sends_frames", AT60, 100, "dmx512:dmx=p0"),
     "lin": ("test_lin", "one_of_each", {"LIN_RATE": "20000"}, 1000, "uart:rx=p0:baudrate=20000,lin"),
-    "can": ("test_can", "frames.rate=500", AT60, 20, "can:can_rx=p1:nominal_bitrate=500000"),
+    "can": ("test_can", "frames.rate=500", AT60, 20, "can:can_rx=p0:nominal_bitrate=500000"),
     "usb-low": ("test_usb", "side=exact", {}, 20, "usb_signalling:dp=p0:dm=p1:signalling=low-speed,usb_packet"),
     "usb-full": ("test_usb", "side=exact", FULL, 4, "usb_signalling:dp=p0:dm=p1:signalling=full-speed,usb_packet"),
 }
