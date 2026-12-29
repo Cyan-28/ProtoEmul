@@ -155,8 +155,8 @@ No single method was trusted. In rough order of how much each one found:
 
 - **Tests at the chip's pins.** Each protocol talks to a peer written from the published
   protocol, not from our program. The USB peer enumerates the device at 1.5% fast
-  and slow, damages packets and loses acknowledgements. The I2C speed test measures every edge of
-  three of the six I2C programs against the specification's limits.
+  and slow, damages packets and loses acknowledgements. The I2C tests measure every edge of the
+  five transfer programs against the specification's limits, in both modes and at 20 and 60 MHz.
 - **An outside judge.** Peers that we wrote could share our misunderstandings. So the wires are also recorded and decoded by
   [sigrok](https://sigrok.org), logic analyser software we had no part in. It reads the right data from UART, SPI, I2C, both USB speeds, CAN, JTAG,
   SWD, 1-Wire, MDIO, PS/2, WS2812, infrared, LIN, DMX512, MIDI and Modbus. `tests/decode.py` compares it with what each test sent. It has no
