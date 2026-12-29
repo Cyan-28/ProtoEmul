@@ -99,6 +99,9 @@ crosses between the two. The settings loaded with the first half apply to both.
   `SpiClient.start(make_images(...))` does both.
 - While the second half runs, load commands for that bank are answered `RETRY_LOAD` and
   change nothing. The program should therefore return to its first half to wait for work.
+- Give each new program a tag unlike the one it replaces. Until its second half arrives, the other bank
+  still holds the old first half, and with equal tags `FJMP` would cross into that.
+- A program that stops with a fault, or is disabled, in its second half blocks loading. Reset the channel first.
 - Replacing a long program: as soon as loading starts, `FJMP` stops crossing. The old program
   runs in its first half until the new one takes over at a safe point.
 

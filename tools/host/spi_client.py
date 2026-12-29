@@ -85,22 +85,37 @@ class SpiClient:
                 if refusal.response.result != Result.RETRY_LOAD or begin_tries < 1:
                     raise
         for index, word in enumerate(image['words']):
-            self.command(Op.WORD, channel, (index << 16) | word, bank)
-        self.command(Op.FINISH, channel, bank=bank)
+            self._load_step(begin_tries, Op.WORD, channel, (index << 16) | word, bank)
+        self._load_step(begin_tries, Op.FINISH, channel, 0, bank)
         return image
+
+    def _load_step(self, tries, op, channel, argument, bank):
+        """A long program can cross into this bank on the very clock that the load began.
+        It is then refused, and nothing changes, until the program comes back."""
+        for left in range(tries, -1, -1):
+            try:
+                return self.command(op, channel, argument, bank)
+            except CommandRejected as refusal:
+                if refusal.response.result != Result.RETRY_LOAD or not left:
+                    raise
 
     def start(self, sources, *, timeout=60000, flush=0, enable=True, max_tries=1000):
         """Swap in a program of one or two halves from proto_asm.make_images.
 
         The old program keeps running until the first half takes over. The second half
         follows. Until it arrives, FJMP does nothing and the program runs on past it.
+        That needs a tag unlike the old program's, whose other half may still be loaded.
         """
         first = sources[0]
+        if len(sources) > 1:
+            status = self.status(first['channel'])
+            if status['active_valid'] and status['resident_tag'] == first['tag']:
+                raise ValueError('a program of two halves needs a tag unlike the one it replaces')
         self.upload(first, begin_tries=max_tries)
         self.commit(first['channel'], timeout, flush=flush, enable=enable)
         self.wait_active(first['channel'], first['bank'], first['tag'], max_polls=max_tries)
         for second in sources[1:]:
-            self.upload(second)
+            self.upload(second, begin_tries=max_tries)
 
     def commit(self, channel, timeout, *, flush=0, enable=False, keep=False):
         """Ask for the swap at the next safe point, at most `timeout` clocks away. If none comes the

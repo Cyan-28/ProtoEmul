@@ -1,7 +1,7 @@
 # Protocol Emulator ASIC
 
 A small chip whose serial interfaces are programs. It has two channels of four pins. Load a program over
-SPI and a channel becomes a UART, an I2C controller, a USB keyboard or an Ethernet port. Load another
+SPI and a channel becomes a UART, an I2C controller, a USB keyboard or a 10 Mbit/s Ethernet link for short messages. Load another
 while the chip runs and it becomes something else, without disturbing the other channel.
 
 It is built for the
@@ -18,9 +18,9 @@ This was recorded and checked by [tests/chip/demo_live_swap.py](tests/chip/demo_
 
 - **Runs any of [these protocols](docs/write-up.md#what-it-does) as programs:** UART, SPI, I2C, USB at low and full
   speed, 10BASE-T Ethernet, JTAG, SWD, PS/2, 1-Wire, MDIO, WS2812, infrared and part of CAN.
-- **Has no protocol in hardware.** Each channel has a small processor, a timer, a shift register and a packet
-  line engine for line codes, bit stuffing, clock recovery and CRCs. The engine is set with numbers, such as a
-  polynomial, not with protocol names.
+- **Keeps protocols out of the hardware.** Each channel has a small processor, a timer, a shift register and a packet
+  line engine for line codes, bit stuffing, clock recovery and CRCs. The engine was built with USB and Ethernet in
+  mind, but it is set with numbers, such as a polynomial, and contains no packet types or protocol states.
 - **Swaps programs safely.** A program marks the points between transactions with a `SAFE` instruction, and
   hardware lets a new program take over only there.
 - **Runs two packet protocols at once.** In simulation a full-speed USB device keeps answering while the other
