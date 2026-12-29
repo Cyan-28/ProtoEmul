@@ -18,10 +18,14 @@ jobs:
         with: {name: GDS_logs, path: logs, run-id: 52429078871, github-token: "${{ github.token }}"}
       - uses: actions/download-artifact@v8
         with: {name: tt_submission, path: tt_submission, run-id: 52429078871, github-token: "${{ github.token }}"}
-      - run: |
-          for k in PDK PDK_VERSION; do echo "$k=$(jq -r .$k tt_submission/pdk.json)" >> "$GITHUB_ENV"; done
-      - uses: TinyTapeout/ciel-action@v1
-        with: {pdk_name: "${{ env.PDK }}", pdk_version: "${{ env.PDK_VERSION }}", pdk_root: /home/runner/pdk}
+      - name: Fetch the cell models of the same library version
+        run: |
+          cat tt_submission/pdk.json
+          v=$(jq -r .PDK_VERSION tt_submission/pdk.json); mkdir lib
+          echo "::notice title=library::$(tr '\n' ' ' < tt_submission/pdk.json)"
+          for f in udp stdcell; do
+            curl -sfL -o lib/sg13cmos5l_$f.v https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/$v/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_$f.v
+          done; ls -l lib
       - uses: actions/setup-python@v7
         with: {python-version: '3.11'}
       - run: |
@@ -29,7 +33,7 @@ jobs:
           sudo apt-get update -y && sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
           pip install -r test/requirements.txt
       - run: |
-          final=$(find logs -type d -path '*wokwi/final'); lib=$(find /home/runner/pdk/ -type d -path '*cmos5l_stdcell/verilog' | head -1)
+          final=$(find logs -type d -path '*wokwi/final'); lib=lib
           start=$SECONDS
           timeout 9600 python tests/gate/timed.py out "$final" "$lib" ${{ matrix.corner }} ${{ matrix.tests }} > log.txt 2>&1; code=$?
           { echo "exit $code after $((SECONDS-start)) s, lib $lib"
