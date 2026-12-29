@@ -71,6 +71,8 @@ export -f one
   chip swap-i2c test_swap_under_load kind=i2c
   chip swap-ethernet test_swap_under_load kind=ethernet
   chip swap-stop test_swap_under_load without_keep
+  # Two of the 40 request times, with and without the guard. The whole sweep draws docs/unguarded-swap.svg.
+  echo 'swap-unguarded SWAP_ONLY=LANE $PYTHON tests/chip/run.py out/swap-unguarded demo_unguarded_swap'
   chip i2c-standard test_i2c_speed name=standard
   chip i2c-fast test_i2c_speed name=fast
   for name in long_programs review3_repros i2c_hold timed_waits bursts packets_gate ethernet spi_modes review_repros review2_repros random line_random older_programs nec_ir can onewire jtag swd ps2 mdio; do chip $name test_$name; done
