@@ -2,7 +2,8 @@
 
 Protocols added after the hardware was fixed, with programs and settings only (CAN only in
 part). The [I2C target](#i2c-target) and [LIN](#lin-from-the-documents-alone) came last and have their own sections.
-DMX512 is the worked example in [Adding a protocol](new-protocol.md).
+DMX512 is the worked example in [Adding a protocol](new-protocol.md). MIDI and Modbus RTU needed no program of their own:
+they are the UART programs at 31,250 and 115,200 baud, with messages and checksums made by the host (`test_uart_family`).
 Nothing in `src/` changed for them. Three of the instructions they suggested (`JPIN`, a
 timed pin wait with `STOP`, and `POPS`) were added afterwards, and the PS/2 and infrared
 receivers now use the first two. So were host commands that move four bytes. Each has a chip-pin test in `tests/chip/` against a peer

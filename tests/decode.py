@@ -20,10 +20,10 @@ REPLY = "9D 62 01 80".split()
 
 
 def usb(speed):
-    """The device descriptor in three packets, as the test's host asks for it, and no damaged packet."""
+    """The device descriptor in three packets, as the test's host asks for it."""
     return (f"usb_signalling:dp=p0:dm=p1:signalling={speed}-speed,usb_packet", r"^usb_packet.*\[", False, [
         "DATA0 [ 80 06 00 01 00 00 40 00 ]", "DATA1 [ 12 01 10 01 00 00 00 08 ]",
-        "DATA0 [ 09 12 01 00 00 01 01 02 ]", "DATA1 [ 00 01 ]"], "(?i)crc.*error|invalid")
+        "DATA0 [ 09 12 01 00 00 01 01 02 ]", "DATA1 [ 00 01 ]"], "(?i)invalid|crc.*error")
 
 
 # Name: test module, test, environment, nanoseconds per sample,
@@ -69,7 +69,7 @@ CASES = {
     "nec": ("test_nec_ir", "both_directions", {}, 1000, (
         "ir_nec:ir=p4:polarity=active-high:cd_freq=38000", "(Address|Command|code)", True,
         ["Leader code", "Address: 0x5A", "Address#: 0xA5", "Command: 0x16", "Command#: 0xE9", "Repeat code"], "error")),
-    # The sigrok that Ubuntu carries expects a DMX line upside down, so the recording is inverted for it.
+    # The sigrok that Ubuntu carries takes the quiet line before a frame for a break, so main() starts at the real one.
     "dmx": ("test_dmx", "sends_frames", AT60, 100, (
         "dmx512:dmx=p0", r"/ 0x|: Break|: MAB|: Start code|: Channel", True,
         ["Break", "MAB", "Start code", "0 / 0x0", "Channel 1", "255 / 0xff", "Channel 2", "0 / 0x0", "Channel 3", "85 / 0x55",
@@ -77,6 +77,12 @@ CASES = {
     "lin": ("test_lin", "one_of_each", {"LIN_RATE": "20000"}, 1000, (
         "uart:rx=p0:baudrate=20000,lin", "^lin", False,
         ["Sync", "ID: 21 Parity: 1 (ok)", "Data: 0x55", "Data: 0x01", "Checksum: 0x48"], None)),
+    "midi": ("test_uart_family", "midi", AT60, 1000, (
+        "uart:rx=p0:baudrate=31250,midi", "^midi", False, ["velocity = 100)", "velocity = 0)"], "(?i)unknown|error")),
+    # sigrok works out the checksum itself.
+    "modbus": ("test_uart_family", "modbus", AT60, 200, (
+        "uart:rx=p0:baudrate=115200,modbus:cschannel=rx:scchannel=tx", "^modbus", False,
+        ["CRC correct", "Function 6: Write Single Register", "CRC correct"], "(?i)error|should be")),
     "can": ("test_can", "frames.rate=500", AT60, 20, (
         "can:can_rx=p0:nominal_bitrate=500000", "Start of|Identifier: |Data |ACK slot|End of|[Ee]rror", True,
         ["Start of frame", "Identifier: 677 (0x2a5)", "Data length code: 8", *(
@@ -103,12 +109,15 @@ def main(name):
                    env={**os.environ, **settings, "PIN_LOG": "1"}, stdout=subprocess.DEVNULL)
     wires = out / "pins.vcd"
     if name == "dmx":
-        text = wires.read_text()
-        wires.write_text(re.sub(r"(?m)^([01])A$", lambda bit: f"{1 - int(bit[1])}A", text))
+        head, body = wires.read_text().split("$enddefinitions $end\n")
+        wires.write_text(head + "$enddefinitions $end\n" + body[body.rindex("#", 0, body.index("\n0A\n")):])
     done = subprocess.run(["sigrok-cli", "-I", f"vcd:downsample={step}", "-i", str(wires), "-P", decoders],
                           capture_output=True, text=True)
     lines = [line for line in done.stdout.splitlines() if re.search(keep, line)]
     bad = [line for line in done.stdout.splitlines() if never and re.search(never, line)]
+    # The USB test's host damages one packet on purpose. sigrok must notice that one, and no other.
+    if name.startswith("usb"):
+        bad = [] if len(bad) == 1 and "CRC16" in bad[0] else bad or ["the damaged packet was not noticed"]
     # One changed value must be missed, or the comparison proves nothing.
     control = found(lines, expected[:-1] + [expected[-1] + "?"], consecutive)
     good = found(lines, expected, consecutive) and not bad and not control

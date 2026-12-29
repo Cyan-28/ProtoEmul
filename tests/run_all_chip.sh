@@ -96,6 +96,7 @@ export -f one
   at60 nec_ir-60mhz-cut test_nec_ir cut_off_frame
   at40 ws2812-40mhz test_ws2812 -
   echo 'ethernet-40mhz ETH_CLOCK_HZ=40000000 $PYTHON tests/chip/run.py out/ethernet-40mhz test_ethernet'
+  for name in midi modbus; do chip uart-$name test_uart_family $name; done
   chip dmx-frames test_dmx sends_frames
   for fault in break mark stop; do chip dmx-fault-$fault test_dmx fault=$fault; done
   # LIN runs from 60 MHz. These use ten times its fastest bit rate to save time, and the last the real 20 kbit/s.

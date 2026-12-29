@@ -14,6 +14,7 @@ Everything runs from one 60 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
 | Protocol | Role | Words of 48 | Handled by |
 |---|---|---|---|
 | UART | Send, receive | 12 | Program |
+| MIDI, Modbus RTU | Send, receive | 12 | The UART programs with other settings, and the host doing messages and checksums |
 | SPI | Controller in all four modes, simple device | 11 to 31 | Program |
 | I2C | Controller: write, read, register read, bus recovery | 27 to 34 | Program |
 | I2C | Target with one address, at 100 and 400 kHz | 48 + 48 | Program |

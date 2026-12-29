@@ -17,7 +17,7 @@ This was recorded and checked by [tests/chip/demo_live_swap.py](tests/chip/demo_
 ## What it does
 
 - **Runs any of [these protocols](docs/write-up.md#what-it-does) as programs:** UART, SPI, I2C, USB at low and full
-  speed, 10BASE-T Ethernet, JTAG, SWD, PS/2, 1-Wire, MDIO, WS2812, infrared, LIN, DMX512 and part of CAN.
+  speed, 10BASE-T Ethernet, JTAG, SWD, PS/2, 1-Wire, MDIO, WS2812, infrared, LIN, DMX512, MIDI, Modbus RTU and part of CAN.
 - **Keeps protocols out of the hardware.** Each channel has a small processor, a timer, a shift register and a packet
   line engine for line codes, bit stuffing, clock recovery and CRCs. The engine was built with USB and Ethernet in
   mind, but it is set with numbers, such as a polynomial, and contains no packet types or protocol states.
