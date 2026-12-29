@@ -1,6 +1,7 @@
 """Record a test's wires and let sigrok, a logic analyser program we did not write, decode them.
 
 python tests/decode.py NAME      needs sigrok-cli, so it runs on Linux (GitHub Actions)
+python tests/decode.py ethernet  needs tshark, the command line form of Wireshark
 python tests/decode.py --list    the names, as JSON
 
 The expected values come from what each test sends, not from sigrok's output.
@@ -9,6 +10,7 @@ import json
 import os
 from pathlib import Path
 import re
+import struct
 import subprocess
 import sys
 
@@ -103,12 +105,79 @@ def found(lines, expected, consecutive):
     return all(any(line.endswith(text) for line in rest) for text in expected)
 
 
-def main(name):
-    module, test, settings, step, (decoders, keep, consecutive, expected, never) = CASES[name]
+def record(name, module, test, settings):
     out = ROOT / "out" / f"decode-{name}"
     subprocess.run([sys.executable, "tests/chip/run.py", str(out), module, test], cwd=ROOT, check=True,
                    env={**os.environ, **settings, "PIN_LOG": "1"}, stdout=subprocess.DEVNULL)
-    wires = out / "pins.vcd"
+    return out / "pins.vcd"
+
+
+def frames(wires):
+    """10BASE-T frames on pin 0, preamble removed and checksum kept: Manchester, a rising edge in mid-bit is a 1.
+
+    This step is ours, as sigrok has no decoder for it. What the bytes mean is left to Wireshark.
+    """
+    time, edges, result = 0, [], []
+    for line in wires.read_text().split("$enddefinitions $end\n")[1].split():
+        if line[0] == "#":
+            time = int(line[1:])
+        elif line[1] == "A":
+            edges.append((time, int(line[0])))
+    bursts = []
+    for time, level in edges:
+        if not bursts or time - bursts[-1][-1][0] > 250:
+            bursts.append([])
+        bursts[-1].append((time, level))
+    for burst in bursts:
+        while burst and not burst[0][1]:
+            burst.pop(0)
+        if len(burst) < 100:
+            continue                            # a link pulse
+        first = burst[0][0]                     # the middle of the first bit, a 1
+        last = max(time for time, level in burst if level)      # what follows is the 300 ns end marker
+        bits, at, level = [], 0, 0
+        for n in range((last - first + 10) // 100 + 1):
+            while at < len(burst) and burst[at][0] <= first + 100 * n + 25:
+                level, at = burst[at][1], at + 1
+            bits.append(level)
+        start = next(n for n in range(len(bits)) if bits[n:n + 2] == [1, 1]) + 2      # after 10101011
+        data = bits[start:]
+        assert len(data) % 8 == 0, f"{len(data)} bits after the preamble"
+        result.append(bytes(sum(bit << i for i, bit in enumerate(data[n:n + 8])) for n in range(0, len(data), 8)))
+    return result
+
+
+def ethernet():
+    """Wireshark must find the addresses, type, message and a good checksum in what test_ethernet sends."""
+    wires = record("ethernet", "test_ethernet", "sends_frames", {"ETH_CLOCK_HZ": "60000000"})
+    sent = frames(wires)
+    damaged = bytearray(sent[0])
+    damaged[20] ^= 1                            # one wrong bit, which Wireshark must notice
+    capture = wires.with_name("frames.pcap")
+    # Link type 1 is Ethernet. The upper bits say that four bytes of checksum are included.
+    capture.write_bytes(struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 0x24000001) + b"".join(
+        struct.pack("<IIII", n, 0, len(frame), len(frame)) + frame for n, frame in enumerate([*sent, bytes(damaged)])))
+    fields = ["eth.dst", "eth.src", "eth.type", "data.data", "eth.fcs.status"]
+    done = subprocess.run(["tshark", "-r", str(capture), "-o", "eth.check_fcs:TRUE", "-T", "fields",
+                           *(part for field in fields for part in ("-e", field))], capture_output=True, text=True)
+    expected = []
+    for number, source in enumerate([1, 1, 1, 0x77]):       # as in test_ethernet
+        message = bytes([15 - number]) + bytes((17 * number + 29 * i) & 255 for i in range(15 - number))
+        expected.append(["ff:ff:ff:ff:ff:ff", f"02:00:00:00:00:{source:02x}", "0x88b5", message.ljust(46, b"\0").hex(), "1"])
+    got = [line.split("\t") for line in done.stdout.splitlines()]
+    good = got[:-1] == expected and len(got) == 5 and got[-1][-1] == "0"
+    print(f"{'PASS' if good else 'FAIL'} ethernet: Wireshark {'read' if good else 'did not read'} {len(expected)} frames "
+          "with the right addresses, type, message and checksum, and refused one with a wrong bit")
+    if not good:
+        print(done.stderr[-500:], *got, "expected", *expected, sep="\n")
+    return 0 if good else 1
+
+
+def main(name):
+    if name == "ethernet":
+        return ethernet()
+    module, test, settings, step, (decoders, keep, consecutive, expected, never) = CASES[name]
+    wires = record(name, module, test, settings)
     # The recording stops at the last change of a wire, which can be before the last bit ends.
     with wires.open("a") as file:
         file.write(f"#{int(wires.read_text().rsplit('#', 1)[1].split()[0]) + 200_000}\n")
@@ -133,6 +202,6 @@ def main(name):
 
 if __name__ == "__main__":
     if sys.argv[1] == "--list":
-        print(json.dumps(list(CASES)))
+        print(json.dumps([*CASES, "ethernet"]))
     else:
         sys.exit(main(sys.argv[1]))

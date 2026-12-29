@@ -21,9 +21,10 @@ jobs:
       - uses: actions/setup-python@v7
         with:
           python-version: '3.11'
-      - name: Install the simulator and sigrok
+      - name: Install the simulator and the decoder
         run: |
-          sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli
+          sudo apt-get update
+          sudo DEBIAN_FRONTEND=noninteractive apt-get install -y iverilog ${{ matrix.name == 'ethernet' && 'tshark' || 'sigrok-cli' }}
           pip install -r test/requirements.txt
       - name: Decode
         run: |
