@@ -23,7 +23,7 @@ MUTANTS = {
     "match_ignores_high_byte": (USB, "prototype/pe_seq_proto.v", "accumulator_q[15:0]==match_i[15:0]", "accumulator_q[7:0]==match_i[7:0]"),
     "swap_during_packet": (ETH, "prototype/pe_seq_proto.v", "is_safe && !(EXTENDED!=0 && line_busy_i)", "is_safe"),
     "put_overwrites_waiting_byte": (ETH, "pe_line_unit.v", "!ending_q && (!held_q || tx_take)", "!ending_q"),
-    "setloopa_off_by_one": (USB, "prototype/pe_seq_proto.v", "loop_remaining_q<=accumulator_q[7:0]", "loop_remaining_q<=accumulator_q[7:0]+1'b1"),
+    "setloopa_off_by_one": (USB, "prototype/pe_seq_proto.v", "{3'b0,accumulator_q[7:0]}", "{3'b0,accumulator_q[7:0]}+1'b1"),
 }
 
 

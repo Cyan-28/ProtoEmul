@@ -200,6 +200,8 @@ class Channel:
             index, level, target = args
             if (self.a >> index) & 1 == level:
                 following = target
+        elif op == "SETLOOPW":
+            self.loop = (self.a & 7) << 8 | self.a >> 8 & 255
         elif op in ("SETLOOP", "SETLOOPA"):
             self.loop = args[0] if op == "SETLOOP" else self.a & 255
         elif op == "LOOP":

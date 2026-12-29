@@ -8,6 +8,7 @@ module pe_line_unit (
     output wire config_accept_o,
     output wire enabled_o,
     output reg counted_o,             // received groups start with their length
+    output reg link_o,                // received bytes go to the other channel, not to the host
     output reg long_low_o,            // both wires stayed low for 16 cells; host clears
     output reg [31:0] match_o,
     // The channel. Requests are held until accepted; accepts are same-cycle.
@@ -33,9 +34,9 @@ module pe_line_unit (
     always @(posedge clk_i or negedge reset_n_i) begin
         if (!reset_n_i) begin
             for (word_index = 0; word_index < 8; word_index = word_index + 1) cfg[word_index] <= 0;
-            match_o <= 0; enabled_q <= 0; counted_o <= 0;
+            match_o <= 0; enabled_q <= 0; counted_o <= 0; link_o <= 0;
         end else if (config_accept_o) begin
-            if (control) begin enabled_q <= config_data_i[0]; counted_o <= config_data_i[1]; end
+            if (control) begin enabled_q <= config_data_i[0]; counted_o <= config_data_i[1]; link_o <= config_data_i[3]; end
             else if (config_index_i == 8) match_o[15:0] <= config_data_i;
             else if (config_index_i == 9) match_o[31:16] <= config_data_i;
             else cfg[config_index_i[2:0]] <= config_data_i;

@@ -8,7 +8,10 @@ module pe_spi_programmable_proto #(
     input wire host_cs_n_i, host_sck_i, host_mosi_i,
     output wire host_miso_o, host_miso_oe_o,
     input wire [7:0] asynchronous_pins_i,
-    output wire [7:0] pin_data_o, pin_oe_o
+    output wire [7:0] pin_data_o, pin_oe_o,
+    // One bit a channel, so that the host can wait for a wire instead of asking. With long queues only,
+    // received_o says that a byte is there to read; empty_o, that the program has taken all it was sent.
+    output reg [1:0] received_o, empty_o, fault_o
 );
     wire command,load_command,ch,bank,load_accept,load_reject,load_retry;
     wire [63:0] request,response;
@@ -34,6 +37,14 @@ module pe_spi_programmable_proto #(
     wire tx_hide;
     wire [1:0] tx_show,tx_start;
     wire [5:0] rx_ready;
+    integer channel;
+    always @(posedge clk_i or negedge reset_n_i)
+        if (!reset_n_i) begin received_o<=0; empty_o<=0; fault_o<=0; end
+        else for (channel=0; channel<2; channel=channel+1) begin
+            received_o[channel]<=rx_ready[channel*3 +: 3]!=0;
+            empty_o[channel]<=tx_count[channel*FW +: FW]==0;
+            fault_o[channel]<=seq_fault[channel] || error[channel];
+        end
     pe_spi_transport transport (
         .clk_i(clk_i),.reset_n_i(reset_n_i),.cs_n_i(host_cs_n_i),
         .sck_i(host_sck_i),.mosi_i(host_mosi_i),.miso_o(host_miso_o),.miso_oe_o(host_miso_oe_o),

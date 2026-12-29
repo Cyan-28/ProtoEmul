@@ -49,14 +49,14 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
     // ---- reference model ----
     reg [6:0] m_pc = 0;
     reg [31:0] m_acc = 0;
-    reg [7:0] m_loop = 0;
+    reg [10:0] m_loop = 0;
     reg m_fault = 0;
     reg m_second = 0;                       // running the half in the other bank
     reg [23:0] m_seen = 0;                  // clocks this QUALIFY has already seen a match
     reg legal, ready, taken, skip;
     reg [5:0] to;
     reg [31:0] n_acc;
-    reg [7:0] n_loop;
+    reg [10:0] n_loop;
     // Strobe order: pop pop_t push push_t stop keep rewind keeprx droprx put end next get
     reg [12:0] does;
     reg [7:0] conditions;
@@ -84,6 +84,7 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             16'h0408: begin legal = 1; does = 12'h010; end                            // DROPRX
             16'h0409: begin legal = 1; n_loop = m_acc[7:0]; end                       // SETLOOPA
             16'h040a: begin legal = 1; does = 13'h0100; end                           // STOP
+            16'h040b: begin legal = 1; n_loop = {m_acc[2:0], m_acc[15:8]}; end        // SETLOOPW
             16'h1???: begin legal = 1; ready = pin_ok; end                            // PIN
             16'h2000: begin legal = 1; ready = safe_ok; end                           // SAFE
             16'h3000: begin legal = 1; ready = pop_ok; does = 13'h1000; n_acc = pop_data; end     // POP
@@ -163,6 +164,7 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             c_skip_far: cover (go && skip && m_pc == WORDS - 1);
             c_high_jbit: cover (go && taken && ins[15:12] == 4'hd && to == WORDS - 1);
             c_match: cover (go && taken && ins[15:10] == 6'b111101 && ins[9:6] == 4'b1101 && m_acc[15:0] != 0);
+            c_loopw: cover (go && taken && ins[15:8] == 8'hf2 && m_loop > 255 && $past(ins == 16'h040b));
             c_loopa: cover (go && taken && ins[15:8] == 8'hf2 && $past(ins == 16'h0409));
             c_jpin: cover (go && taken && ins[15:9] == 7'b1111100 && ins[8:7] == 2);
             c_timed_out: cover (go && ins[15:3] == 13'h1623 && in_ready && levels[ins[1:0]] != ins[2]);

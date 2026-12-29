@@ -68,7 +68,7 @@ def encode(records, half, labels, depth):
                   "POPT": 0x3001, "PUSHT": 0xC002, "LNEXT": 0x0400, "LGET": 0x0401,
                   "LPUTA": 0x0402, "LEND": 0x0403, "LENDCRC": 0x0404, "KEEPTX": 0x0405,
                   "REWIND": 0x0406, "KEEPRX": 0x0407, "DROPRX": 0x0408, "SETLOOPA": 0x0409,
-                  "STOP": 0x040A, "POPS": 0x3002}
+                  "STOP": 0x040A, "SETLOOPW": 0x040B, "POPS": 0x3002}
         if name in simple:
             args(0); word = simple[name]
         elif name in ("SAMPLE", "SAMPLESHIFT"):

@@ -337,7 +337,7 @@ def random_program(rng, tag):
         (1, lambda: f"ORI {rng.randrange(4096)}"), (1, lambda: f"SHL {rng.randrange(32)}"),
         (1, lambda: f"SHR {rng.randrange(32)}"), (1, lambda: f"JBIT {rng.randrange(32)} {rng.randrange(2)} {where()}"),
         (3, lambda: f"JPIN {pin()} {rng.randrange(2)} {where()}"), (1, lambda: f"SETLOOP {rng.randrange(1, 9)}"),
-        (1, lambda: "SETLOOPA"), (1, lambda: f"LOOP {where()}"), (1, lambda: f"SKEQ {rng.randrange(4)}"),
+        (1, lambda: "SETLOOPA"), (1, lambda: "SETLOOPW"), (1, lambda: f"LOOP {where()}"), (1, lambda: f"SKEQ {rng.randrange(4)}"),
         (1, lambda: f"SKNE {rng.randrange(4)}"), (2, lambda: "NOP"),
         (1, lambda: f"{rng.choice(('JIF', 'JNOT'))} {rng.choice(('PACKET', 'TXDATA', 'RXEMPTY', 'END'))} {where()}"),
     ]

@@ -49,7 +49,7 @@ module pe_seq_proto #(
     reg [AW:0] pc_q;               // one spare bit: just past the end is a fault
     wire [AW:0] pc_next;
     reg [31:0] accumulator_q;
-    reg [7:0] loop_remaining_q;
+    reg [10:0] loop_remaining_q;      // up to 2047, what a queue can hold
     reg fault_q, second_q;
     assign second_o=second_q;
     reg [15:0] qualify_ticks_q;
@@ -85,7 +85,7 @@ module pe_seq_proto #(
     wire misc=ext && instruction_i[15:4]==12'h040;
     wire [3:0] sub=instruction_i[3:0];
     localparam [3:0] LNEXT=0, LGET=1, LPUTA=2, LEND=3, LENDCRC=4,
-                     KEEPTX=5, REWIND=6, KEEPRX=7, DROPRX=8, SETLOOPA=9, STOP=10;
+                     KEEPTX=5, REWIND=6, KEEPRX=7, DROPRX=8, SETLOOPA=9, STOP=10, SETLOOPW=11;
     wire jump_if=ext && instruction_i[15:10]==6'b111101;
     wire jump_pin=ext && instruction_i[15:9]==7'b1111100;
     // FJMP does nothing if the other half is not loaded, or is being replaced.
@@ -132,7 +132,7 @@ module pe_seq_proto #(
     wire qualified=(period_set && qualify_periods_q>=instruction_i[9:3]);
     wire branch_taken=(opcode==4'h9) || crossing ||
         (opcode==4'hd && accumulator_q[instruction_i[10:6]]==instruction_i[5]) ||
-        (instruction_i[15:6]==10'h3c8 && loop_remaining_q>8'd1) || (jump_if && condition==instruction_i[6]) ||
+        (instruction_i[15:6]==10'h3c8 && loop_remaining_q>11'd1) || (jump_if && condition==instruction_i[6]) ||
         (jump_pin && input_levels_i[instruction_i[8:7]]==instruction_i[6]);
     // What kind of instruction this is, from pe_decode. Every kind but the first two is legal.
     wire [16:0] kind;
@@ -176,7 +176,9 @@ module pe_seq_proto #(
                 4'h0: if(line_get_o) begin
                         if(line_get_byte_i) accumulator_q<={accumulator_q[23:0],line_get_data_i};
                       end else if(line_next_o) accumulator_q<=0;
-                      else if(misc && sub==SETLOOPA) loop_remaining_q<=accumulator_q[7:0];
+                      else if(misc && sub==SETLOOPA) loop_remaining_q<={3'b0,accumulator_q[7:0]};
+                      // A length as the queue writes it, taken with POP and POPS: its low byte is the older.
+                      else if(misc && sub==SETLOOPW) loop_remaining_q<={accumulator_q[2:0],accumulator_q[15:8]};
                 4'h3: accumulator_q<=pop_shift ? {accumulator_q[23:0],pop_data_i} : {24'b0,pop_data_i};
                 4'h4: accumulator_q<={20'b0,instruction_i[11:0]};
                 4'h5: accumulator_q<=accumulator_q | {20'b0,instruction_i[11:0]};
@@ -187,7 +189,7 @@ module pe_seq_proto #(
                 4'he: accumulator_q<=accumulator_q >> instruction_i[4:0];
                 // SETLOOP replaces the one counter. LOOP saturates at zero;
                 // only a retired LOOP consumes an iteration, never a veto.
-                4'hf: if(instruction_i[11:8]==4'h1) loop_remaining_q<=instruction_i[7:0];
+                4'hf: if(instruction_i[11:8]==4'h1) loop_remaining_q<={3'b0,instruction_i[7:0]};
                       else if(instruction_i[11:10]==0 && loop_remaining_q!=0) loop_remaining_q<=loop_remaining_q-1'b1;
                 default: begin end
             endcase
@@ -251,7 +253,7 @@ module pe_decode #(
     wire timed=ext && word_i[15:3]==13'h1623;
     wire level=(word_i[15:3]==13'h1620) || (word_i[15:10]==6'b101101 && word_i[9:3]!=0);
     wire at_once=(word_i==0) || (ext && (word_i[15:8]==8'h01 || word_i[15:8]==8'h02)) ||
-        (misc && word_i[3:0]>=4'd5 && word_i[3:0]<=4'd10) || (op==4'h4) || (op==4'h5) ||
+        (misc && word_i[3:0]>=4'd5 && word_i[3:0]<=4'd11) || (op==4'h4) || (op==4'h5) ||
         ((op==4'h6 || op==4'he) && word_i[11:5]==0) || (op==4'h9 && word_i[11:6]==0 && in_program) ||
         (op==4'hd && in_program) || (op==4'hf && word_i[11:8]==4'h1 && word_i[7:0]!=0) ||
         (op==4'hf && in_program && (word_i[11:6]==6'h08 ||

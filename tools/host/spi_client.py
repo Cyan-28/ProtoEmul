@@ -196,10 +196,16 @@ class SpiClient:
     def line_word(self, index, value, channel=0):
         self.command(Op.LINE, channel, (index << 16) | integer(value, 0, 65535, 'line word'))
 
-    def line_setup(self, words, channel, counted=False):
+    def link(self, channel, on=True):
+        """Send this channel's received bytes to the other channel's send queue instead of the host (long queues).
+        For a channel without the packet engine. With it, use line_setup(link=True)."""
+        self.line_word(10, on << 3, channel)
+
+    def line_setup(self, words, channel, counted=False, link=False):
         """Load line_config.words() into a channel's packet engine and switch it on.
-        counted: each group of received bytes starts with its length, two bytes, low first (long queues)."""
+        counted: each group of received bytes starts with its length, two bytes, low first (long queues).
+        link: they go to the other channel's send queue instead of the host (long queues)."""
         self.line_word(10, 0, channel)
         for index, value in enumerate(words):
             self.line_word(index, value, channel)
-        self.line_word(10, 1 | counted << 1, channel)
+        self.line_word(10, 1 | counted << 1 | link << 3, channel)

@@ -103,6 +103,10 @@ export -f one
   for name in size=32 size=56 size=1472 only_what full_queue; do chip network-$name test_network $name; done
   at40 ws2812-40mhz test_ws2812 -
   echo 'ethernet-40mhz ETH_CLOCK_HZ=40000000 $PYTHON tests/chip/run.py out/ethernet-40mhz test_ethernet'
+  chip link-serial-to-ethernet test_link serial_to
+  chip link-ethernet-to-serial test_link ethernet_to
+  for name in ping sizes_and at_once; do chip repeater-$name test_repeater $name; done
+  chip status-pins test_status_pins
   echo 'ps2-short-queues SHORT_QUEUES=1 $PYTHON tests/chip/run.py out/ps2-short-queues test_ps2 keyboard'
   for name in midi modbus; do chip uart-$name test_uart_family $name; done
   chip dmx-frames test_dmx sends_frames

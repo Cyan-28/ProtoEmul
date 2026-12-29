@@ -31,8 +31,8 @@ def frame(message, to=ADDRESS, kind=b"\x88\xb5", size=46):
     return to + bytes.fromhex("020000000002") + kind + message.ljust(size, b"\0")
 
 
-async def transmit(dut, body, jitter=9.0, flip=None, bits=None, ppm=0):
-    """Drive the receive pair, pins 2 and 3, and leave it idle."""
+async def transmit(dut, body, jitter=9.0, flip=None, bits=None, ppm=0, drive=None):
+    """Drive the receive pair, pins 2 and 3, and leave it idle. drive(level) replaces how the wires are set."""
     raw = b"\x55" * 7 + b"\xd5" + body + binascii.crc32(body).to_bytes(4, "little")
     data = [(b >> i) & 1 for b in raw for i in range(8)][:bits]
     if flip is not None:
@@ -50,7 +50,10 @@ async def transmit(dut, body, jitter=9.0, flip=None, bits=None, ppm=0):
         at = round(at * 1000)
         await Timer(max(1, at - now), unit="ps")
         now = max(now + 1, at)
-        dut.uio_in.value = 0xF4 if level else 0xF8
+        if drive:
+            drive(level)
+        else:
+            dut.uio_in.value = 0xF4 if level else 0xF8
     await Timer(10, unit="us")
 
 

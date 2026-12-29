@@ -72,6 +72,7 @@ top of the loaded width, so the last is the highest: 10 bits at width 16 are in 
 | `JPIN p, v, t` | Go to `t` if the pin is at the level; `A` is left alone | `JPIN 2, 1, 7` | `f947` |
 | `SETLOOP n` | Loop counter = 1 to 255 | `SETLOOP 8` | `f108` |
 | `SETLOOPA` | Loop counter = the low byte of `A` | `SETLOOPA` | `0409` |
+| `SETLOOPW` | Loop counter = the low 11 bits of a two-byte length read with `POP`, `POPS`, low byte first | `SETLOOPW` | `040b` |
 | `LOOP t` | Count down; go to `t` unless that was the last pass | `LOOP 10` | `f20a` |
 | `SKEQ n` / `SKNE n` | Skip the next instruction if the low byte of `A` is / is not `n` | `SKEQ 0x2d` | `012d` |
 | `JIF c, t` / `JNOT c, t` | Go to `t` if condition `c` is true / false | `JIF GOOD, 12` | `f4cc` |

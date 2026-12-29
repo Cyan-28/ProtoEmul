@@ -83,6 +83,12 @@ module pe_programmable_proto #(
     end else begin: short_queues
         assign mem_read_data=0;
     end endgenerate
+    // A linked channel's received bytes go to the other channel's send queue. The host can then neither
+    // read the one nor write the other: its commands find them empty and full.
+    wire [1:0] link,link_take,link_put,rx_pop,tx_push,tx_push_accept,rx_pop_accept,tx_push_retry,rx_pop_retry,tx_start;
+    wire [15:0] link_data,rx_pop_data;
+    wire [5:0] rx_ready;
+    assign host_rx_data_o=rx_pop_data;
     genvar g;
     generate for(g=0;g<2;g=g+1) begin: channels
         wire safe,pop,pin_write,launch,safe_accept,pop_accept,pin_accept,launch_accept,execution_allowed;
@@ -99,14 +105,33 @@ module pe_programmable_proto #(
         // Each channel has its own packet line engine.
         wire line_enabled,line_busy,line_underrun,line_long_low,line_pos,line_neg,line_oe;
         wire [31:0] match;
-        wire counted;
+        wire counted,linked;
+        // This channel's receive queue to the other's send queue.
+        if(EXTENDED!=0 && FIFO_DEPTH>64) begin: with_link
+            assign link[g]=linked;
+            pe_channel_link mover (
+                .clk_i(clk_i),.reset_n_i(reset_n_i),.on_i(linked),.clear_i(host_tx_clear_i[1-g]),
+                .ready_i(rx_ready[g*3 +: 3]!=0),.take_o(link_take[g]),.taken_i(linked && rx_pop_accept[g]),.data_i(rx_pop_data[g*8 +: 8]),
+                .space_i(tx_start[1-g]),.put_o(link_put[1-g]),.put_done_i(linked && tx_push_accept[1-g]),.data_o(link_data[(1-g)*8 +: 8])
+            );
+        end else begin: no_link
+            assign link[g]=0; assign link_take[g]=0; assign link_put[1-g]=0; assign link_data[(1-g)*8 +: 8]=0;
+        end
+        assign rx_pop[g]=link[g] ? link_take[g] : host_rx_pop_i[g];
+        assign tx_push[g]=link[1-g] ? link_put[g] : host_tx_push_i[g];
+        assign host_rx_accept_o[g]=rx_pop_accept[g] && !link[g];
+        assign host_rx_retry_o[g]=rx_pop_retry[g] && !link[g];
+        assign rx_ready_o[g*3 +: 3]=link[g] ? 3'd0 : rx_ready[g*3 +: 3];
+        assign host_tx_accept_o[g]=tx_push_accept[g] && !link[1-g];
+        assign host_tx_retry_o[g]=tx_push_retry[g] && !link[1-g];
+        assign tx_start_o[g]=tx_start[g] && !link[1-g];
         wire put,line_end,line_end_crc,next,get,put_ready,end_ready,next_ready,get_ready,get_byte,get_end,line_good;
         wire [7:0] put_data,get_data;
         if(EXTENDED!=0) begin: line_engine
             pe_line_unit line (
                 .clk_i(clk_i),.reset_n_i(reset_n_i),
                 .config_write_i(line_config_i && command_channel_i==g),.config_index_i(line_index_i),.config_data_i(data_i),
-                .config_accept_o(line_accept[g]),.enabled_o(line_enabled),.counted_o(counted),.long_low_o(line_long_low),.match_o(match),
+                .config_accept_o(line_accept[g]),.enabled_o(line_enabled),.counted_o(counted),.link_o(linked),.long_low_o(line_long_low),.match_o(match),
                 .channel_live_i(live[g]),.channel_init_i(initialize_o[g]),
                 .put_i(put),.put_data_i(put_data),.put_ready_o(put_ready),
                 .end_i(line_end),.end_crc_i(line_end_crc),.end_ready_o(end_ready),
@@ -119,7 +144,7 @@ module pe_programmable_proto #(
         end else begin: no_line_engine
             assign {line_enabled,line_busy,line_underrun,line_long_low,line_pos,line_neg,line_oe}=0;
             assign {put_ready,end_ready,next_ready,get_ready,get_byte,get_end,line_good,line_accept[g]}=0;
-            assign counted=0; assign match=0; assign get_data=0;
+            assign counted=0; assign linked=0; assign match=0; assign get_data=0;
         end
         assign line_status_o[g*4 +: 4]={line_long_low,line_underrun,line_busy,line_enabled};
         // While it transmits, the line engine takes this channel's pins 0 and 1.
@@ -176,18 +201,18 @@ module pe_programmable_proto #(
             .serial_i(1'b0),.synchronized_levels_i(4'b0),.asynchronous_levels_i(asynchronous_pins_i[g*4 +: 4]),.input_ready_o(input_ready),
             .rising_o(),.falling_o(),.event_accept_o(event_o[g]),.done_o(),.runtime_active_o(runtime_active_o[g]),
             .shift_tx_o(),.shift_rx_o(receive_data),.pin_data_o(bank_data),.pin_oe_o(bank_oe),
-            .host_tx_push_i(host_tx_push_i[g]),.host_tx_data_i(host_tx_data_i[g*8 +: 8]),
-            .host_tx_accept_o(host_tx_accept_o[g]),.host_tx_retry_o(host_tx_retry_o[g]),.host_tx_block_o(),
-            .host_rx_pop_i(host_rx_pop_i[g]),.host_rx_data_o(host_rx_data_o[g*8 +: 8]),
-            .host_rx_accept_o(host_rx_accept_o[g]),.host_rx_retry_o(host_rx_retry_o[g]),.host_rx_block_o(),
+            .host_tx_push_i(tx_push[g]),.host_tx_data_i(link[1-g] ? link_data[g*8 +: 8] : host_tx_data_i[g*8 +: 8]),
+            .host_tx_accept_o(tx_push_accept[g]),.host_tx_retry_o(tx_push_retry[g]),.host_tx_block_o(),
+            .host_rx_pop_i(rx_pop[g]),.host_rx_data_o(rx_pop_data[g*8 +: 8]),
+            .host_rx_accept_o(rx_pop_accept[g]),.host_rx_retry_o(rx_pop_retry[g]),.host_rx_block_o(),
             .tx_count_o(tx_count_o[g*FW +: FW]),.rx_count_o(rx_count_o[g*FW +: FW]),.safe_accept_o(safe_accept),.execution_allowed_o(execution_allowed),
             .resident_tag_o(resident_tag_o[g*16 +: 16]),.update_pending_o(update_pending_o[g]),
             .receive_only_i(receive_only),.input_levels_o(input_levels),.paired_i(paired),
             .host_tx_clear_i(host_tx_clear_i[g]),.tx_tentative_i(pop_tentative),.tx_keep_i(tx_keep),.tx_rewind_i(tx_rewind),
             .rx_tentative_i(push_tentative),.rx_keep_i(rx_keep),.rx_drop_i(rx_drop),.line_busy_i(line_busy),.timer_stop_i(timer_stop),
             .tx_any_o(tx_any),.tx_packet_o(tx_packet),.rx_empty_o(rx_empty),.rx_lost_o(rx_lost),
-            .host_tx_hide_i(host_tx_hide_i),.host_tx_show_i(host_tx_show_i[g]),.counted_i(counted),
-            .tx_start_o(tx_start_o[g]),.rx_ready_o(rx_ready_o[g*3 +: 3]),
+            .host_tx_hide_i(host_tx_hide_i && !link[1-g]),.host_tx_show_i(host_tx_show_i[g]),.counted_i(counted),
+            .tx_start_o(tx_start[g]),.rx_ready_o(rx_ready[g*3 +: 3]),
             .mem_read_o(mem_read[g]),.mem_write_o(mem_write[g]),.mem_address_o(mem_address[g*FW +: FW]),
             .mem_data_o(mem_write_data[g*8 +: 8]),.mem_data_i(mem_read_data[g*8 +: 8])
         );

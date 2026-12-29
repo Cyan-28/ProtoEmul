@@ -11,6 +11,7 @@ module tt_um_hsyad_protocol_emulator (
 );
     wire miso, miso_oe;
     wire [7:0] channel_oe;
+    wire [1:0] received, empty, fault;
     // Reset starts at once, but ends on a clock edge, two clocks after the pin is released.
     // The pin can change at any time, so without this parts of the chip could leave reset
     // on different clocks.
@@ -34,11 +35,12 @@ module tt_um_hsyad_protocol_emulator (
         .clk_i(clk), .reset_n_i(reset_n),
         .host_cs_n_i(ui_in[0]), .host_sck_i(ui_in[1]), .host_mosi_i(ui_in[2]),
         .host_miso_o(miso), .host_miso_oe_o(miso_oe),
-        .asynchronous_pins_i(uio_in), .pin_data_o(uio_out), .pin_oe_o(channel_oe)
+        .asynchronous_pins_i(uio_in), .pin_data_o(uio_out), .pin_oe_o(channel_oe),
+        .received_o(received), .empty_o(empty), .fault_o(fault)
     );
     // Dedicated outputs cannot tristate. uo[1] exposes the MISO-valid/enable
     // signal for an external buffer if the host bus shares its MISO wire.
-    assign uo_out = {6'b0, (miso_oe & ena & rst_n), miso};
+    assign uo_out = {fault, empty, received, (miso_oe & ena & rst_n), miso};
     // ena only disconnects pads; it is not a channel reset or execution control.
     assign uio_oe = channel_oe & {8{ena & rst_n}};
     wire _unused = &{1'b0, ui_in[7:3]};

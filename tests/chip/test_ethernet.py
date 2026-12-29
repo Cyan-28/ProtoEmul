@@ -42,21 +42,21 @@ async def watch_swaps(dut, swaps):
             swaps.append(int(core.line_status_o.value) >> 1 & 1)
 
 
-def signal(dut):
+def signal(dut, first=0):
     """Whether the pair carries a voltage. Driven low together it is as quiet as when released."""
-    return int(dut.uio_oe.value) & 3 and int(dut.uio_out.value) & 3
+    return int(dut.uio_oe.value) >> first & 3 and int(dut.uio_out.value) >> first & 3
 
 
-async def record(dut, bursts, times=None):
-    """Each burst is a list of (level, nanoseconds) while the pair carries a signal."""
+async def record(dut, bursts, times=None, first=0):
+    """Each burst is a list of (level, nanoseconds) while the pair, pin first and the next, carries a signal."""
     while True:
-        while not signal(dut):
+        while not signal(dut, first):
             await First(dut.uio_out.value_change, dut.uio_oe.value_change)
             await Timer(1, unit="ns")
         burst, begin = [], get_sim_time("ns")
-        while signal(dut):
-            pair, since = int(dut.uio_out.value) & 3, get_sim_time("ns")
-            assert int(dut.uio_oe.value) & 3 == 3 and pair in (1, 2), "pair must stay differential"
+        while signal(dut, first):
+            pair, since = int(dut.uio_out.value) >> first & 3, get_sim_time("ns")
+            assert int(dut.uio_oe.value) >> first & 3 == 3 and pair in (1, 2), "pair must stay differential"
             await First(dut.uio_out.value_change, dut.uio_oe.value_change)
             await Timer(1, unit="ns")
             now = get_sim_time("ns")
