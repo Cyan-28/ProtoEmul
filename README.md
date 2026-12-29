@@ -49,10 +49,11 @@ equipment.
 
 | Check | Result |
 |---|---|
-| Tiny Tapeout layout, precheck and gate-level test | Pass for commit `2ac0990`, whose hardware is the same as this version's |
-| Timing at 60 MHz | Met in every corner: setup 0.91 ns to spare, hold 0.06 ns |
-| Area | 59% of 8x4 tiles used |
+| Tiny Tapeout layout, precheck and gate-level test | Pass for commit `31b741e`, whose hardware is the same as this version's |
+| Timing at 60 MHz | Met in every corner: setup 2.94 ns to spare, hold 0.005 ns |
+| Area | 57% of 8x4 tiles used |
 | Tests at the chip's pins | Pass: every protocol, random programs and swaps, poor USB and Ethernet signals |
+| Outside judges | sigrok decodes 16 protocols from recorded pins; Wireshark accepts the Ethernet frames |
 | Formal proofs | Swap guard, loader, storage, timer and queues. The line engines and the whole chip are not proven |
 
 The gate-level test checks function, not speed, because its cells have no delay. The

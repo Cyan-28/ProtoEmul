@@ -149,6 +149,19 @@ flowchart TB
 More detail: [architecture](architecture.md), [instruction set](instruction-set.md),
 [packet instructions](packet-instructions.md).
 
+### Size and speed
+
+| | |
+|---|---|
+| Clock | 60 MHz, the slowest that gives whole clocks for both a full-speed USB bit and a 10BASE-T half-bit |
+| Time to spare, worst corner | Setup 2.94 ns, hold 0.005 ns |
+| Area | 57% of 8x4 tiles |
+| Largest parts, before layout | Program store 36%, queues 20%, two line engines 19% |
+
+The hold margin is small but positive, and hold does not depend on the clock speed, so a slower clock would not
+improve it. The program store is latches, not SRAM, so that a jump costs no extra clock. The architecture page has
+[the comparison](architecture.md#why-not-sram).
+
 ## How it was checked
 
 No single method was trusted. In rough order of how much each one found:
