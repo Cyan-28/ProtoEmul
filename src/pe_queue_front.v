@@ -8,10 +8,16 @@ module pe_queue_front (
     input wire take_i, output wire [7:0] head_o,
     output wire [2:0] count_o,        // bytes ready
     output wire room_o                // another read may be asked for
+`ifdef FORMAL
+    , output wire [39:0] state_o      // for formal/long_queues_fv.sv only
+`endif
 );
     reg [7:0] bytes [0:3];
     reg [2:0] write_q, read_q;
     reg [1:0] coming_q;
+`ifdef FORMAL
+    assign state_o = {bytes[3], bytes[2], bytes[1], bytes[0], write_q, read_q, coming_q};
+`endif
     assign count_o = write_q - read_q;
     assign head_o = bytes[read_q[1:0]];
     wire [2:0] taken = count_o + {2'b0, coming_q[0]} + {2'b0, coming_q[1]};

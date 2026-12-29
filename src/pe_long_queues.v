@@ -26,6 +26,10 @@ module pe_long_queues #(
     // The memory: all outputs come from registers, and a read is answered in the clock after it is taken
     output wire mem_read_o, output wire mem_write_o, output wire [AW:0] mem_address_o,
     output wire [7:0] mem_data_o, input wire [7:0] mem_data_i
+`ifdef FORMAL
+    // Registers for formal/long_queues_fv.sv to look at.
+    , output wire [39:0] send_state_o, host_state_o, output wire [11*(AW+1)+AW+52:0] state_o
+`endif
 );
     localparam [AW:0] SIZE = {1'b1, {AW{1'b0}}}, ONE = 1, TWO = 2;
     // The memory's input registers.
@@ -86,10 +90,16 @@ module pe_long_queues #(
     pe_queue_front send_front (
         .clk_i(clk_i), .reset_n_i(reset_n_i), .clear_i(tx_restart), .asked_i(give_send), .data_i(mem_data_i),
         .take_i(tx_take_i), .head_o(tx_head_o), .count_o(tx_front), .room_o(tx_front_room)
+`ifdef FORMAL
+        , .state_o(send_state_o)
+`endif
     );
     pe_queue_front host_front (
         .clk_i(clk_i), .reset_n_i(reset_n_i), .clear_i(rx_flush_i), .asked_i(give_host), .data_i(mem_data_i),
         .take_i(rx_take_i), .head_o(rx_head_o), .count_o(rx_ready_o), .room_o(rx_front_room)
+`ifdef FORMAL
+        , .state_o(host_state_o)
+`endif
     );
 
     wire [AW:0] rx_length = rx_safe_q - rx_shown_q - TWO;
@@ -168,4 +178,8 @@ module pe_long_queues #(
             if (rx_take_i) rx_read_q <= rx_read_q + ONE;
         end
     end
+`ifdef FORMAL
+    assign state_o = {tx_write_q, tx_shown_q, tx_fetch_q, tx_read_q, tx_kept_q, rx_write_q, rx_safe_q, rx_shown_q, rx_fetch_q, rx_read_q, rx_length_q,
+                      rx_full_q, tx_room_q, in_q[3], in_q[2], in_q[1], in_q[0], in_write_q, in_read_q, hide_q, put_q, open_q, put_data_q, put_address_q, count_step_q};
+`endif
 endmodule

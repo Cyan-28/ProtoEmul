@@ -1,0 +1,25 @@
+[tasks]
+lq_prove prove
+lq_cover cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 30
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal pe_queue_front.v
+read -formal pe_long_queues.v
+read -formal long_queues_fv.sv
+# The proof is at the chip's size, 2 KB each way. The examples use 16 bytes, to be short.
+prove: chparam -set AW 11 long_queues_fv
+prep -top long_queues_fv
+
+[files]
+../src/pe_queue_front.v
+../src/pe_long_queues.v
+long_queues_fv.sv

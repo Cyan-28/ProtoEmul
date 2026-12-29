@@ -37,6 +37,8 @@ PROOFS = [
     ("Programs that use both banks", "always", "long_program", ["prove", "cover"]),
     ("Selector cells read the same word as plain logic", "always", "wide_select", [""]),
     ("Packet queue: order, undo and commit", "always", "packet_fifo", ["pf_prove", "pf_cover"]),
+    ("Long queues, 2 KB each way: every byte comes out once, in order, unchanged", "always", "long_queues",
+     ["lq_prove", "lq_cover"]),
     ("Pin driver: holds pins, never drives an open-drain pin high", "always", "blocks", ["pb_prove", "pb_cover"]),
     ("Bit timer", "always", "divprove", ["div_pdr", "div_cover"]),
     ("Bit counter", "always", "blocks", ["cnt_prove", "cnt_cover"]),
@@ -66,6 +68,10 @@ FAULTS = [
      "latch_window", "prove"),                                                       # swaps while latches are open
     ("pe_packet_fifo.v", "if (push_drop_i) write_q <= shown_q;", "if (push_drop_i) write_q <= write_q;",
      "packet_fifo", "pf_prove"),                                                     # undo does nothing
+    ("pe_long_queues.v", "wire give_send = idle_1 && tx_front_room", "wire give_send = tx_front_room",
+     "long_queues", "lq_prove"),                                                     # two users of the memory at once
+    ("pe_long_queues.v", ".clear_i(tx_restart)", ".clear_i(tx_flush_i)", "long_queues", "lq_prove"),  # stale bytes after a retry
+    ("pe_long_queues.v", "if (!counting) rx_shown_q", "if (count_step_q != 1) rx_shown_q", "long_queues", "lq_prove"),
     ("pe_pin_bank.v", "assign write_accept_o = !hold_i && write_i;", "assign write_accept_o = write_i;",
      "blocks", "pb_prove"),                                                          # pins move during a swap
     ("pe_pin_bank.v", "(data_i & ~open_drain_i)", "data_i", "blocks", "pb_prove"),   # drives open drain high
