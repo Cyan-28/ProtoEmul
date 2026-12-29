@@ -9,7 +9,8 @@ What this adds to the other gate-level test: programs live in real latches with 
 takes its time. So it tries out what the timing analysis is told to assume about the latches (src/project.sdc).
 
 What it does not do: Icarus Verilog has no setup and hold checks, so the timing analysis remains the check of
-those. It also cannot make a cell's delay depend on another input, so each path gets the slowest of its delays,
+those. The queue memories' own needs are checked there too; here a memory takes what it is given at its clock
+edge, and answers after the slowest delay in the file (the fastest in the fast corner). It also cannot make a cell's delay depend on another input, so each path gets the slowest of its delays,
 or the fastest in the fast corner.
 """
 import os
@@ -88,6 +89,29 @@ def delays(text, pick):
     return text
 
 
+MEMORY = "RM_IHPSG13_1P_4096x8_c3_bm_bist"
+
+
+def memory(text, pick):
+    """Takes the queue memories' cells out of the delay file. Returns the rest, and their delay from clock to data."""
+    head, *rest = re.split(r"(?=^ \(CELL\s*$)", text, flags=re.M)
+    ours = [body for body in rest if f'"{MEMORY}"' in body]
+    if not ours:
+        return text, None
+    # The last cell also holds the file's closing bracket.
+    end = "\n)\n" if f'"{MEMORY}"' in rest[-1] else ""
+    found = [float(v) for body in ours for line in re.findall(r"\(IOPATH[^\n]*A_DOUT[^\n]*", body)
+             for triple in re.findall(r"\(([-\d.]*:[-\d.]*:[-\d.]*)\)", line) for v in triple.split(":") if v]
+    assert len(ours) == 2 and found, "the two memories or their delays are missing"
+    return head + "".join(body for body in rest if body not in ours) + end, pick(found)
+
+
+def memory_model(text, delay):
+    """IHP's model with that delay on its output."""
+    text = text.replace(".A_DOUT(A_DOUT)", ".A_DOUT(early)", 1)
+    return text.replace("`ifdef FUNCTIONAL", f"    wire [7:0] early;\n    assign #({delay:.3f}) A_DOUT = early;\n`ifdef FUNCTIONAL", 1)
+
+
 def main():
     out, layout, library = (Path(p).resolve() for p in sys.argv[1:4])
     corner, tests = sys.argv[4], sys.argv[5]
@@ -98,7 +122,14 @@ def main():
         models.append(out / path.name)
         models[-1].write_text(cells(path.read_text()) if "stdcell" in path.name else path.read_text())
     (sdf,) = (layout / "sdf").glob(f"nom_{corner}_*/*.sdf")
-    (out / "delays.sdf").write_text(delays(sdf.read_text(), min if corner == "fast" else max))
+    pick = min if corner == "fast" else max
+    text, wait = memory(sdf.read_text(), pick)
+    (out / "delays.sdf").write_text(delays(text, pick))
+    if wait is not None:
+        print(f"MEMORY answers {wait:.2f} ns after its clock")
+        folder = ROOT / "test/sram_model"
+        (out / "memory.v").write_text("`define FUNCTIONAL\n" + memory_model((folder / f"{MEMORY}.v").read_text(), wait) + "\n`undef FUNCTIONAL\n")
+        models += [out / "memory.v", folder / "RM_IHPSG13_1P_core_behavioral_bm_bist.v"]
     (out / "annotate.v").write_text(
         f'`timescale 1ns/1ps\nmodule annotate;\n  initial $sdf_annotate("{(out / "delays.sdf").as_posix()}", tb.user_project);\nendmodule\n')
     (source,) = (layout / "nl").glob("*.v")

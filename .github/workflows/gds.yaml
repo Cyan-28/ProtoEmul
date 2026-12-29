@@ -128,7 +128,7 @@ jobs:
           final=$(find logs -type d -path '*wokwi/final')
           python tests/gate/timed.py out "$final" cells ${{ matrix.corner }} "${{ matrix.test }}" > log.txt 2>&1; code=$?
           tail -n 60 log.txt
-          text=$(grep -E '^(PASS|FAIL|PINS)|Error:' log.txt | sort -u | head -n 8 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          text=$(grep -E '^(PASS|FAIL|PINS|MEMORY)|Error:' log.txt | sort -u | head -n 8 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
           echo "::notice title=With delays, ${{ matrix.corner }}, ${{ matrix.test }}::$text"
           exit $code
         shell: bash {0}
