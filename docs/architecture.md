@@ -301,7 +301,7 @@ ns. The [layout results](layout-results.md) include a run of the netlist with re
   bits do not feed the decision whether an instruction may finish.
 - **Registered checks.** The new program's tag is compared one clock before the result is used. Host
   commands are also checked for validity a clock early.
-- **Short wires.** The layout tools may not leave a wire longer than 500 um without a buffer. Before that,
+- **Short wires.** The layout tools may not leave a wire longer than 400 um without a buffer. Before that,
   a few gates drove wires so long that their signals changed too slowly.
 - **Input hold time.** While the layout is built, `project_pnr.sdc` takes inputs to change 0.4 ns earlier than
   they are really assumed to. The final check uses `project.sdc`, without that margin.
