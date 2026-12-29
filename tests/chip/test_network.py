@@ -19,7 +19,6 @@ import network  # noqa: E402
 
 PC, CHIP = bytes.fromhex("3c7c3f102a51"), bytes.fromhex("02000000c0de")
 PC_IP, CHIP_IP = bytes([192, 168, 1, 10]), bytes([192, 168, 1, 77])
-PULSE = 508                                    # shortened so that link pulses fall in the test
 
 
 def ones_sum(data):
@@ -67,7 +66,7 @@ async def start(dut):
     def prepare():
         client.control(0)
         port.setup()
-        chip.load(client, 0, network.program(), 1, PULSE)
+        chip.load(client, 0, wire.quick(network.program(), 8), 1, network.PERIOD)
 
     @bridge
     def software():

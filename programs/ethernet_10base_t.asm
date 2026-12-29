@@ -1,7 +1,7 @@
 ; 10BASE-T in both directions, one at a time: link pulses, receive and transmit.
 ; Needs the extended core at exactly 40 MHz with the line engine set by
 ; line_config.ethernet_10base_t. Pins 0 and 1 are the transmit pair, 2 and 3 the receive pair.
-; The period must make 63 periods last 8 to 24 ms (10160 clocks at 40 MHz).
+; The period is 1 us, 40 clocks. It makes the link pulses 16 ms apart, and the longest wait before sending 63 us.
 ; At 60 MHz use ethernet_10base_t_60mhz.asm, which counts its two short delays for that clock.
 ;
 ; Frames both ways use EtherType 88b5 and carry a message at the start of the payload:
@@ -13,20 +13,20 @@
 ; Otherwise nothing is shown. It cannot hear while it sends.
 ;
 ; The first half keeps the link alive and receives; the second sends.
-main:   SAFE
-        RXFER 63                ; used only as a timer, up to the next link pulse
-        JNOT PACKET idle
-        FJMP send
-idle:   SETLOOP 255
-listen: WAITPINT 2 1            ; a signal, or time for a link pulse
+idle:   SETLOOP 255             ; as many waits as there are between link pulses
+listen: STOP
+        SAFE
+        RXFER 63                ; used only as a timer
+        WAITPINT 2 1            ; a signal, or time to look around
         JPIN 2 1 heard
-        LOOP listen             ; a spike too short to follow up only costs one pass
+        JIF PACKET go           ; something to send
+on:     LOOP listen             ; a spike too short to follow up only costs one pass
         PIN 3 1 3               ; link pulse, 100 ns
         NOP
         NOP
         NOP
         PIN 3 0 0
-        JMP main
+        JMP idle
 heard:  LNEXT
         SETLOOP 6
 dest:   LGET
@@ -57,8 +57,8 @@ bad:    DROPRX
 keep:   KEEPRX                  ; shows nothing if the message was dropped or never taken
         WAITPIN 2 0             ; the end marker is high
         JNOT PACKET idle
-        FJMP send
-        JMP idle
+go:     FJMP send
+        JMP on                  ; the other half is being replaced
 
 SECOND
 send:   SETLOOP 255

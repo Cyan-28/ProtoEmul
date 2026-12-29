@@ -10,7 +10,7 @@ import line_config
 
 BROADCAST = b'\xff' * 6
 ARP, IPV4 = b'\x08\x06', b'\x08\x00'
-CLOCK_HZ, PERIOD = 60_000_000, 15240
+CLOCK_HZ, PERIOD = 60_000_000, 60
 QUEUE = 2048 - 8        # what a queue takes for certain
 
 
