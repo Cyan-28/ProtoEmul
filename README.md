@@ -56,7 +56,7 @@ equipment.
 | Area | 57% of 8x4 tiles used |
 | Tests at the chip's pins | Pass: every protocol, random programs and swaps, poor USB and Ethernet signals |
 | Other people's decoders | sigrok decodes 16 protocols from recorded pins; Wireshark accepts the Ethernet frames |
-| Formal proofs | Swap guard, loader, program store, timer, queues, and one channel at reduced size. The line engines and the whole chip are not proven |
+| [Formal proofs](https://github.com/Cyan-28/ProtoEmul/actions/workflows/proofs.yaml) | Swap guard, loader, program store, timer, queues, and one channel at reduced size. The line engines and the whole chip are not proven |
 
 The gate-level test checks function, not speed, because its cells have no delay. The
 [verification plan](docs/verification-plan.md) says what each check covers and what it does not.
