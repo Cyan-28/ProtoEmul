@@ -8,7 +8,7 @@ The other channel is not affected.
 
 Each program has:
 
-- a 32-bit accumulator, `A`, and one 8-bit loop counter
+- a 32-bit accumulator, `A`, and one 11-bit loop counter
 - four pins, numbered 0 to 3, each driven high, driven low or released
 - a queue of 2 KB from the host (send) and one to the host (receive)
 - a timer and 32-bit shift register that move bits without the program's help
