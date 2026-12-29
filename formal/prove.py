@@ -40,6 +40,7 @@ PROOFS = [
     ("Long queues, 2 KB each way: every byte comes out once, in order, unchanged", "always", "long_queues",
      ["lq_prove", "lq_cover"]),
     ("Channel link: passes on every byte once, in order, and only into room", "always", "channel_link", ["prove", "cover"]),
+    ("Check over single bits: stuffed bits dropped, CRC and long runs right, for any settings", "always", "bit_check", ["prove", "cover"]),
     ("Pin driver: holds pins, never drives an open-drain pin high", "always", "blocks", ["pb_prove", "pb_cover"]),
     ("Bit timer", "always", "divprove", ["div_pdr", "div_cover"]),
     ("Bit counter", "always", "blocks", ["cnt_prove", "cnt_cover"]),
@@ -75,6 +76,7 @@ FAULTS = [
     ("pe_long_queues.v", "if (!counting) rx_shown_q", "if (count_step_q != 1) rx_shown_q", "long_queues", "lq_prove"),
     ("pe_channel_link.v", "space_q <= space_i && !put_o;", "space_q <= space_i;", "channel_link", "prove"),  # stale room
     ("pe_channel_link.v", "!held_q && ready_i", "ready_i", "channel_link", "prove"),   # overwrites a waiting byte
+    ("pe_bit_check.v", "run_q <= 1;", "run_q <= drop_o ? 0 : 1;", "bit_check", "prove"),            # a stuffed bit counts in the next run
     ("pe_pin_bank.v", "assign write_accept_o = !hold_i && write_i;", "assign write_accept_o = write_i;",
      "blocks", "pb_prove"),                                                          # pins move during a swap
     ("pe_pin_bank.v", "(data_i & ~open_drain_i)", "data_i", "blocks", "pb_prove"),   # drives open drain high

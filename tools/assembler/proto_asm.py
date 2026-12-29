@@ -11,6 +11,7 @@ import dev_image
 # GOOD: that packet passed its checks and every PUSHT fitted. PACKET: the send
 # queue holds a length byte and that many bytes after it.
 CONDITIONS = ("END", "GOOD", "PACKET", "RXEMPTY", "TXDATA", "UNDERRUN", "MATCH0", "MATCH1")
+CHECKS = ("STUFFED", "CHECKED")          # branches on the check over single bits
 
 
 def assemble(text, depth):
@@ -68,7 +69,8 @@ def encode(records, half, labels, depth):
                   "POPT": 0x3001, "PUSHT": 0xC002, "LNEXT": 0x0400, "LGET": 0x0401,
                   "LPUTA": 0x0402, "LEND": 0x0403, "LENDCRC": 0x0404, "KEEPTX": 0x0405,
                   "REWIND": 0x0406, "KEEPRX": 0x0407, "DROPRX": 0x0408, "SETLOOPA": 0x0409,
-                  "STOP": 0x040A, "SETLOOPW": 0x040B, "POPS": 0x3002}
+                  "STOP": 0x040A, "SETLOOPW": 0x040B,
+                  "CHECKNEW": 0x040C, "CHECKBIT": 0x040D, "READCHECK": 0x040E, "POPS": 0x3002}
         if name in simple:
             args(0); word = simple[name]
         elif name in ("SAMPLE", "SAMPLESHIFT"):
@@ -124,9 +126,12 @@ def encode(records, half, labels, depth):
             word = {"JMP": 0x9000, "JBIT": 0xD000, "LOOP": 0xF200, "JIF": 0xF440, "JNOT": 0xF400, "JPIN": 0xF800,
                     "FJMP": 0xFA00}[name]
             if name in ("JIF", "JNOT"):
-                if operands[0].upper() not in CONDITIONS:
+                if operands[0].upper() in CHECKS:
+                    word = (0xFC40 if name == "JIF" else 0xFC00) | CHECKS.index(operands[0].upper()) << 7
+                elif operands[0].upper() not in CONDITIONS:
                     raise ValueError(f"line {line_number}: unknown condition {operands[0]}")
-                word |= CONDITIONS.index(operands[0].upper()) << 7
+                else:
+                    word |= CONDITIONS.index(operands[0].upper()) << 7
             # JBIT keeps its sixth target bit in bit 11.
             word |= target if name != "JBIT" else (target & 31) | ((target >> 5) << 11)
             if name == "JBIT":

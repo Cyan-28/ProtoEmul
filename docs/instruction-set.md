@@ -75,15 +75,19 @@ top of the loaded width, so the last is the highest: 10 bits at width 16 are in 
 | `SETLOOPW` | Loop counter = the low 11 bits of a two-byte length read with `POP`, `POPS`, low byte first | `SETLOOPW` | `040b` |
 | `LOOP t` | Count down; go to `t` unless that was the last pass | `LOOP 10` | `f20a` |
 | `SKEQ n` / `SKNE n` | Skip the next instruction if the low byte of `A` is / is not `n` | `SKEQ 0x2d` | `012d` |
+| `CHECKNEW` | Start a check over single bits | `CHECKNEW` | `040c` |
+| `CHECKBIT` | Put bit 0 of `A` into the check. If it is a stuffed bit, take it out of `A` instead | `CHECKBIT` | `040d` |
+| `READCHECK` | `A` = the check's CRC so far, 16 bits | `READCHECK` | `040e` |
 | `JIF c, t` / `JNOT c, t` | Go to `t` if condition `c` is true / false | `JIF GOOD, 12` | `f4cc` |
 | `FJMP t` | Go to `t` in the program's other half, if that half is loaded; otherwise carry on | `FJMP 5` | `fa05` |
 | `NOP` | Nothing | `NOP` | `0000` |
 | `TRAP` | Stop with a fault. Unused memory is filled with it | `TRAP` | `f000` |
 
-The eight conditions are listed in [Packet instructions](packet-instructions.md#decisions).
+The ten conditions are listed in [Packet instructions](packet-instructions.md#decisions).
 
-There is no addition or exclusive-or. The host must work out checksums and parity, apart from
-the packet CRC that the line engine provides.
+There is no addition, and exclusive-or only as part of a CRC. Programs have the packet CRC of the line engine
+and the [check over single bits](packet-instructions.md#a-check-over-single-bits), which also does parity.
+The host must work out other checksums.
 
 ## Queues and swapping
 

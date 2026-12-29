@@ -85,6 +85,24 @@ branch on a condition:
 
 All of them work with the line engine off, except `END`, `GOOD` and `UNDERRUN`, which describe its packets.
 
+## A check over single bits
+
+Protocols that are not made of whole bytes, such as CAN, cannot use the line engine. A program can take their
+line apart itself, a bit at a time, and leave the CRC and the stuffing to these. They work with the engine off.
+
+| Instruction or condition | Effect |
+|---|---|
+| `CHECKNEW` | Start again: the CRC at its starting value, and no bits seen |
+| `CHECKBIT` | Take the accumulator's lowest bit. A stuffed bit is shifted back out; any other goes into the CRC |
+| `READCHECK` | Copy the CRC into the accumulator, with the bit to send first at the bottom |
+| `JIF STUFFED` / `JNOT STUFFED` | Whether the last bit taken was a stuffed one |
+| `JIF CHECKED` / `JNOT CHECKED` | Whether the CRC equals the residue, and no run of equal bits was too long |
+
+The host sets the polynomial, starting value, residue and run length with the same words as for the line engine
+(`line_config.can()` is an example). The CRC has up to 16 bits, and the polynomial has its highest power at the
+bottom. A run length of `n` means that after `n` equal bits, of either level, comes one of the other level; 0 turns
+that off. With the polynomial 1 the CRC is even parity.
+
 ## Host commands
 
 | Command | Effect |
@@ -125,6 +143,7 @@ Three outputs for each channel let the host wait for a wire instead of asking ov
 | `ethernet_10base_t.asm` | 46 and 32 of 48 (two halves) | Both directions at 40 and 60 MHz: messages of 1 to 255 bytes, in frames padded to anything up to the longest allowed, received with up to 9 ns of random shift on every edge and 200 ppm of clock error; damaged, cut, foreign and oversized messages refused; replies and link pulses sent in between; recovery from spikes and stuck wires |
 | `ethernet_frames.asm` | 38 and 19 of 48 (two halves) | Whole Ethernet frames to and from the host at 60 MHz. With `tools/host/network.py` the chip answers ARP and ping, up to the longest frame, and ignores damaged, foreign and malformed packets |
 | `ethernet_repeater.asm` | 29 and 17 of 48 (two halves) | On both channels with the link on: two Ethernet networks joined by the chip alone. A ping crosses and returns; frames of 60 to 1,514 bytes, several in a row, and both sides sending at once; damaged frames go nowhere |
+| `can_node.asm` | 48 and 48 of 48 (two halves) | A CAN 2.0A node at 60 MHz, 125 and 500 kbit/s, against two independent controllers half a percent fast and slow. It receives and acknowledges frames of every length back to back, sends, wins and loses arbitration, and does not acknowledge damaged frames |
 | `ethernet_10base_t_tx.asm` | 37 of 48 | Sending only, at 20 to 60 MHz. Frames with valid CRC-32, link pulses, and a live program swap requested during a frame |
 
 `tools/host/usb_keyboard.py` turns the same USB program into a keyboard, with only host

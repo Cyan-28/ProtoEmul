@@ -107,6 +107,12 @@ export -f one
   chip link-ethernet-to-serial test_link ethernet_to
   for name in ping sizes_and at_once; do chip repeater-$name test_repeater $name; done
   chip status-pins test_status_pins
+  for rate in 125 500; do
+    chip can-node-sends-$rate test_can_node sends.*rate=$rate
+    for error in 0.005 -0.005; do chip can-node-receives-$rate-$error test_can_node acknowledges/rate=$rate/error=$error; done
+  done
+  chip can-node-refuses test_can_node only_what
+  for fault in silent unchecked no_resync; do chip can-node-$fault test_can_node fault=$fault; done
   echo 'ps2-short-queues SHORT_QUEUES=1 $PYTHON tests/chip/run.py out/ps2-short-queues test_ps2 keyboard'
   for name in midi modbus; do chip uart-$name test_uart_family $name; done
   chip dmx-frames test_dmx sends_frames

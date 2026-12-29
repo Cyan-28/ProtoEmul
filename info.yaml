@@ -28,6 +28,7 @@ project:
     - "pe_queue_memory.v"
     - "pe_queue_front.v"
     - "pe_channel_link.v"
+    - "pe_bit_check.v"
     - "pe_long_queues.v"
     - "pe_line_tx.v"
     - "pe_line_rx.v"

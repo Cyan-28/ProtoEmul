@@ -83,7 +83,8 @@ A keyboard giving way in the middle of a byte did not occur in the PS/2 test.
 **1-Wire.** Standard speed only. No strong pull-up for parasite-powered conversions. A ROM
 search is possible with one-bit slots but was not tested.
 
-**CAN.** The listener cannot acknowledge.
+**CAN.** The listener here cannot acknowledge. `can_node.asm`, written later with the instructions for a check over
+single bits, can: see below.
 
 ## I2C target
 
@@ -197,7 +198,23 @@ Limits of these two programs:
 - 11-bit identifiers only were tested. 29-bit frames are longer than the queue
   scheme was checked for. Remote frames were not tested.
 
-### What a full CAN node would still need
+### A node that acknowledges
+
+`programs/can_node.asm` came later, with one addition to the hardware: the
+[check over single bits](packet-instructions.md#a-check-over-single-bits), which is item 3 of the list at the end of this page.
+It fills both halves of one channel. It receives, removes the stuffing, checks the CRC, acknowledges in time, aligns itself to every edge
+from recessive to dominant, and sends with arbitration. The host part is `tools/host/can_node.py`.
+
+In the receiving tests the chip is the only node that acknowledges. Limits:
+
+- After losing arbitration it does not receive the frame that won.
+- It sends no error frames and keeps no error counters. A damaged frame is left unacknowledged.
+- 11-bit identifiers only. It neither passes on nor acknowledges frames with 29-bit ones.
+- The host still stuffs the bits and works out the CRC of what it sends.
+
+### What a full CAN node needed
+
+This was written before that program. It is the case for the hardware that was added.
 
 | Need | Today | Missing |
 |---|---|---|

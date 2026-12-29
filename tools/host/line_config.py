@@ -43,6 +43,22 @@ def ethernet_10base_t(clock_hz):
                  residue=0xDEBB20E3, crc_bits=32, sync=0xD5, high_pins=1)
 
 
+def can():
+    """For the check over single bits, with the engine off: CAN's CRC-15 and its stuffing."""
+    return words(2, 1, NRZ, stuff=5, poly=0x4CD1, crc_bits=15, crc_ones=False, crc_invert=False)
+
+
+def can_timing(clock_hz, bit_rate):
+    """The timer settings of can_node.asm. A sent bit is exact; a received one starts again at edges."""
+    bit = round(clock_hz / bit_rate)
+    if not 60 <= bit <= 4000:
+        raise ValueError("can_node.asm needs 60 to 4000 clocks a bit, and the rate in bits per second")
+    choices = [(abs(first + 5 * period + 5 - bit), first, period) for period in range(2, bit // 3)
+               for first in [(bit - 13 - 3 * period) // 2] if first > 1 and 2 * first + 3 * period + 13 == bit]
+    error, first, period = min(choices)
+    return dict(first_delay=first, period=period)
+
+
 def ethernet_at_60_mhz(program):
     """The source of ethernet_10base_t.asm with its counted delays made right for 60 MHz."""
     for old, new in (("        NOP\n" * 3, "        NOP\n" * 5),              # 100 ns link pulse

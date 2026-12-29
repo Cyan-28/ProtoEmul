@@ -106,6 +106,9 @@ module pe_programmable_proto #(
         wire line_enabled,line_busy,line_underrun,line_long_low,line_pos,line_neg,line_oe;
         wire [31:0] match;
         wire counted,linked;
+        wire check_new,check_take,check_drop,check_stuffed,check_good;
+        wire [15:0] check_poly,check_init,check_residue,check_crc;
+        wire [2:0] check_stuff;
         // This channel's receive queue to the other's send queue.
         if(EXTENDED!=0 && FIFO_DEPTH>64) begin: with_link
             assign link[g]=linked;
@@ -131,7 +134,8 @@ module pe_programmable_proto #(
             pe_line_unit line (
                 .clk_i(clk_i),.reset_n_i(reset_n_i),
                 .config_write_i(line_config_i && command_channel_i==g),.config_index_i(line_index_i),.config_data_i(data_i),
-                .config_accept_o(line_accept[g]),.enabled_o(line_enabled),.counted_o(counted),.link_o(linked),.long_low_o(line_long_low),.match_o(match),
+                .config_accept_o(line_accept[g]),.enabled_o(line_enabled),.counted_o(counted),.link_o(linked),
+                .check_poly_o(check_poly),.check_init_o(check_init),.check_residue_o(check_residue),.check_stuff_o(check_stuff),.long_low_o(line_long_low),.match_o(match),
                 .channel_live_i(live[g]),.channel_init_i(initialize_o[g]),
                 .put_i(put),.put_data_i(put_data),.put_ready_o(put_ready),
                 .end_i(line_end),.end_crc_i(line_end_crc),.end_ready_o(end_ready),
@@ -141,7 +145,14 @@ module pe_programmable_proto #(
                 .levels_i(input_levels),.pins_i(asynchronous_pins_i[g*4 +: 4]),
                 .pos_o(line_pos),.neg_o(line_neg),.oe_o(line_oe)
             );
+            pe_bit_check check (
+                .clk_i(clk_i),.reset_n_i(live[g]),.new_i(check_new),.take_i(check_take),.bit_i(accumulator[0]),
+                .poly_i(check_poly),.init_i(check_init),.residue_i(check_residue),.stuff_i(check_stuff),
+                .drop_o(check_drop),.stuffed_o(check_stuffed),.good_o(check_good),.crc_o(check_crc)
+            );
         end else begin: no_line_engine
+            assign {check_drop,check_stuffed,check_good,check_crc}=0;
+            assign {check_poly,check_init,check_residue,check_stuff}=0;
             assign {line_enabled,line_busy,line_underrun,line_long_low,line_pos,line_neg,line_oe}=0;
             assign {put_ready,end_ready,next_ready,get_ready,get_byte,get_end,line_good,line_accept[g]}=0;
             assign counted=0; assign linked=0; assign match=0; assign get_data=0;
@@ -178,6 +189,7 @@ module pe_programmable_proto #(
             .line_put_ready_i(put_ready),.line_end_ready_i(end_ready),.line_next_ready_i(next_ready),.line_get_ready_i(get_ready),
             .line_get_byte_i(get_byte),.line_get_data_i(get_data),
             .line_get_end_i(get_end),.line_good_i(line_good),.line_underrun_i(line_underrun),.match_i(match),
+            .check_new_o(check_new),.check_take_o(check_take),.check_drop_i(check_drop),.check_stuffed_i(check_stuffed),.check_good_i(check_good),.check_crc_i(check_crc),
             .halves_match_i(halves_match[g]),.second_o(second_o[g])
         );
         pe_channel #(.CHANNEL_ID(g),.IMAGE_WORDS(DEPTH+4),.DIV_WIDTH(16),.WATCHDOG_WIDTH(16),.INPUT_SYNC(1),.ALLOW_RX_ONLY(1),.ALLOW_PAIRED(1),.FIFO_DEPTH(FIFO_DEPTH),.TENTATIVE(EXTENDED),.ONE_REQUEST(1),.STEADY_CONFIG(1)) channel (

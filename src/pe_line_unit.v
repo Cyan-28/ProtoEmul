@@ -11,6 +11,7 @@ module pe_line_unit (
     output reg link_o,                // received bytes go to the other channel, not to the host
     output reg long_low_o,            // both wires stayed low for 16 cells; host clears
     output reg [31:0] match_o,
+    output wire [15:0] check_poly_o, check_init_o, check_residue_o, output wire [2:0] check_stuff_o,  // for pe_bit_check
     // The channel. Requests are held until accepted; accepts are same-cycle.
     input wire channel_live_i, input wire channel_init_i,  // it is starting a new program
     input wire put_i, input wire [7:0] put_data_i, output wire put_ready_o,
@@ -53,6 +54,8 @@ module pe_line_unit (
     integer bit_index;
     always @* for (bit_index = 0; bit_index < 32; bit_index = bit_index + 1)
         init[bit_index] = cfg[7][6] && (bit_index < crc_bits);
+
+    assign {check_poly_o, check_init_o, check_residue_o, check_stuff_o} = {poly[15:0], init[15:0], residue[15:0], stuff};
 
     // Resetting the channel or clearing the enable stops everything and releases the wires.
     wire live = enabled_q && channel_live_i;

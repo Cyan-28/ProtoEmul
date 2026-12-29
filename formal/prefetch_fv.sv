@@ -42,6 +42,7 @@ module prefetch_fv #(parameter integer WORDS = 48) (input wire clk, input wire r
     wire [15:0] ahead_data = here ? word(1, ahead_1) : word(0, ahead);
     wire [15:0] other_data = word(here ^ far, other);
 
+    (* anyseq *) wire dropped, stuffed, checked;
     pe_prefetch #(.AW(AW), .PROGRAM_WORDS(WORDS), .EXTENDED(1)) dut (.clk_i(clk), .reset_n_i(reset_n), .initialize_i(init),
         .retire_i(retire), .away_i(away), .instruction_o(ins), .kind_o(kind),
         .ahead_o(ahead), .ahead_bank_1_o(ahead_1), .ahead_data_i(ahead_data),
@@ -62,7 +63,8 @@ module prefetch_fv #(parameter integer WORDS = 48) (input wire clk, input wire r
         .line_put_data_o(), .line_put_ready_i(put_ok), .line_end_ready_i(end_ok),
         .line_next_ready_i(next_ok), .line_get_ready_i(get_ok), .line_get_byte_i(got_byte),
         .line_get_data_i(get_data), .line_get_end_i(got_end), .line_good_i(good), .line_underrun_i(underrun),
-        .match_i(match), .halves_match_i(halves), .second_o(second));
+        .match_i(match), .check_new_o(), .check_take_o(), .check_drop_i(dropped), .check_stuffed_i(stuffed), .check_good_i(checked),
+        .check_crc_i(16'b0), .halves_match_i(halves), .second_o(second));
 
     always @(posedge clk) if (write) begin
         if (active) bank_0[write_addr] <= write_data; else bank_1[write_addr] <= write_data;

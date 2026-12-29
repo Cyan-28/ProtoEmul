@@ -19,6 +19,9 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
     (* anyseq *) wire packet, any, rx_empty, lost, mine, busy;
     (* anyseq *) wire put_ok, end_ok, next_ok, get_ok, got_byte, got_end, good, underrun;
 
+    (* anyseq *) wire check_drop, check_stuffed, check_good;
+    (* anyseq *) wire [15:0] check_crc;
+    wire check_new, check_take;
     (* anyseq *) wire halves;
     wire second;
     wire [AW-1:0] address;
@@ -44,7 +47,8 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
         .line_put_data_o(put_data), .line_put_ready_i(put_ok), .line_end_ready_i(end_ok),
         .line_next_ready_i(next_ok), .line_get_ready_i(get_ok), .line_get_byte_i(got_byte),
         .line_get_data_i(get_data), .line_get_end_i(got_end), .line_good_i(good), .line_underrun_i(underrun),
-        .match_i(match), .halves_match_i(halves), .second_o(second));
+        .match_i(match), .check_new_o(check_new), .check_take_o(check_take), .check_drop_i(check_drop),
+        .check_stuffed_i(check_stuffed), .check_good_i(check_good), .check_crc_i(check_crc), .halves_match_i(halves), .second_o(second));
 
     // ---- reference model ----
     reg [6:0] m_pc = 0;
@@ -85,6 +89,9 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             16'h0409: begin legal = 1; n_loop = m_acc[7:0]; end                       // SETLOOPA
             16'h040a: begin legal = 1; does = 13'h0100; end                           // STOP
             16'h040b: begin legal = 1; n_loop = {m_acc[2:0], m_acc[15:8]}; end        // SETLOOPW
+            16'h040c: legal = 1;                                                      // CHECKNEW
+            16'h040d: begin legal = 1; if (check_drop) n_acc = m_acc >> 1; end        // CHECKBIT
+            16'h040e: begin legal = 1; n_acc = check_crc; end                         // READCHECK
             16'h1???: begin legal = 1; ready = pin_ok; end                            // PIN
             16'h2000: begin legal = 1; ready = safe_ok; end                           // SAFE
             16'h3000: begin legal = 1; ready = pop_ok; does = 13'h1000; n_acc = pop_data; end     // POP
@@ -118,6 +125,8 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             16'b1111_100?_????_????: begin legal = ins[5:0] < WORDS; ready = in_ready;           // JPIN
                             taken = levels[ins[8:7]] == ins[6]; end
             16'b1111_1010_00??_????: begin legal = ins[5:0] < WORDS; taken = m_second || halves; end    // FJMP
+            16'hfc??: begin legal = ins[5:0] < WORDS;                                 // JIF, JNOT on a check
+                            taken = (ins[7] ? check_good : check_stuffed) == ins[6]; end
             default: legal = 0;
         endcase
         if (m_pc >= WORDS) legal = 0;
@@ -157,6 +166,7 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             // Queue requests are offers, resolved elsewhere. The rest are accepted actions.
             offers: assert (strobes[12:9] == ((live && legal) ? does[12:9] : 4'b0));
             actions: assert (strobes[8:0] == (go ? does[8:0] : 9'b0));
+            checks: assert (check_new == (go && ins == 16'h040c) && check_take == (go && ins == 16'h040d));
             safe_waits: assert (safe == (live && legal && ins == 16'h2000 && !busy));
             if (put) put_byte: assert (put_data == (ins[15:8] == 8'h03 ? ins[7:0] : m_acc[7:0]));
             if (fin) end_kind: assert (fin_crc == (ins == 16'h0404));

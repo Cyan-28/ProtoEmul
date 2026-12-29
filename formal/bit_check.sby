@@ -1,0 +1,21 @@
+[tasks]
+prove
+cover
+
+[options]
+prove: mode prove
+prove: depth 4
+cover: mode cover
+cover: depth 40
+
+[engines]
+smtbmc bitwuzla
+
+[script]
+read -formal pe_bit_check.v
+read -formal bit_check_fv.sv
+prep -top bit_check_fv
+
+[files]
+../src/pe_bit_check.v
+bit_check_fv.sv
