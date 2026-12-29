@@ -272,7 +272,7 @@ checks the latches' own timing.
 
 The layout is constrained to 16.5 ns, slightly less than the 16.67 ns clock. Commit `44b6f9b` passes
 layout, precheck and the gate-level tests, with setup slack of +2.94 ns and hold slack of +0.005
-ns. The gate-level tests check function, not speed. These choices removed long paths:
+ns. The [layout results](layout-results.md) include a run of the netlist with real delays. These choices removed long paths:
 
 - **Prefetch** puts reading a program word and acting on it in different clocks.
 - **Early decode** starts execution from a few registered bits instead of a 16-bit word.

@@ -32,7 +32,8 @@ here, as of 29 December 2026. The plan itself follows unchanged, except for sect
   complete channels are isolated, only proofs of the storage and simulation of the rest.
 - The packet line engine has no formal proof, only simulation.
 - Most safe-flag and swap-offset cases in sections 3 and 4 were run for some programs, not all.
-- The simulations of the source use flip-flops in place of the latch store. Latch timing rests on layout analysis.
+- The simulations of the source use flip-flops in place of the latch store. Only the gate-level tests
+  use the latches: without delays, and with them in four tests at each corner. Setup and hold rest on layout analysis.
 - Nothing has run on a board or with a real device.
 
 Every proof, with what it claims, is listed by `python formal/prove.py --list`, and GitHub runs them on each push. Reports from before

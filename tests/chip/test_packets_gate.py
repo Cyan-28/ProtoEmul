@@ -2,7 +2,7 @@
 
 test/Makefile runs these next to test/test.py. They cover full-speed USB and Ethernet in both
 directions together at 60 MHz, low-speed USB at 60 MHz, and the send-only Ethernet program at 20 MHz.
-The gates have no delays, so this checks function and not speed. test_usb.py, test_ethernet.py and
+There the gates have no delays; tests/gate/timed.py runs the same tests with them. test_usb.py, test_ethernet.py and
 others test far more, but on the RTL only.
 """
 import binascii

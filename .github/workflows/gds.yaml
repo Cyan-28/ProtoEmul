@@ -83,3 +83,44 @@ jobs:
 
       - name: GL test
         uses: TinyTapeout/tt-gds-action/gl_test@ttihp27a
+
+  # The same netlist with the delays of its own cells and wires, at each corner. See tests/gate/timed.py.
+  timed:
+    needs: gds
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        corner: [slow, typ, fast]
+        test: [live_swap, beside_ethernet, ethernet_frame, "full=True"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with:
+          name: GDS_logs
+          path: logs
+      - uses: actions/download-artifact@v8
+        with:
+          name: tt_submission
+          path: tt_submission
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install the simulator and the cell models the layout used
+        run: |
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y && sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+          pip install -r test/requirements.txt
+          version=$(jq -r .PDK_VERSION "$(find tt_submission -name pdk.json | head -1)"); mkdir cells
+          for f in udp stdcell; do
+            curl -sfL -o cells/sg13cmos5l_$f.v "https://raw.githubusercontent.com/IHP-GmbH/IHP-Open-PDK/$version/ihp-sg13cmos5l/libs.ref/sg13cmos5l_stdcell/verilog/sg13cmos5l_$f.v"
+          done
+      - name: Run with delays
+        run: |
+          final=$(find logs -type d -path '*wokwi/final')
+          python tests/gate/timed.py out "$final" cells ${{ matrix.corner }} "${{ matrix.test }}" > log.txt 2>&1; code=$?
+          tail -n 60 log.txt
+          text=$(grep -E '^(PASS|FAIL|PINS)|Error:' log.txt | sort -u | head -n 8 | cut -c1-300 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::notice title=With delays, ${{ matrix.corner }}, ${{ matrix.test }}::$text"
+          exit $code
+        shell: bash {0}

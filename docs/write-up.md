@@ -186,8 +186,12 @@ No single method was trusted. In rough order of how much each one found:
   hardware, the programs and the peers to see that the tests and proofs object.
 - **Independent review.** Four times, a separate AI session was asked to break the design with
   tests of its own. The section below has the worst of what they found.
-- **The finished netlist.** This checks function, not speed. The Tiny Tapeout flow runs UART, SPI and a live swap on the gates, and
-  full-speed USB beside Ethernet in both directions, both at 60 MHz.
+- **The finished netlist.** The Tiny Tapeout flow runs UART, SPI and a live swap on the gates, and
+  full-speed USB beside Ethernet in both directions, both at 60 MHz. These cells have no delays, so this checks function only.
+- **The finished netlist, with delays.** The live swap, full-speed USB, and USB beside Ethernet also run at 60 MHz with the delay of every cell and wire
+  taken from the layout, [in all three corners](https://github.com/Cyan-28/ProtoEmul/actions/runs/52468366322). This is the only test in which programs run from
+  the chip's latches with real timing, so it tries out what the timing analysis is told to assume about them. The simulator has no setup and
+  hold checks; those rest on the timing analysis. As a control, the live swap still passes in the slow corner at 11 ns a clock and [fails at 8 ns](https://github.com/Cyan-28/ProtoEmul/actions/runs/52472569022).
 
 ### What went wrong
 

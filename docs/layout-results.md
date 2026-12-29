@@ -24,6 +24,22 @@ The smallest margin is hold in the slow corner, under 0.005 ns. It is positive, 
 | Clock tree | 0.037 mm² |
 | Routing errors | 0 |
 
+## The netlist with delays
+
+`tests/gate/timed.py` runs the finished netlist with the delay of every cell and wire, as the layout tools worked them out.
+[Run 52468366322](https://github.com/Cyan-28/ProtoEmul/actions/runs/52468366322): all 12 pass. Later layouts repeat it as part of the build.
+
+| Corner | Tests | Pins settle within | The two wires of a pair switch within |
+|---|---|---|---|
+| Slow | Live swap, USB, and USB beside Ethernet at 60 MHz; the send-only Ethernet program at 20 MHz | 5.80 ns of the clock edge | 0.97 ns |
+| Typical | The same four | 3.67 ns | 0.60 ns |
+| Fast | The same four | 2.46 ns | 0.42 ns |
+
+- The delays are those inside the chip. Pads and the board add more.
+- The tests read the channel pins once a clock, just before the next edge. The table shows what that could hide.
+- Icarus Verilog does not check setup and hold, so the first table above remains the evidence for those.
+- Where a cell's delay depends on its other inputs, the slowest is used, or the fastest in the fast corner.
+- As a control, the live swap was also run with the clock made too fast, in the slow corner. [It passes at 11 ns and fails at 8 ns](https://github.com/Cyan-28/ProtoEmul/actions/runs/52472569022). So the delays do reach the simulation.
 ## As reported by the tools
 
 ```

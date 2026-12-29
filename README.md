@@ -52,13 +52,15 @@ equipment.
 | Check | Result |
 |---|---|
 | Tiny Tapeout layout, precheck and gate-level test | [Pass](https://github.com/Cyan-28/ProtoEmul/actions/runs/52429078871). Since that build, `44b6f9b`, only documents, tests and proofs have changed |
+| The same netlist with real cell and wire delays | [Pass](https://github.com/Cyan-28/ProtoEmul/actions/runs/52468366322) in the slow, typical and fast corners at 60 MHz: a live swap, full-speed USB, and USB beside Ethernet |
 | Timing at 60 MHz | Met in every corner: setup 2.94 ns to spare, hold 0.005 ns. [Every corner](docs/layout-results.md) |
 | Area | 57% of 8x4 tiles used |
 | Tests at the chip's pins | Pass: every protocol, random programs and swaps, poor USB and Ethernet signals |
 | Other people's decoders | sigrok decodes 16 protocols from recorded pins; Wireshark accepts the Ethernet frames |
 | [Formal proofs](https://github.com/Cyan-28/ProtoEmul/actions/workflows/proofs.yaml) | Swap guard, loader, program store, timer, queues, and one channel at reduced size. The line engines and the whole chip are not proven |
 
-The gate-level test checks function, not speed, because its cells have no delay. The
+The first gate-level test has no delays. The one with delays runs programs from the chip's real latches, but its simulator does not check
+setup and hold; the timing analysis does. The
 [verification plan](docs/verification-plan.md) says what each check covers and what it does not.
 
 Main limits: Ethernet messages carry at most 31 bytes to or from the host, CAN cannot acknowledge, and programs cannot
