@@ -1,7 +1,8 @@
 """Short USB and Ethernet checks, using pins only, so that they also run on the finished netlist.
 
 test/Makefile runs these next to test/test.py. They cover full-speed USB and Ethernet in both
-directions together at 60 MHz, low-speed USB at 60 MHz, and the send-only Ethernet program at 20 MHz.
+directions together at 60 MHz, low-speed USB at 60 MHz, the send-only Ethernet program at 20 MHz, a serial
+line joined to Ethernet inside the chip, and a CAN node, both at 60 MHz.
 There the gates have no delays; tests/gate/timed.py runs the same tests with them. test_usb.py, test_ethernet.py and
 others test far more, but on the RTL only.
 """
@@ -19,6 +20,8 @@ from cocotb.triggers import Timer  # noqa: E402
 import test_ethernet as ethernet  # noqa: E402  first: this sets the path to the tools
 import test_usb as usb  # noqa: E402
 import test_two_engines as two  # noqa: E402
+import test_can_node as can  # noqa: E402
+import test_link as link  # noqa: E402
 import line_config  # noqa: E402
 from usb_firmware import UsbFirmware  # noqa: E402
 from usb_host import IN, UsbHost  # noqa: E402
@@ -125,3 +128,41 @@ async def ethernet_frame_is_valid(dut):
     assert frame[-4:] == binascii.crc32(frame[8:-4]).to_bytes(4, "little")
     assert pulses and all(level and abs(ns - 100) < 3 for [(level, ns)] in pulses)
     assert not status["sequencer_fault"] and not status["error"] and not queues["line_underrun"]
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def linked_channels_join_serial_to_ethernet(dut):
+    """The host only watches: bytes from a serial line on channel 1 leave channel 0 as an Ethernet frame."""
+    bench()
+    await wake(dut)
+    client, bursts = await link.start(dut, "uart_rx_stream_8n1_proto")
+    await bridge(client.link)(1)
+    await Timer(15, unit="us")
+    message = link.message_of(20)
+    await link.type_in(dut, message)
+    await link.spi_refused(client, 1, reading=True)
+    await Timer(100, unit="us")
+    (sent,) = [link.frame_bytes(b)[8:-4] for b in bursts if len(b) > 1]
+    assert sent == link.BROADCAST + link.wire.ADDRESS + b"\x88\xb5" + message + bytes(45), sent.hex()
+
+
+@cocotb.test(timeout_time=60, timeout_unit="ms")
+async def can_node_answers_and_sends(dut):
+    """Two frames acknowledged at 500 kbit/s, then one sent and acknowledged."""
+    bench()
+    await wake(dut)
+    ours, (a, b), bit = await can.start(dut, 500, 0.005)
+    a.pending += can.FRAMES[:2]
+    await can.idle((a, b), bit)
+    a.ack = True
+    await bridge(ours.poll)()
+    assert ours.received == can.FRAMES[:2] == b.received, (ours.received, b.received)
+    await bridge(ours.send)(0x123, [0xAA, 0x0F])
+    for _ in range(100):
+        await Timer(round(5 * bit), unit="ns")
+        outcome = await bridge(ours.poll)()
+        if outcome:
+            break
+    assert outcome == "acknowledged" and a.received[-1] == (0x123, [0xAA, 0x0F]), (outcome, a.received)
+    assert not a.errors and not b.errors, (a.errors, b.errors)
+    await bridge(can.healthy)(ours.client, 0)
