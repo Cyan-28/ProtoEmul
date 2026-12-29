@@ -59,6 +59,11 @@
   "ERROR_ON_PDN_VIOLATIONS": 0,
   "RUN_MAGIC_DRC": 0,
   "ERROR_ON_ILLEGAL_OVERLAPS": 0,
+
+  "//": "The power report works from the memory's outline, which marks a band across it as all metal, and calls our",
+  "//": "stripes there shorts. The memory's real layout has no metal within 2.8 um of them in that band, and each",
+  "//": "only joins two parts of the same supply. Design rules and layout against netlist are still checked.",
+  "RUN_IRDROP_REPORT": false,
   "PDN_VPITCH": 44.96,
   "PDN_VWIDTH": 2.1,
   "PDN_VSPACING": 3.52,
