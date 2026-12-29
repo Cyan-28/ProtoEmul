@@ -270,8 +270,8 @@ checks the latches' own timing.
 
 ## How the timing was closed
 
-The layout is constrained to 16.5 ns, slightly less than the 16.67 ns clock. Commit `44b6f9b` passes
-layout, precheck and the gate-level tests, with setup slack of +2.94 ns and hold slack of +0.005
+The layout is constrained to 16.5 ns, slightly less than the 16.67 ns clock. Commit `b05d855` passes
+layout, precheck and the gate-level tests, with setup slack of +3.05 ns and hold slack of +0.23
 ns. The [layout results](layout-results.md) include a run of the netlist with real delays. These choices removed long paths:
 
 - **Prefetch** puts reading a program word and acting on it in different clocks.
@@ -286,7 +286,7 @@ ns. The [layout results](layout-results.md) include a run of the netlist with re
 
 ## Area
 
-Utilisation of the 8x4 tiles is 57.3%. Logic area before layout divides roughly as follows:
+Utilisation of the 8x4 tiles is 57.9%. Logic area before layout divides roughly as follows:
 
 | Part | Share |
 |---|---|
