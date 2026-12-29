@@ -19,7 +19,7 @@ the channel stops and reports an error, as the host chose. The other
 channel keeps running throughout.
 
 Uploads carry a CRC-16, so the hardware refuses to activate an incomplete or
-corrupted image. Each channel also has 32-byte transmit and receive queues, a
+corrupted image. Each channel also has 2 KB transmit and receive queues in SRAM, a
 programmable bit-rate timer, a shift engine and open-drain output support.
 
 Each channel also has a packet line engine. It handles the parts of
@@ -27,6 +27,11 @@ a packet protocol that are too fast for instructions: line coding (NRZ, NRZI or
 Manchester), bit stuffing, CRC up to 32 bits, sync detection and end-of-packet
 markers. Receiving 10BASE-T Ethernet needs a 40 or 60 MHz clock; sending works at 20 MHz. All of these are host settings, so USB and Ethernet use the same hardware.
 Packet contents, replies and retries stay in the program.
+Protocols not made of whole bytes, such as CAN, use a separate check over single bits.
+
+The host can link the two channels, so that what one receives the other sends. With the program
+`ethernet_repeater.asm` on both, the chip joins two Ethernet networks by itself.
+
 `docs/packet-instructions.md` has the details.
 
 The instruction set is in `docs/instruction-set.md`, example programs are
@@ -61,5 +66,7 @@ transmits. `tests/chip/` does the same for USB enumeration, a USB keyboard, Ethe
   and on `uio[0]` (D+) for full speed.
 - For Ethernet, a 10BASE-T transformer and matching network on `uio[0]` and `uio[1]` to send, and a line receiver
   that turns the incoming pair into logic levels on `uio[2]` and `uio[3]`.
+- Optional: `uo[2]` and `uo[3]` are high when channel 0 or 1 has a received byte waiting, `uo[4]` and `uo[5]` when
+  its send queue is empty, and `uo[6]` and `uo[7]` when it has stopped with a fault.
 - `uo[0]` always drives. If the host's MISO line is shared with other devices, add a
   tristate buffer enabled by `uo[1]`.

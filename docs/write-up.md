@@ -25,14 +25,16 @@ Everything runs from one 60 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
 | I2C | Controller: write, read, register read, bus recovery | 27 to 34 | Program |
 | I2C | Target with one address, at 100 and 400 kHz | 48 + 48 | Program |
 | USB, low and full speed | Device: enumeration, and a keyboard | 36 + 23 | Program and line engine |
-| 10BASE-T Ethernet | Send and receive, one at a time: messages of up to 31 bytes, sent as broadcasts | 46 + 28 | Program and line engine |
+| 10BASE-T Ethernet | Send and receive, one at a time: messages of up to 255 bytes, sent as broadcasts | 46 + 32 | Program and line engine |
+| 10BASE-T Ethernet, whole frames | The chip and its host answer ARP and ping, with frames up to the longest allowed | 38 + 19 | Program and line engine, with the host writing the replies |
+| 10BASE-T repeater | Joins two networks, one on each channel, without a host | 29 + 17 on each | Program, line engine and channel link |
 | JTAG, SWD | Controller, host | 28, 48 | Program |
 | PS/2 | Host, both directions | 45 | Program |
 | 1-Wire, MDIO | Controller | 29, 34 | Program |
 | WS2812 LEDs, NEC infrared | Send; send and receive | 26 to 45 | Program |
 | LIN 2.x | Responder, commander | 39 + 45, 44 + 19 | Program, with the host doing parity and checksums |
 | DMX512 | Send | 19 | Program |
-| CAN 2.0A | Send and listen, but no acknowledge | 36, 20 | Program, with the host doing CRC and bit stuffing |
+| CAN 2.0A | Node: receive, acknowledge, send and arbitrate, at 125 and 500 kbit/s | 48 + 48 | Program and single-bit check, with the host preparing what is sent |
 
 ## Swapping while running
 
@@ -94,6 +96,9 @@ rather than tied to one protocol: branch on a pin, wait for a pin with a time li
 queued byte into the accumulator, and move four bytes per host command. The measurements,
 the limits and the ideas we rejected are in [protocols it was not designed for](surprise-protocols.md).
 
+CAN's missing piece came later, and it did need new hardware: a small block that checks stuffing and a CRC one bit at a time, for any polynomial of up to
+16 bits. With it, a program is a CAN node that acknowledges in time. So of eight protocols, one was beyond the original chip.
+
 Later we asked a harder question: can someone who did not build the chip do it? A fresh AI session, given the
 documents but told not to open the hardware source, wrote a LIN responder and a LIN commander that work in simulation. It also found
 gaps in the documents, which are now filled. See [the LIN trial](surprise-protocols.md#lin-from-the-documents-alone) and
@@ -108,7 +113,7 @@ As a rough guide to a new protocol:
   is set up with numbers, not modes: line code, stuffing length, CRC polynomial and width,
   sync pattern and end marker.
 - **Does not fit** if it needs more than four pins per channel, symbols under 33 ns,
-  or an answer that depends on a checksum the line engine cannot compute.
+  or an answer that depends on a checksum other than a CRC.
 
 ## How it is built
 
@@ -119,15 +124,16 @@ flowchart TB
   subgraph A["Channel 0"]
     a1["Active and spare program, 48 words each"] --> a2["Sequencer, one instruction a clock"]
     a2 --> a3["Timer, counter, shift register"]
-    a4["32-byte send and receive queues"] --- a2
+    a4["Send and receive queues, 2 KB each"] --- a2
   end
   subgraph B["Channel 1"]
     b1["Active and spare program, 48 words each"] --> b2["Sequencer, one instruction a clock"]
     b2 --> b3["Timer, counter, shift register"]
-    b4["32-byte send and receive queues"] --- b2
+    b4["Send and receive queues, 2 KB each"] --- b2
   end
   lineA["Packet line engine: line code, stuffing, CRC, sync, end marker"]
   lineB["Packet line engine: the same"]
+  A <-->|"link, if switched on"| B
   A <--> lineA
   B <--> lineB
   A --> p0["4 pins"]
@@ -138,6 +144,8 @@ flowchart TB
   a slow instruction path cannot add jitter to the wire.
 - **Programs are stored in latches.** They are smaller than flip-flops and make two banks
   per channel affordable. They are also harder to get right, which is why they have their own proofs.
+- **The queues are SRAM.** One 4 KB macro per channel holds both directions, so the longest Ethernet frame fits. The macro answers
+  two clocks late, so the next four bytes always wait in registers.
 - **The spare bank has a second use.** A program too long for one bank can keep its second
   half there. It can still be replaced while it runs: once loading starts, it carries on in its first half.
 - **Each channel has its own line engine.** An earlier version shared one between them. A second
@@ -159,8 +167,8 @@ More detail: [architecture](architecture.md), [instruction set](instruction-set.
 | Largest parts, before layout | Program store 36%, queues 20%, two line engines 19% |
 
 [Layout results](layout-results.md) has every corner. The hold margin is small but positive, and hold does not depend on the clock speed, so a slower clock would not
-improve it. The program store is latches, not SRAM, so that a jump costs no extra clock. The architecture page has
-[the comparison](architecture.md#why-not-sram).
+improve it. The queues are SRAM, but the program store is latches, so that a jump costs no extra clock. The architecture page has
+[the comparison](architecture.md#why-programs-are-not-in-sram).
 
 ## How it was checked
 
@@ -234,13 +242,12 @@ replacing running logic, comes from the author's MSc thesis on a reconfigurable 
 ## Known limits
 
 - Simulation only. No board, no real USB port, no real Ethernet link.
-- CAN cannot acknowledge. USB has two endpoints.
-- Ethernet has no collision detection or resend, and does not receive while it sends. It carries short messages in
-  its own frame type, so it is a link between programs and not a general network port.
+- The CAN node sends no error frames, ignores 29-bit identifiers, and does not receive a frame that beat its own in arbitration.
+  USB has two endpoints.
+- Ethernet has no collision detection or resend, and does not receive while it sends. The host software
+  answers ARP and ping, but there is no TCP.
 - The I2C target has one address and holds the clock for as long as the host is late. A 50 ns spike at two particular
   moments can cost it a message.
-- Queues hold 32 bytes. An Ethernet frame
-  carries at most 31 bytes from the host; the program fills the rest.
 - The test peers are our own models of the published standards. sigrok and Wireshark check that data can be read, not every timing limit,
   and the Ethernet line code has only our own check. Real devices may differ.
 - Continuous UART reception at 32 clocks per bit tolerates 2% of speed difference, and

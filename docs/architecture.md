@@ -27,7 +27,8 @@ flowchart LR
   c1 <--> p1["uio 4 to 7"]
 ```
 
-The channels share only the clock, the reset, the host link and one write port into the store.
+The channels share only the clock, the reset, the host link and one write port into the store. The host can also
+switch on a link that passes bytes from one channel's receive queue to the other's send queue.
 
 | Block | File |
 |---|---|
@@ -39,8 +40,10 @@ The channels share only the clock, the reset, the host link and one write port i
 | Channel assembly | `pe_channel.v` |
 | Loader, swap control | `pe_image_loader.v`, `pe_activation.v`, `pe_safe_drain.v` |
 | Timer, counter, shifter | `pe_transfer_engine.v`, `pe_div.v`, `pe_cnt.v`, `pe_shift.v` |
-| Queues | `pe_channel_queues.v`, `pe_packet_fifo.v` |
+| Queues | `pe_long_queues.v`, `pe_queue_front.v`, `pe_queue_memory.v` (the SRAM) |
+| Channel link | `pe_channel_link.v` |
 | Packet line engine | `pe_line_unit.v`, `pe_line_tx.v`, `pe_line_rx.v`, `pe_manchester_rx.v` |
+| Check over single bits | `pe_bit_check.v` |
 | Pins | `pe_pin_bank.v`, `pe_input_sync.v` |
 
 ## One channel
@@ -52,8 +55,9 @@ flowchart TB
   guard["Swap control<br/>SAFE, deadline"] -->|"permission"| seq
   guard -->|"permission"| xfer
   seq --> xfer["Timer, counter,<br/>32-bit shift register"]
-  seq <--> q["Send and receive queues<br/>32 bytes each"]
+  seq <--> q["Send and receive queues<br/>2 KB each, in SRAM"]
   seq <--> line["Packet line engine"]
+  seq <--> check["Stuffing and CRC<br/>over single bits"]
   q <--> host["Host commands"]
   xfer --> pins["Pin registers<br/>level and enable"]
   seq --> pins
@@ -206,13 +210,30 @@ plan](verification-plan.md).
 A packet's checksum comes last, so a receiver has to store bytes before it knows whether they are
 good. A sender may have to repeat a packet that was never acknowledged.
 
-Each 32-byte queue has four pointers instead of two. On the receive side the program can write bytes
+Each queue has four pointers instead of two. On the receive side the program can write bytes
 that stay invisible to the host until it keeps them, or drop them all. On the send side it can read
 bytes whose space is not released until it keeps them, or rewind and read them again. A swap undoes
 whatever is still unconfirmed.
 
 If a provisional byte finds the queue full, the packet is marked as lost rather than silently
 shortened.
+
+**The memory.** Both queues of a channel share one 4096-byte SRAM macro, 2 KB each way. It does one thing a clock and answers
+two clocks later, too late for an instruction that takes a byte. So up to four bytes wait in registers at each
+reading end, and are fetched ahead. Writes from the program always go first. Programs see no difference
+from a queue made of registers. The rules above are proven for the queues at their full size (`formal/long_queues.sby`).
+
+**Whole packets.** The host can hide the bytes of a packet until the last one is in, and can have each received packet
+begin with its length.
+
+**The link.** `pe_channel_link.v` takes the host's place at one channel's receive queue and the other's send
+queue, and holds one byte on its way. The programs cannot tell it from a host. Each direction is switched on its own.
+
+## A check over single bits
+
+The line engine works in bytes, so it cannot follow a protocol whose fields are not whole bytes. For those, a program takes the
+line apart itself, a bit at a time, and hands each bit to `pe_bit_check.v`. That block spots stuffed bits and keeps
+a CRC of up to 16 bits. The CAN node uses it to decide in time whether to acknowledge.
 
 ## The packet line engine
 
@@ -306,11 +327,13 @@ Utilisation of the 8x4 tiles is 57.3%. Logic area before layout divides roughly 
 | One line engine per channel | One shared engine | USB and Ethernet can run together, and be swapped separately |
 | Engine set by numbers | USB and Ethernet blocks | The same hardware serves both |
 | Program words in latches | Flip-flops | Latches are smaller, which makes two banks per channel affordable |
+| Queues in SRAM | Registers | A 32-byte queue could not hold an Ethernet frame, and a macro is far denser |
+| One single-port macro per channel | A two-port macro | Smaller; fetching ahead hides the waiting |
 
-### Why not SRAM
+### Why programs are not in SRAM
 
-The process offers SRAM macros, and the competition allows them. The figures below are the macro sizes
-in the published IHP library; we have not tried a layout with them.
+The queues are in SRAM, but the programs are not. The figures below are the macro sizes
+in the published IHP library; we have not tried a layout with programs in them.
 
 | Store | Area |
 |---|---|
@@ -330,8 +353,8 @@ depth, so a version of this chip with programs of a few hundred words should use
   call and return.
 - A line engine symbol takes one clock or at least two when sent, and at least two when received. If
   the rate does not divide the clock evenly, sent symbols vary by one clock.
-- The line engine works in whole bytes, stuffs only after 1s and cannot listen while it sends. It
-  therefore cannot make a CAN node that acknowledges frames.
-- The host link is polled. The chip has no interrupt output.
+- The line engine works in whole bytes, stuffs only after 1s and cannot listen while it sends. Protocols such as
+  CAN need a program that handles every bit, which limits their speed: the CAN node is tested up to 500 kbit/s.
+- Six wires tell the host that a byte has arrived, that a send queue is empty, or that a channel has stopped. Everything else must be asked for.
 - Everything here rests on simulation, proofs and layout analysis. No chip has been made or tested
   yet.

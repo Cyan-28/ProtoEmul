@@ -3,7 +3,7 @@
 [![Tests](https://github.com/Cyan-28/ProtoEmul/actions/workflows/test.yaml/badge.svg)](https://github.com/Cyan-28/ProtoEmul/actions/workflows/test.yaml) [![Layout](https://github.com/Cyan-28/ProtoEmul/actions/workflows/gds.yaml/badge.svg)](https://github.com/Cyan-28/ProtoEmul/actions/workflows/gds.yaml) [![Proofs](https://github.com/Cyan-28/ProtoEmul/actions/workflows/proofs.yaml/badge.svg)](https://github.com/Cyan-28/ProtoEmul/actions/workflows/proofs.yaml) [![sigrok and Wireshark](https://github.com/Cyan-28/ProtoEmul/actions/workflows/decode.yaml/badge.svg)](https://github.com/Cyan-28/ProtoEmul/actions/workflows/decode.yaml)
 
 A small chip whose serial interfaces are programs. It has two channels of four pins. Load a program over
-SPI and a channel becomes a UART, an I2C controller, a USB keyboard or a 10 Mbit/s Ethernet link for short messages. Load another
+SPI and a channel becomes a UART, an I2C controller, a USB keyboard or a 10 Mbit/s Ethernet port that answers ping. Load another
 while the chip runs and it becomes something else, without disturbing the other channel.
 
 It is built for the
@@ -19,12 +19,15 @@ This was recorded and checked by [tests/chip/demo_live_swap.py](tests/chip/demo_
 ## What it does
 
 - **Runs any of [these protocols](docs/write-up.md#what-it-does) as programs:** UART, SPI, I2C, USB at low and full
-  speed, 10BASE-T Ethernet, JTAG, SWD, PS/2, 1-Wire, MDIO, WS2812, infrared, LIN, DMX512, MIDI, Modbus RTU and part of CAN.
+  speed, 10BASE-T Ethernet, JTAG, SWD, PS/2, 1-Wire, MDIO, WS2812, infrared, LIN, DMX512, MIDI, Modbus RTU and CAN.
 - **Keeps protocols out of the hardware.** Each channel has a small processor, a timer, a shift register and a packet
   line engine for line codes, bit stuffing, clock recovery and CRCs. The engine was built with USB and Ethernet in
   mind, but it is set with numbers, such as a polynomial, and contains no packet types or protocol states.
 - **Swaps programs safely.** A program marks the points between transactions with a `SAFE` instruction, and
   hardware lets a new program take over only there.
+- **Joins its two channels.** With the link on, what one channel receives is sent by the other, with no host involved. Two
+  copies of one program make the chip a repeater between two Ethernet networks.
+- **Holds whole packets.** Each channel has 2 KB of SRAM each way, so the longest Ethernet frame fits.
 - **Runs two packet protocols at once.** In simulation a full-speed USB device keeps answering while the other
   channel changes from Ethernet to CAN and back.
 
@@ -63,8 +66,8 @@ The first gate-level test has no delays. The one with delays runs programs from 
 setup and hold; the timing analysis does. The
 [verification plan](docs/verification-plan.md) says what each check covers and what it does not.
 
-Main limits: Ethernet messages carry at most 31 bytes to or from the host, CAN cannot acknowledge, and programs cannot
-compute a CRC themselves. The [full list](docs/write-up.md#known-limits) is in the write-up.
+Main limits: nothing has been tried on real wires, Ethernet cannot receive while it sends, and the CAN node sends no error
+frames and ignores 29-bit identifiers. The [full list](docs/write-up.md#known-limits) is in the write-up.
 
 ## Try it
 
