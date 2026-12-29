@@ -114,7 +114,7 @@ async def uart_monitor(dut, pins, frames):
         await FallingEdge(dut.clk)
         if pins.level(0):
             continue
-        start, value = round(get_sim_time("ns") / CLOCK_NS), 0
+        start, value = int(get_sim_time("ns") / CLOCK_NS), 0      # mid-clock, so round() would waver
         await wait(dut, UART_PERIOD // 2)
         assert pins.level(0) == 0, "UART start bit too short"
         for bit in range(8):
