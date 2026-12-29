@@ -5,7 +5,7 @@
 //
 // WHERE THE INDEPENDENT REFERENCE COMES FROM
 // ------------------------------------------
-// There is no numeric ISA table in architecture.md; section 8 calls the
+// There is no numeric ISA table in the first architecture document (since rewritten); section 8 calls the
 // encoding provisional and "gated design work". So the only artifact that
 // states the encoding independently of pe_seq_proto is the ASSEMBLER,
 // tools/assembler/proto_asm.py. The legality predicate below is derived from
@@ -321,7 +321,7 @@ module seq_fv #(
             assert (fault);
 
         // S10 Initialize clears the trap and returns to entry. Entry is fixed at
-        //     PC zero (architecture.md line 66).
+        //     PC zero (first architecture document, line 66).
         if (h_valid && h_reset_n && reset_n && h_initialize) begin
             assert (pc == 6'd0);
             assert (!fault);

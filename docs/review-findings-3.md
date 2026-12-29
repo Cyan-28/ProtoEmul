@@ -42,7 +42,7 @@ transfer engine and the `SAFE` guard now include the missing properties. The cla
   earlier `SAFE`. `PUSH` and `POP`, which do the same to the queues, both end it. A program that stores a byte with `PUSHT`, says `SAFE`, then
   `KEEPRX`, can be replaced before it sends the rest: the host has 1 byte of 2.
 - **Documents.** `instruction-set.md`: `SAFE` "lasts until the program next affects anything outside itself".
-  `architecture.md` section 4: a successful queue pop or push clears it.
+  section 4 of the architecture document of the time (since rewritten): a successful queue pop or push clears it.
 - **Who is affected.** Only a program with unconfirmed bytes at its `SAFE`. None here has.
 - **Reproduce.** `showing_bytes_ends_safe`. `KEEPTX` takes the same path but was only read.
 - **Suspected line.** `pe_channel.v`: `instruction_effect_i` leaves out `rx_keep_i` and `tx_keep_i`.
