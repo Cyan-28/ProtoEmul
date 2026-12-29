@@ -1,6 +1,7 @@
 #!/bin/bash
 # Every fast test of the current design, several at a time: bash tests/run_all_chip.sh [JOBS]
 # Run from the repository root with Python (cocotb 2.1.0) and Icarus Verilog on PATH.
+# PART=2/4 runs the second of four parts, to share the tests between machines.
 # Each line below is a name and a command. Logs are in out/NAME.log.
 JOBS=${1:-4}; PYTHON=${PYTHON:-python}; export PYTHON; mkdir -p out; rm -f out/failed
 one() {
@@ -106,6 +107,6 @@ export -f one
     chip lin-$name test_lin $name\$
   done
   echo 'lin-real-rate LIN_RATE=20000 $PYTHON tests/chip/run.py out/lin-real-rate test_lin one_of_each'
-} | xargs -P "$JOBS" -d '\n' -I{} bash -c 'one "$1"' _ {}
+} | awk -v part="${PART:-1/1}" 'BEGIN { split(part, p, "/") } (NR - 1) % p[2] == p[1] - 1' | xargs -P "$JOBS" -d '\n' -I{} bash -c 'one "$1"' _ {}
 if [ -f out/failed ]; then echo "FAILED: $(tr '\n' ' ' < out/failed)"; exit 1; fi
-echo "PASS all"
+echo "PASS all${PART:+ of part $PART}"

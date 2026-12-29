@@ -31,9 +31,6 @@ jobs:
           # make will return success even if the tests fail, so check results.xml for failed tests
           python -m cocotb_tools.check_results results.xml
 
-      - name: Chip, protocol, line engine and assembler tests
-        run: bash tests/run_all_chip.sh $(nproc)
-
       - name: Test Summary
         uses: test-summary/action@v2.6
         with:
@@ -49,3 +46,22 @@ jobs:
             test/tb.fst
             test/results.xml
             test/output/*
+
+  # Chip, protocol, line engine, host and assembler tests, shared between four machines
+  chip:
+    runs-on: ubuntu-26.04
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install the simulator
+        run: |
+          sudo apt-get update && sudo apt-get install -y iverilog
+          pip install -r test/requirements.txt
+      - name: Run a quarter of the tests
+        run: PART=${{ matrix.part }}/4 bash tests/run_all_chip.sh $(nproc)
