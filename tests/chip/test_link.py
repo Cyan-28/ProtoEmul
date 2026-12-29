@@ -80,7 +80,7 @@ async def serial_to_ethernet(dut):
     await spi_refused(client, 1, reading=True)
     await Timer(200, unit="us")
     got = [frame_bytes(b)[8:-4] for b in bursts if len(b) > 1]
-    assert got == [BROADCAST + wire.ADDRESS + b"\x88\xb5" + m.ljust(46, b"\0") for m in messages], [f.hex() for f in got]
+    assert got == [BROADCAST + wire.ADDRESS + b"\x88\xb5" + m + bytes(45) for m in messages], [f.hex() for f in got]
     # Off again: the host has its queues back.
     await bridge(client.link)(1, False)
     await type_in(dut, b"ok")

@@ -143,8 +143,9 @@ async def receives(dut):
         assert await read_message(client) == message, ("not received after", case)
     message = message_of(20)
     await transmit(dut, frame(message))
-    await transmit(dut, frame(message_of(20)))          # the host has not read the first
-    assert await read_message(client) == message, "the unread message must survive"
+    second = message_of(20)
+    await transmit(dut, frame(second))                  # the host has not read the first
+    assert await read_message(client) == message + second, "both unread messages must be kept"
     await healthy(dut, client)
 
 
@@ -173,7 +174,13 @@ async def answers_and_keeps_the_link(dut):
         reply = message_of(random.randint(1, 31))
         await write_message(client, reply)
         await Timer(500, unit="us")
-        sent.append(BROADCAST + bytes.fromhex("020000000001") + b"\x88\xb5" + reply.ljust(46, b"\0"))
+        sent.append(BROADCAST + bytes.fromhex("020000000001") + b"\x88\xb5" + reply + bytes(45))
+    # Three in the queue at once each leave in a frame of their own.
+    for size in (4, 0, 255):
+        reply = message_of(size)
+        await bridge(client.put_bytes)(0, reply)
+        sent.append(BROADCAST + bytes.fromhex("020000000001") + b"\x88\xb5" + reply + bytes(45))
+    await Timer(700, unit="us")
     frames = [frame_bytes(b) for b in bursts if len(b) > 1]
     got = [f[8:-4] for f in frames]
     for want, have in zip(sent, got):
