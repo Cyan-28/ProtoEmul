@@ -158,18 +158,19 @@ def ethernet():
     capture.write_bytes(struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 0x24000001) + b"".join(
         struct.pack("<IIII", n, 0, len(frame), len(frame)) + frame for n, frame in enumerate([*sent, bytes(damaged)])))
     fields = ["eth.dst", "eth.src", "eth.type", "data.data", "eth.fcs.status"]
-    done = subprocess.run(["tshark", "-r", str(capture), "-o", "eth.check_fcs:TRUE", "-T", "fields",
-                           *(part for field in fields for part in ("-e", field))], capture_output=True, text=True)
+    done = subprocess.run(["tshark", "-r", "-", "-o", "eth.check_fcs:TRUE", "-T", "fields",
+                           *(part for field in fields for part in ("-e", field))],
+                          input=capture.read_bytes(), capture_output=True)      # Ubuntu may forbid it to open the file
     expected = []
     for number, source in enumerate([1, 1, 1, 0x77]):       # as in test_ethernet
         message = bytes([15 - number]) + bytes((17 * number + 29 * i) & 255 for i in range(15 - number))
         expected.append(["ff:ff:ff:ff:ff:ff", f"02:00:00:00:00:{source:02x}", "0x88b5", message.ljust(46, b"\0").hex(), "1"])
-    got = [line.split("\t") for line in done.stdout.splitlines()]
+    got = [line.split("\t") for line in done.stdout.decode().splitlines()]
     good = got[:-1] == expected and len(got) == 5 and got[-1][-1] == "0"
-    print(f"{'PASS' if good else 'FAIL'} ethernet: Wireshark {'read' if good else 'did not read'} {len(expected)} frames "
-          "with the right addresses, type, message and checksum, and refused one with a wrong bit")
+    print("PASS ethernet: Wireshark read 4 frames with the right addresses, type, message and checksum, "
+          "and refused one with a wrong bit" if good else "FAIL ethernet: Wireshark disagrees")
     if not good:
-        print(done.stderr[-500:], *got, "expected", *expected, sep="\n")
+        print(done.stderr.decode()[-500:], *got, "expected", *expected, sep="\n")
     return 0 if good else 1
 
 
