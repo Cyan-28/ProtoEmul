@@ -53,6 +53,22 @@ enforces the rest:
    program carries on as if nothing had been asked, or the channel stops with an error, which can
    cut a transaction short. A new program never takes over in the middle of one.
 
+What the guard buys can be measured. We asked for a swap at 40 moments spread over one I2C write, in simulation:
+
+| | Write completed | Write cut off | Bus left stuck |
+|---|---|---|---|
+| Without the guard | 0 of 40 | 40 | 1 of those |
+| With the guard | 40 of 40 | 0 | 0 |
+
+![The same swap request in the middle of an I2C write: without the guard the bus is stuck, with it the write completes](unguarded-swap.svg)
+
+At all 40 moments the send queue was empty, so a host that took an empty queue for an idle channel would have been wrong every time.
+"Without the guard" is emulated: the same chip runs a copy of the program that declares `SAFE` everywhere. All 40 moments are inside the
+write, so the first row shows what the harm is, not how often it would happen. Careful software can avoid it too. Here
+the hardware enforces it. `tests/chip/demo_unguarded_swap.py` repeats the measurement.
+
+And a swap of one channel while the other works:
+
 ![Pin recording: channel 1 changes from UART to I2C to an LED driver while channel 0 keeps sending](live-swap.svg)
 
 The other channel's timing does not change. The gate-level test measures this: a UART on

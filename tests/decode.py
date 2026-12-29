@@ -109,6 +109,9 @@ def main(name):
     subprocess.run([sys.executable, "tests/chip/run.py", str(out), module, test], cwd=ROOT, check=True,
                    env={**os.environ, **settings, "PIN_LOG": "1"}, stdout=subprocess.DEVNULL)
     wires = out / "pins.vcd"
+    # The recording stops at the last change of a wire, which can be before the last bit ends.
+    with wires.open("a") as file:
+        file.write(f"#{int(wires.read_text().rsplit('#', 1)[1].split()[0]) + 200_000}\n")
     if name == "dmx":
         head, body = wires.read_text().split("$enddefinitions $end\n")
         wires.write_text(head + "$enddefinitions $end\n" + body[body.rindex("#", 0, body.index("\n0A\n")):])
