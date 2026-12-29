@@ -6,12 +6,12 @@ permissions:
 jobs:
   run:
     runs-on: ubuntu-26.04
-    timeout-minutes: 180
+    timeout-minutes: 340
     strategy:
       fail-fast: false
       matrix:
-        corner: [slow]
-        tests: [live_swap, beside_ethernet, ethernet_frame]
+        corner: [slow, typ, fast]
+        tests: [live_swap, beside_ethernet, ethernet_frame, "full=True"]
     steps:
       - uses: actions/checkout@v7
       - uses: actions/download-artifact@v8
@@ -35,11 +35,11 @@ jobs:
       - run: |
           final=$(find logs -type d -path '*wokwi/final'); lib=lib
           start=$SECONDS
-          timeout 9600 python tests/gate/timed.py out "$final" "$lib" ${{ matrix.corner }} ${{ matrix.tests }} > log.txt 2>&1; code=$?
+          timeout 19000 python tests/gate/timed.py out "$final" "$lib" ${{ matrix.corner }} ${{ matrix.tests }} > log.txt 2>&1; code=$?
           { echo "exit $code after $((SECONDS-start)) s, lib $lib"
             echo "left: COND $(grep -c COND out/delays.sdf) IOPATH $(grep -c IOPATH out/delays.sdf) WIRE $(grep -c INTERCONNECT out/delays.sdf)"
             grep -E 'SDF (WARNING|ERROR)' log.txt | sed -E 's/[^ ]*sdf:[0-9]+: //; s/[A-Za-z_0-9.\\]*[0-9][A-Za-z_0-9.\\]*/N/g' | sort | uniq -c | sort -rn | head -8
-            grep -vE 'SDF|warning' log.txt | tail -14; } | cut -c1-260 > short.txt; cat short.txt
+            grep -vE 'SDF|warning' log.txt | tail -9; grep -E "PINS|Error:" log.txt | head -5; } | cut -c1-260 > short.txt; cat short.txt
           echo "::notice title=${{ matrix.corner }} ${{ matrix.tests }}::$(sed 's/%/%25/g' short.txt | head -c 3500 | awk '{printf "%s%%0A", $0}')"
           exit $code
         shell: bash {0}

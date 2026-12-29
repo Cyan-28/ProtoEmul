@@ -56,7 +56,7 @@ def renamed_delays(text):
 
 def delays(text, pick):
     """One delay per path: the pick (max or min) of all those the file gives for different other inputs."""
-    text = renamed_delays(text)
+    text = re.sub(r"^ \((?:VOLTAGE|PROCESS|TEMPERATURE).*\n", "", renamed_delays(text), flags=re.M)
     number = re.compile(r"\(([-\d.]*):([-\d.]*):([-\d.]*)\)")
 
     def one(found):                                                         # (low:middle:high), any of which may be missing
@@ -108,7 +108,7 @@ def main():
     sys.path[:0] = [str(ROOT / "test"), str(ROOT / "tests/chip")]
     os.environ["PYTHONPATH"] = os.pathsep.join(sys.path[:2] + [os.environ.get("PYTHONPATH", "")])
     runner = get_runner("icarus")
-    runner.build(sources=[*models, netlist, ROOT / "test/tb.v", out / "annotate.v"], hdl_toplevel="tb", build_dir=out, always=True,
+    runner.build(sources=[*models, netlist, ROOT / "tests/gate/tb_timed.v", out / "annotate.v"], hdl_toplevel="tb", build_dir=out, always=True,
                  build_args=["-g2012", "-gspecify", "-ginterconnect", "-s", "annotate"], timescale=("1ns", "1ps"))
     results = runner.test(hdl_toplevel="tb", test_module=["test", "test_packets_gate"], build_dir=out, test_dir=out,
                           test_filter=tests, plusargs=["-sdf-info"])
