@@ -6,6 +6,7 @@ python tests/decode.py --list    the names, as JSON
 
 The expected values come from what each test sends, not from sigrok's output.
 """
+from concurrent.futures import ThreadPoolExecutor
 import json
 import os
 from pathlib import Path
@@ -112,34 +113,33 @@ def record(name, module, test, settings):
     return out / "pins.vcd"
 
 
-def frames(wires):
-    """10BASE-T frames on pin 0, preamble removed and checksum kept: Manchester, a rising edge in mid-bit is a 1.
+def frames(wires, wire):
+    """10BASE-T frames on one wire of a pair, preamble removed and checksum kept: Manchester, a rise in mid-bit is a 1.
 
     This step is ours, as sigrok has no decoder for it. What the bytes mean is left to Wireshark.
     """
-    time, edges, result = 0, [], []
+    time, bursts, result = 0, [], []
     for line in wires.read_text().split("$enddefinitions $end\n")[1].split():
         if line[0] == "#":
             time = int(line[1:])
-        elif line[1] == "A":
-            edges.append((time, int(line[0])))
-    bursts = []
-    for time, level in edges:
-        if not bursts or time - bursts[-1][-1][0] > 250:
-            bursts.append([])
-        bursts[-1].append((time, level))
+        elif line[1] == wire:
+            if not bursts or time - bursts[-1][-1][0] > 250:
+                bursts.append([])
+            bursts[-1].append((time, int(line[0])))
     for burst in bursts:
         while burst and not burst[0][1]:
             burst.pop(0)
         if len(burst) < 100:
-            continue                            # a link pulse
-        first = burst[0][0]                     # the middle of the first bit, a 1
-        last = max(time for time, level in burst if level)      # what follows is the 300 ns end marker
-        bits, at, level = [], 0, 0
-        for n in range((last - first + 10) // 100 + 1):
-            while at < len(burst) and burst[at][0] <= first + 100 * n + 25:
-                level, at = burst[at][1], at + 1
+            continue                            # a link pulse, or noise
+        end = max(time for time, level in burst if level)       # the 300 ns end marker follows
+        middle, bits, level = burst[0][0], [], 0                # the middle of the first bit, a 1
+        while middle <= end + 25:
+            while burst and burst[0][0] <= middle + 25:
+                time, level = burst.pop(0)
+                if time >= middle - 25:
+                    middle = time               # follow the sender's clock
             bits.append(level)
+            middle += 100
         start = next(n for n in range(len(bits)) if bits[n:n + 2] == [1, 1]) + 2      # after 10101011
         data = bits[start:]
         assert len(data) % 8 == 0, f"{len(data)} bits after the preamble"
@@ -147,30 +147,47 @@ def frames(wires):
     return result
 
 
-def ethernet():
-    """Wireshark must find the addresses, type, message and a good checksum in what test_ethernet sends."""
-    wires = record("ethernet", "test_ethernet", "sends_frames", {"ETH_CLOCK_HZ": "60000000"})
-    sent = frames(wires)
-    damaged = bytearray(sent[0])
-    damaged[20] ^= 1                            # one wrong bit, which Wireshark must notice
-    capture = wires.with_name("frames.pcap")
+def wireshark(found, expected, folder):
+    """Wireshark must read these frames as expected, find every checksum good, and refuse a damaged copy."""
+    damaged = bytearray(found[0])
+    damaged[20] ^= 1
+    capture = folder / "frames.pcap"
     # Link type 1 is Ethernet. The upper bits say that four bytes of checksum are included.
     capture.write_bytes(struct.pack("<IHHiIII", 0xA1B2C3D4, 2, 4, 0, 0, 65535, 0x24000001) + b"".join(
-        struct.pack("<IIII", n, 0, len(frame), len(frame)) + frame for n, frame in enumerate([*sent, bytes(damaged)])))
+        struct.pack("<IIII", n, 0, len(frame), len(frame)) + frame for n, frame in enumerate([*found, bytes(damaged)])))
     fields = ["eth.dst", "eth.src", "eth.type", "data.data", "eth.fcs.status"]
     done = subprocess.run(["tshark", "-r", "-", "-o", "eth.check_fcs:TRUE", "-T", "fields",
                            *(part for field in fields for part in ("-e", field))],
                           input=capture.read_bytes(), capture_output=True)      # Ubuntu may forbid it to open the file
-    expected = []
+    got = [line.split("\t") for line in done.stdout.decode().splitlines()]
+    want = [[body[:6].hex(":"), body[6:12].hex(":"), "0x" + body[12:14].hex(), body[14:].hex(), "1"] for body in expected]
+    good = len(want) > 0 and got[:-1] == want and got[-1][-1] == "0"
+    if not good:
+        print(done.stderr.decode()[-500:], *got, "expected", *want, sep="\n")
+    return good
+
+
+def ethernet():
+    """The sending program, then the two-way program: its replies, and the frames it accepted."""
+    at60 = {"ETH_CLOCK_HZ": "60000000"}
+    with ThreadPoolExecutor() as pool:
+        sender = pool.submit(record, "ethernet", "test_ethernet", "sends_frames", at60)
+        duplex = pool.submit(record, "ethernet-duplex", "test_ethernet_duplex", "answers_and_keeps_the_link", at60)
+    wires, expected = sender.result(), []
     for number, source in enumerate([1, 1, 1, 0x77]):       # as in test_ethernet
         message = bytes([15 - number]) + bytes((17 * number + 29 * i) & 255 for i in range(15 - number))
-        expected.append(["ff:ff:ff:ff:ff:ff", f"02:00:00:00:00:{source:02x}", "0x88b5", message.ljust(46, b"\0").hex(), "1"])
-    got = [line.split("\t") for line in done.stdout.decode().splitlines()]
-    good = got[:-1] == expected and len(got) == 5 and got[-1][-1] == "0"
-    print("PASS ethernet: Wireshark read 4 frames with the right addresses, type, message and checksum, "
-          "and refused one with a wrong bit" if good else "FAIL ethernet: Wireshark disagrees")
-    if not good:
-        print(done.stderr.decode()[-500:], *got, "expected", *expected, sep="\n")
+        expected.append(b"\xff" * 6 + bytes([2, 0, 0, 0, 0, source]) + b"\x88\xb5" + message.ljust(46, b"\0"))
+    parts = {"the sending program": (frames(wires, "I"), expected, wires.parent)}
+    wires = duplex.result()
+    both = json.loads(wires.with_name("frames.json").read_text())
+    for title, wire, key in (("the two-way program's replies", "I", "sent"), ("frames the two-way program accepted", "C", "taken")):
+        parts[title] = frames(wires, wire), [bytes.fromhex(body) for body in both[key]], wires.parent
+    good = True
+    for title, part in parts.items():
+        fine = wireshark(*part)
+        good &= fine
+        print(f"{'PASS' if fine else 'FAIL'} ethernet, {title}: Wireshark "
+              + (f"read all {len(part[1])} frames and refused a damaged copy" if fine else "disagrees"))
     return 0 if good else 1
 
 

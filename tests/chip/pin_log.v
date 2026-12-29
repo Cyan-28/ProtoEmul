@@ -1,20 +1,23 @@
-// Records the eight bidirectional wires for an outside decoder. Used only when run.py gets PIN_LOG=1.
+// Records the eight bidirectional wires for an outside decoder, and beside them what the chip drives
+// (0 when it does not). Used only when run.py gets PIN_LOG=1.
 `timescale 1ns / 1ps
 module pin_log;
   integer file, i;
-  reg [7:0] last;
+  reg [15:0] last;
+  wire [15:0] pins = {tb.uio_out & tb.uio_oe, tb.uio_in};
   initial begin
     file = $fopen("pins.vcd");
     $fdisplay(file, "$timescale 1 ns $end\n$scope module pins $end");
     for (i = 0; i < 8; i = i + 1) $fdisplay(file, "$var wire 1 %c p%0d $end", 8'd65 + i[7:0], i);
+    for (i = 0; i < 8; i = i + 1) $fdisplay(file, "$var wire 1 %c out%0d $end", 8'd73 + i[7:0], i);
     $fdisplay(file, "$upscope $end\n$enddefinitions $end\n#0");
-    for (i = 0; i < 8; i = i + 1) $fdisplay(file, "1%c", 8'd65 + i[7:0]);
-    last = 8'hff;
+    last = 16'h00ff;
+    for (i = 0; i < 16; i = i + 1) $fdisplay(file, "%b%c", last[i], 8'd65 + i[7:0]);
   end
-  always @(tb.uio_in) if (^tb.uio_in !== 1'bx) begin
+  always @(pins) if (^pins !== 1'bx) begin
     $fdisplay(file, "#%0.0f", $realtime);
-    for (i = 0; i < 8; i = i + 1)
-      if (tb.uio_in[i] !== last[i]) $fdisplay(file, "%b%c", tb.uio_in[i], 8'd65 + i[7:0]);
-    last = tb.uio_in;
+    for (i = 0; i < 16; i = i + 1)
+      if (pins[i] !== last[i]) $fdisplay(file, "%b%c", pins[i], 8'd65 + i[7:0]);
+    last = pins;
   end
 endmodule

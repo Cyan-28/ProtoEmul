@@ -1,5 +1,6 @@
 """10BASE-T in both directions at the chip's pins, at 40 or 60 MHz, against an independent encoder and decoder."""
 import binascii
+import json
 import os
 from pathlib import Path
 import random
@@ -140,7 +141,7 @@ async def answers_and_keeps_the_link(dut):
     """Traffic in turn, with the peer's link pulses and spikes in between."""
     random.seed(SEED)       # cocotb reseeds the generator for each test
     client, bursts = await boot(dut)
-    sent = []
+    sent, taken = [], []
     dut.uio_in.value = 0xFC             # both wires stuck high for a while, with no edges
     await Timer(700, unit="us")
     dut.uio_in.value = 0xF8
@@ -156,6 +157,7 @@ async def answers_and_keeps_the_link(dut):
         message = message_of(random.randint(1, 31))
         await transmit(dut, frame(message))
         assert await read_message(client) == message
+        taken.append(frame(message))
         reply = message_of(random.randint(1, 31))
         await write_message(client, reply)
         await Timer(500, unit="us")
@@ -165,6 +167,8 @@ async def answers_and_keeps_the_link(dut):
     for want, have in zip(sent, got):
         assert have == want, f"\nwant {want.hex()}\nhave {have.hex()}"
     assert len(got) == len(sent), (len(got), len(sent))
+    if os.environ.get("PIN_LOG"):       # for tests/decode.py, which has Wireshark read both directions
+        Path("frames.json").write_text(json.dumps({"sent": [f.hex() for f in sent], "taken": [f.hex() for f in taken]}))
     assert all(f[-4:] == binascii.crc32(f[8:-4]).to_bytes(4, "little") for f in frames)
     pulses = [b for b in bursts if len(b) == 1]
     assert len(pulses) >= 8 and all(level and abs(ns - 100) < 3 for [(level, ns)] in pulses), pulses
