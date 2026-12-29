@@ -1,7 +1,13 @@
 # Write-up
 
-A chip that becomes a different serial interface when a different program is loaded, and can
-do that on one channel while the other keeps talking.
+A chip that becomes a different serial interface when a different program is loaded. Two things set it apart:
+
+- **It changes only when it is safe.** Programs mark the points between transactions. A new program waits in spare memory, and the hardware lets it take over
+  only at such a point. The other channel does not move by a single clock.
+- **It runs two packet protocols at once.** A full-speed USB device and a two-way 10 Mbit/s Ethernet link share the chip and
+  one 60 MHz clock. In a test, the Ethernet side becomes CAN and then Ethernet again while the USB device keeps answering.
+
+Everything here is simulation, proof and finished layout. No chip or board has been built.
 
 ## What it does
 
@@ -28,7 +34,35 @@ Everything runs from one 60 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
 | DMX512 | Send | 19 | Program |
 | CAN 2.0A | Send and listen, but no acknowledge | 36, 20 | Program, with the host doing CRC and bit stuffing |
 
-All of this is tested in simulation. Nothing has been tried on real hardware.
+## Swapping while running
+
+Programmable I/O is not new; the RP2040's PIO is a well-known example, and it can also reload one
+state machine while others run. What it leaves to software is knowing *when* that is safe.
+An idle queue proves nothing: an I2C program waiting for its next byte may be in the middle
+of a transaction, holding the bus.
+
+Here the program says so. `SAFE` marks a point between transactions, and the hardware
+enforces the rest:
+
+1. The host writes the new program into a spare memory bank while the old one runs. A CRC-16
+   must match before the bank can be used.
+2. The host asks for the swap and gives a time limit.
+3. The swap happens only while `SAFE` holds and the channel's transfers and packets have
+   finished. The pins hold their levels throughout.
+4. If no safe point comes in time, the host's choice applies. Either the swap is cancelled and the old
+   program carries on as if nothing had been asked, or the channel stops with an error, which can
+   cut a transaction short. A new program never takes over in the middle of one.
+
+![Pin recording: channel 1 changes from UART to I2C to an LED driver while channel 0 keeps sending](live-swap.svg)
+
+The other channel's timing does not change. The gate-level test measures this: a UART on
+channel 0 keeps exactly the same spacing between bytes while channel 1 is loaded and swapped.
+
+`SAFE` is a promise made by the program. The hardware cannot know that it was put in the right place.
+
+The same idea appears in the queues. A program can read bytes *provisionally* and put them back
+if the packet must be repeated, or write received bytes that the host cannot see until
+the checksum is known to be good. USB needs both.
 
 ## Can it run a protocol it was not designed for?
 
@@ -59,36 +93,6 @@ As a rough guide to a new protocol:
   sync pattern and end marker.
 - **Does not fit** if it needs more than four pins per channel, symbols under 33 ns,
   or an answer that depends on a checksum the line engine cannot compute.
-
-## The unusual part: swapping while running
-
-Programmable I/O is not new; the RP2040's PIO is a well-known example, and it can also reload one
-state machine while others run. What it leaves to software is knowing *when* that is safe.
-An idle queue proves nothing: an I2C program waiting for its next byte may be in the middle
-of a transaction, holding the bus.
-
-Here the program says so. `SAFE` marks a point between transactions, and the hardware
-enforces the rest:
-
-1. The host writes the new program into a spare memory bank while the old one runs. A CRC-16
-   must match before the bank can be used.
-2. The host asks for the swap and gives a time limit.
-3. The swap happens only while `SAFE` holds and the channel's transfers and packets have
-   finished. The pins hold their levels throughout.
-4. If no safe point comes in time, the host's choice applies. Either the swap is cancelled and the old
-   program carries on as if nothing had been asked, or the channel stops with an error, which can
-   cut a transaction short. A new program never takes over in the middle of one.
-
-![Pin recording: channel 1 changes from UART to I2C to an LED driver while channel 0 keeps sending](live-swap.svg)
-
-The other channel's timing does not change. The gate-level test measures this: a UART on
-channel 0 keeps exactly the same spacing between bytes while channel 1 is loaded and swapped.
-
-`SAFE` is a promise made by the program. The hardware cannot know that it was put in the right place.
-
-The same idea appears in the queues. A program can read bytes *provisionally* and put them back
-if the packet must be repeated, or write received bytes that the host cannot see until
-the checksum is known to be good. USB needs both.
 
 ## How it is built
 
@@ -137,6 +141,10 @@ No single method was trusted. In rough order of how much each one found:
   protocol, not from our program. The USB peer enumerates the device at 1.5% fast
   and slow, damages packets and loses acknowledgements. The I2C speed test measures every edge of
   three of the six I2C programs against the specification's limits.
+- **An outside judge.** Peers that we wrote could share our misunderstandings. So the wires are also recorded and decoded by
+  [sigrok](https://sigrok.org), logic analyser software we had no part in. It reads the right data from UART, SPI, I2C, both USB speeds, CAN, JTAG,
+  SWD, 1-Wire, MDIO, PS/2, WS2812, infrared, LIN, DMX512, MIDI and Modbus. `tests/decode.py` compares it with what each test sent. It has no
+  10BASE-T decoder, so Ethernet rests on our own.
 - **Random tests.** Random programs, inputs, packets, resets and swaps are compared with a separate
   model. The USB host code runs against 2,000 random timings.
 - **Formal proofs.** The swap guard, pin driver, loader, timer, storage and packet queue are
@@ -192,7 +200,7 @@ replacing running logic, comes from the author's MSc thesis on a reconfigurable 
   moments can cost it a message.
 - Queues hold 32 bytes. An Ethernet frame
   carries at most 31 bytes from the host; the program fills the rest.
-- The test peers are our own models of the published standards. Real devices may differ.
+- The test peers are our own models of the published standards, and Ethernet has had no outside judge. Real devices may differ.
 - Continuous UART reception at 32 clocks per bit tolerates 2% of speed difference, and
   3% at 115,200 baud.
 - The host link carries a byte about every 5 us at best, roughly 200 kB/s.
