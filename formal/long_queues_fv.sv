@@ -18,11 +18,13 @@ module long_queues_fv #(parameter integer AW = 4) (
     wire mem_read, mem_write;
     wire [AW:0] mem_address;
     wire [7:0] mem_in, mem_out;
-    wire [39:0] send_state, host_state;
-    wire [11*(AW+1)+AW+52:0] state;
+    wire [40:0] send_state, host_state;
+    wire [11*(AW+1)+AW+60:0] state;
     wire [31:0] send_bytes, host_bytes, in_bytes;
     wire [2:0] send_write_q, send_read_q, host_write_q, host_read_q, d_in_write_q, d_in_read_q;
-    wire [1:0] send_coming_q, host_coming_q, d_count_step_q;
+    wire [2:0] send_coming_q, host_coming_q;
+    wire [1:0] d_count_step_q;
+    wire [7:0] d_mem_out_q;
     wire [AW:0] d_tx_write_q, d_tx_shown_q, d_tx_fetch_q, d_tx_read_q, d_tx_kept_q, d_rx_write_q, d_rx_safe_q, d_rx_shown_q, d_rx_fetch_q, d_rx_read_q, d_rx_length_q;
     wire d_rx_full_q, d_tx_room_q, d_hide_q, d_put_q, d_open_q;
     wire [7:0] d_put_data_q;
@@ -30,7 +32,7 @@ module long_queues_fv #(parameter integer AW = 4) (
     assign {send_bytes, send_write_q, send_read_q, send_coming_q} = send_state;
     assign {host_bytes, host_write_q, host_read_q, host_coming_q} = host_state;
     assign {d_tx_write_q, d_tx_shown_q, d_tx_fetch_q, d_tx_read_q, d_tx_kept_q, d_rx_write_q, d_rx_safe_q, d_rx_shown_q, d_rx_fetch_q, d_rx_read_q, d_rx_length_q,
-            d_rx_full_q, d_tx_room_q, in_bytes, d_in_write_q, d_in_read_q, d_hide_q, d_put_q, d_open_q, d_put_data_q, d_put_address_q, d_count_step_q} = state;
+            d_rx_full_q, d_tx_room_q, in_bytes, d_in_write_q, d_in_read_q, d_hide_q, d_put_q, d_open_q, d_put_data_q, d_put_address_q, d_count_step_q, d_mem_out_q} = state;
     pe_long_queues #(.AW(AW)) dut (
         .send_state_o(send_state), .host_state_o(host_state), .state_o(state),
         .mem_read_o(mem_read), .mem_write_o(mem_write), .mem_address_o(mem_address),
@@ -128,9 +130,9 @@ module long_queues_fv #(parameter integer AW = 4) (
     wire [1:0] rx_place = host_read_q[1:0] + rx_ahead[1:0];
     wire [1:0] in_place = d_in_read_q[1:0] + in_ahead[1:0];
     wire [2:0] in_count = d_in_write_q - d_in_read_q;
-    wire [1:0] tx_coming = send_coming_q, rx_coming = host_coming_q;
-    wire [AW:0] tx_end = taken + tx_front + tx_coming[0] + tx_coming[1];
-    wire [AW:0] rx_end = read + rx_front + rx_coming[0] + rx_coming[1];
+    wire [2:0] tx_coming = send_coming_q, rx_coming = host_coming_q;
+    wire [AW:0] tx_end = taken + tx_front + tx_coming[0] + tx_coming[1] + tx_coming[2];
+    wire [AW:0] rx_end = read + rx_front + rx_coming[0] + rx_coming[1] + rx_coming[2];
     wire [7:0] stored = (mem_write && followed) ? mem_in : cell_q;
     wire [AW:0] last_put = group != 0 ? first + group - ONE : base - ONE;
     wire [1:0] step = d_count_step_q;
@@ -141,7 +143,7 @@ module long_queues_fv #(parameter integer AW = 4) (
     always @(posedge clk_i) if (reset_n_i) begin
         h_sent: assert (sent == d_tx_write_q + in_count && in_count <= 4 && (burst == 0 || in_count <= burst));
         h_taken: assert (taken == d_tx_read_q && kept == d_tx_kept_q && tx_end == d_tx_fetch_q);
-        h_front: assert (tx_front + tx_coming[0] + tx_coming[1] <= 4 && rx_front + rx_coming[0] + rx_coming[1] <= 4);
+        h_front: assert (tx_front + tx_coming[0] + tx_coming[1] + tx_coming[2] <= 4 && rx_front + rx_coming[0] + rx_coming[1] + rx_coming[2] <= 4);
         h_order: assert (taken - kept <= sent - kept && shown - taken <= sent - taken && d_tx_shown_q - taken <= shown - taken
                          && d_tx_fetch_q - taken <= d_tx_shown_q - taken && d_tx_write_q - d_tx_shown_q <= sent - d_tx_shown_q
                          && tx_seen <= tx_there);
@@ -152,12 +154,13 @@ module long_queues_fv #(parameter integer AW = 4) (
         h_hiding: assert (burst == 0 || hiding == d_hide_q);
         h_shown: assert (d_hide_q || shown == sent);
         h_hidden: assert (!d_hide_q || d_tx_shown_q == shown);
-        h_one: assert (!(tx_coming[0] && rx_coming[0]) && !(tx_coming[1] && rx_coming[1]) && mem_read >= (tx_coming[0] || rx_coming[0]));
+        h_one: assert (!(tx_coming[0] && rx_coming[0]) && !(tx_coming[1] && rx_coming[1]) && !(tx_coming[2] && rx_coming[2]) && mem_read >= (tx_coming[0] || rx_coming[0]));
         if (tx_coming[0]) h_tx_ask: assert (mem_address == {1'b0, d_tx_fetch_q[AW-1:0] - ONE[AW-1:0]});
         if (rx_coming[0]) h_rx_ask: assert (mem_address == {1'b1, d_rx_fetch_q[AW-1:0] - ONE[AW-1:0]});
         if (!side) begin
             if (tx_ahead < tx_front) h_tx_front: assert (send_bytes[tx_place*8 +: 8] == sent_byte);
-            if (tx_coming[1] && tx_ahead == tx_front) h_tx_out: assert (out_q == sent_byte);
+            if (tx_coming[1] && tx_ahead == tx_front + tx_coming[2]) h_tx_out: assert (out_q == sent_byte);
+            if (tx_coming[2] && tx_ahead == tx_front) h_tx_caught: assert (d_mem_out_q == sent_byte);
             if (slot_kept < tx_there) h_tx_cell: assert (stored == sent_byte);
             if (in_ahead < in_count) h_in: assert (in_bytes[in_place*8 +: 8] == sent_byte);
         end
@@ -183,7 +186,8 @@ module long_queues_fv #(parameter integer AW = 4) (
             if ((rx_ahead < rx_unread || in_group < group) && !put_due && !low_due && !high_due)
                 h_rx_cell: assert (stored == kept_byte);
             if (rx_ahead < rx_front) h_rx_front: assert (host_bytes[rx_place*8 +: 8] == kept_byte);
-            if (rx_coming[1] && rx_ahead == rx_front) h_rx_out: assert (out_q == kept_byte);
+            if (rx_coming[1] && rx_ahead == rx_front + rx_coming[2]) h_rx_out: assert (out_q == kept_byte);
+            if (rx_coming[2] && rx_ahead == rx_front) h_rx_caught: assert (d_mem_out_q == kept_byte);
         end
     end
 

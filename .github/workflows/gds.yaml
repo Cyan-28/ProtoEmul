@@ -41,6 +41,7 @@ jobs:
                   "design__max_slew_violation__count", "design__max_cap_violation__count", "design__instance__utilization", "route__drc_errors")
           print("\n".join(f"{k} = {v}" for k, v in sorted(data.items()) if k.startswith(keep) and "iter" not in k))
           EOF
+          python3 "$GITHUB_WORKSPACE/tools/layout/worst_paths.py" . 2>&1 | note "Worst paths"
           last=$(ls -d [0-9]*/ | tail -n 1)
           for log in $(ls "$last"*.log 2>/dev/null | head -n 2); do tail -n 40 "$log" | note "$log"; done
 
@@ -59,6 +60,13 @@ jobs:
           text = "%0A".join(rows)[:3500] or "no metrics file"
           print(f"::notice title=Timing and size::{text}")
           EOF
+
+      - name: Report the worst paths
+        if: success()
+        shell: bash
+        run: |
+          text=$(python3 tools/layout/worst_paths.py runs/wokwi 2>&1 | head -c 3500 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')
+          echo "::notice title=Worst paths::$text"
 
       # The action uploads its own logs unless the run is cancelled or times out.
       - name: Keep logs of an interrupted build
