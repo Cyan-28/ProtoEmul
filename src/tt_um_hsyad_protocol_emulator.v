@@ -1,6 +1,6 @@
 `default_nettype none
 // Tiny Tapeout integration candidate: two channels, 48 words, latch
-// storage, 32-byte packet queues and one shared packet line engine.
+// storage, 32-byte packet queues and a packet line engine for each.
 module tt_um_hsyad_protocol_emulator (
     input wire [7:0] ui_in,
     output wire [7:0] uo_out,
