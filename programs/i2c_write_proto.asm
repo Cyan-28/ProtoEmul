@@ -1,29 +1,28 @@
-; Host-paced I2C WRITE, 38 words. SDA=0, SCL=1, H>=8, input synchronization on.
+; Host-paced I2C WRITE, 32 words. SDA=0, SCL=1, input synchronization on.
 ; Start with an ordinary seven-bit write address << 1. After each response:
 ; NACK=1: automatic STOP, next token must be a new address.
 ; ACK=0: supply 0 to STOP, or 1 then one data byte to continue.
 ; Do not queue a continuation before its preceding ACK. Response precedes STOP.
-; At 20 MHz use H=93 for Standard mode (90 to 100 kHz) and H=18 for Fast mode (351 to
-; 392 kHz), both measured at the chip pins. SDA moves 350 ns after SCL falls.
+; Every delay is a number of periods P, so only the period changes with the clock: P is
+; (clocks in one bit - 11) / 7, rounded up. At 20 MHz 27 for Standard mode and 6 for Fast
+; mode, at 60 MHz 85 and 20. SCL is low for 4 P, SDA moving after the first, and high for 3 P.
+; tests/chip/test_i2c_speed.py and test_i2c_hold.py check every limit at both clocks.
 start: PIN 15, 0, 0
 idle: WAITPIN 1, 1
-QUALIFY 0, 1, 2
+QUALIFY 0, 1, 4         ; bus free
 SAFE
 POP
 PIN 1, 0, 1
-QUALIFY 1, 1, 1
+QUALIFY 1, 1, 3
 byte: SHL 1
 ORI 1                   ; the ninth bit releases SDA for the target's answer
 SETLOOP 9
 bit: PIN 2, 0, 2
-WAITPIN 1, 0            ; hold SDA for 300 ns after SCL is really low
-NOP
-NOP
-NOP
+QUALIFY 1, 0, 1         ; hold SDA after SCL is really low
 ODBIT 0, 8
-QUALIFY 1, 0, 1
+QUALIFY 1, 0, 3
 PIN 2, 0, 0
-QUALIFY 1, 1, 1
+QUALIFY 1, 1, 3
 SAMPLESHIFT 0
 LOOP bit
 SAMPLE 0
@@ -34,12 +33,9 @@ POP
 JBIT 0, 0, stop
 POP
 JMP byte
-stop: WAITPIN 1, 0
-NOP
-NOP
-NOP
+stop: QUALIFY 1, 0, 1
 PIN 1, 0, 1
-QUALIFY 1, 0, 1
+QUALIFY 1, 0, 3
 PIN 2, 0, 0
-QUALIFY 1, 1, 1
+QUALIFY 1, 1, 3
 JMP start               ; releasing SDA is the STOP

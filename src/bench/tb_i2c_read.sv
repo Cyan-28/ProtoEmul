@@ -29,7 +29,8 @@ module tb_i2c_read;
     reg [7:0] expected_wire[0:8191],expected_peer[0:8191],expected_rx[0:8191];
     reg [15:0] vectors[0:3*RECORD-1];
     wire [15:0] host_data={8'h96 ^ sent[1][7:0],host_byte};
-    integer checks=0,cycle=0,half_period=8,peer_before,stop_before,ack_before,deadline;
+    // Shortest SCL phase, set-up and bus-free time in clocks: three of the program's periods, 8 or 13 clocks.
+    integer checks=0,cycle=0,minimum=24,peer_before,stop_before,ack_before,deadline;
     integer last_rise=0,last_fall=0,start_cycle=0,last_stop=0;
     integer read_bytes=0,rises=0,phase=0,byte_index=0;
     integer prepared_length=1,read_length=1,flags_sent=0,flags_done=0;
@@ -104,7 +105,7 @@ module tb_i2c_read;
     // bytes and NACK on the planned last byte. Bus edges, not PC, delimit bytes.
     always @(negedge sda)if(reset_n && local_n[0] && scl)begin
         check(!transaction,"no repeated START in direct read");
-        check(cycle-last_stop>=half_period,"bus-free interval before START");
+        check(cycle-last_stop>=minimum,"bus-free interval before START");
         check(wire_done<wire_sent,"START has accepted host address");
         expected_address=expected_wire[wire_done];target_seed=expected_read[wire_done];
         target_byte=target_seed;nack=expected_nack[wire_done];read_length=expected_length[wire_done];
@@ -112,7 +113,7 @@ module tb_i2c_read;
         transaction=1;phase=0;rises=0;byte_index=0;observed=0;read_observed=0;start_cycle=cycle;started++;
     end
     always @(posedge scl)if(reset_n && local_n[0] && transaction)begin
-        check(cycle-last_fall>=half_period,"SCL low interval includes data setup");last_rise=cycle;rises++;
+        check(cycle-last_fall>=minimum,"SCL low interval includes data setup");last_rise=cycle;rises++;
         if(phase==0)begin
             if(rises<=8)begin
                 observed={observed[6:0],sda};
@@ -139,8 +140,8 @@ module tb_i2c_read;
         end else check(rises==1 && !sda,"only STOP setup follows final NACK or address NACK");
     end
     always @(negedge scl)if(reset_n && local_n[0] && transaction)begin
-        if(phase==0 && rises==0)check(cycle-start_cycle>=half_period,"START hold interval");
-        else check(cycle-last_rise>=half_period,"SCL high interval waits for actual bus high");
+        if(phase==0 && rises==0)check(cycle-start_cycle>=minimum,"START hold interval");
+        else check(cycle-last_rise>=minimum,"SCL high interval waits for actual bus high");
         last_fall=cycle;
         if(phase==0)begin
             if(rises==8)target_sda=!nack;
@@ -156,11 +157,11 @@ module tb_i2c_read;
                 else begin target_byte=target_seed+byte_index;target_sda=!target_byte[7];end
             end
         end
-        target_scl=1;stretch_left=half_period+23+((started+byte_index+rises)%7);
+        target_scl=1;stretch_left=minimum+23+((started+byte_index+rises)%7);
     end
     always @(posedge sda)if(reset_n && local_n[0] && scl && transaction)begin
         check(phase==2 && rises==1,"STOP only after final NACK or address NACK");
-        check(cycle-last_rise>=half_period,"STOP setup interval");
+        check(cycle-last_rise>=minimum,"STOP setup interval");
         transaction=0;stopped++;last_stop=cycle;
     end
     always @(negedge local_n[0] or negedge reset_n)begin
@@ -227,7 +228,7 @@ module tb_i2c_read;
     task reload;
         begin
             local_n[0]=0;tick;stuck=0;ce[0]=1;local_n[0]=1;check(oes[3:0]==0,"local reset releases outputs");
-            load_image(0);commit=1;tick;commit=0;half_period=8;timeout_value[15:0]=60000;repeat(12)tick;drain;
+            load_image(0);commit=1;tick;commit=0;minimum=24;timeout_value[15:0]=60000;repeat(12)tick;drain;
         end
     endtask
     initial begin
@@ -236,40 +237,40 @@ module tb_i2c_read;
         tick;reset_n=1;load_image(0);load_image(1);commit=3;#1;check(ca==3,"bootstrap multi-read and UART");tick;commit=0;
         repeat(12)tick;stream[1]=1;drain;
         load_image(2);stuck=1;request(80,4,8'h96,0);
-        while(pc[5:0]!=18 || !target_scl || oes[1])tick;
+        while(pc[5:0]!=15 || !target_scl || oes[1])tick;
         captured=0;peer_before=decoded;commit=1;#1;check(ca[0] && !capture[0],"stretched read cannot capture update");tick;commit=0;
         repeat(200)tick;
-        check(pc[5:0]==18 && !captured && !error[0] && !scl && decoded>peer_before,"stretch waits for actual SCL high");
-        stuck=0;while(received==0)tick;while(pc[5:0]!=25)tick;
+        check(pc[5:0]==15 && !captured && !error[0] && !scl && decoded>peer_before,"stretch waits for actual SCL high");
+        stuck=0;while(received==0)tick;while(pc[5:0]!=22)tick;
         peer_before=decoded;repeat(200)tick;
         check(!captured && transaction && !scl && decoded>peer_before,"first data token starvation remains unsafe");
-        data_byte(0);while(pc[5:0]!=25)tick;repeat(200)tick;
+        data_byte(0);while(pc[5:0]!=22)tick;repeat(200)tick;
         check(!captured && transaction && !scl,"intermediate ACK cannot make host starvation safe");
         data_byte(0);data_byte(0);data_byte(1);
-        while(!captured)tick;half_period=13;while(!valid[0])tick;drain;
+        while(!captured)tick;minimum=39;while(!valid[0])tick;drain;
         check(bank[0]==0 && stopped==1 && read_bytes==4,"replacement follows final NACK and STOP");
         read_transaction(81,4,8'h5A,1);
         read_transaction(82,1,8'h00,0);read_transaction(82,2,8'hFE,0);read_transaction(82,4,8'h96,0);
         read_transaction(82,255,8'h01,0);read_transaction(82,256,8'h00,0);
         for(integer address=8;address<=119;address++)read_transaction(address,2,address[7:0]^8'hA5,address[0]);
-        load_image(0);captured=0;commit=1;tick;commit=0;while(!captured)tick;half_period=8;while(!valid[0])tick;drain;
+        load_image(0);captured=0;commit=1;tick;commit=0;while(!captured)tick;minimum=24;while(!valid[0])tick;drain;
         read_transaction(83,256,8'h00,0);read_transaction(83,2,8'hFF,0);
         // Stress host prequeues ACK-policy tokens after observing address ACK.
         // Four-byte case blocks final PUSH; five-byte case blocks an intermediate
         // PUSH while the final token remains queued and must survive pending update.
         for(integer length=4;length<=5;length++)begin
-            host_pop=0;ack_before=read_bytes;request(84,length,8'hFC,0);while(pc[5:0]!=25)tick;
+            host_pop=0;ack_before=read_bytes;request(84,length,8'hFC,0);while(pc[5:0]!=22)tick;
             for(integer i=0;i<length;i++)token(i==length-1,0);
-            while(pc[5:0]!=29 || read_bytes!=ack_before+4)tick;
+            while(pc[5:0]!=26 || read_bytes!=ack_before+4)tick;
             load_image(length==4?2:0);captured=0;peer_before=decoded;commit=1;#1;check(ca[0] && !capture[0],"blocked data response cannot capture update");tick;commit=0;
             repeat(200)tick;
-            check(pc[5:0]==29 && transaction && !scl && !captured && decoded>peer_before,"RX-full retains unfinished read");
+            check(pc[5:0]==26 && transaction && !scl && !captured && decoded>peer_before,"RX-full retains unfinished read");
             if(length==5)check(tx_count[2:0]==1,"final token remains queued while intermediate response is blocked");
-            host_pop=1;while(!captured)tick;half_period=length==4?13:8;while(!valid[0])tick;drain;
+            host_pop=1;while(!captured)tick;minimum=length==4?39:24;while(!valid[0])tick;drain;
         end
         // Pending watchdog expires even with execution disabled at a token wait.
         load_image(2);ack_before=received;request(85,4,8'h55,0);while(received==ack_before)tick;
-        data_byte(0);while(pc[5:0]!=25)tick;held_pads=pads;held_oes=oes;ce[0]=0;timeout_value[15:0]=32;
+        data_byte(0);while(pc[5:0]!=22)tick;held_pads=pads;held_oes=oes;ce[0]=0;timeout_value[15:0]=32;
         commit=1;#1;check(ca[0] && !capture[0],"starved continuation enters unsafe drain");tick;commit=0;
         for(deadline=1;deadline<=32;deadline++)begin
             #1;check(!retire[0] && expired[0]==(deadline==32),"token timeout counts system clocks with execution disabled");tick;
@@ -279,7 +280,7 @@ module tb_i2c_read;
         // Complete responses still do not establish STOP completion.
         load_image(2);ack_before=received;request(86,2,8'hAA,0);while(received==ack_before)tick;data_byte(0);
         ack_before=read_bytes;token(1,0);while(read_bytes==ack_before)tick;stuck=1;
-        while(pc[5:0]!=37 || oes[1])tick;
+        while(pc[5:0]!=32 || oes[1])tick;
         check(received==acknowledged && transaction && !scl,"full response can precede a stuck STOP");
         timeout_value[15:0]=32;commit=1;#1;check(ca[0] && !capture[0],"unfinished STOP enters unsafe drain");tick;commit=0;
         for(deadline=1;deadline<=32;deadline++)begin

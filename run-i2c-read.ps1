@@ -35,7 +35,7 @@ try {
         @{Name='wrong_choice';Failure='controller releases SDA for target data'},
         @{Name='ignore_nack';Failure='read reaches STOP without another token'},
         @{Name='wrong_shift';Failure='host response matches target address status or data'},
-        @{Name='ignore_stretch';Failure='host response follows ACK clock'}
+        @{Name='ignore_stretch';Failure='stretch waits for actual SCL high'}
     )
     if($Mutations){foreach($mutant in $mutants){
         Run $python @('tools/assembler/generate_i2c_read.py','--out-dir',"$relative/$($mutant.Name)",

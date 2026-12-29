@@ -27,9 +27,9 @@
 // ACCEPTED; the acknowledge oracle is the bit this file itself chose to drive. No
 // GPT model is called.
 module tb_claude_i2c_probe;
-    parameter integer DEPTH = 48;            // the probe is 43 words: depth 48 only
+    parameter integer DEPTH = 48;            // the probe is 32 words
     parameter integer USE_LATCHES = 0;
-    parameter integer HALF = 8;              // H, the configured half period (>= 8)
+    parameter integer HALF = 8;              // H, the configured period
     parameter integer PROBES = 4;            // address probes to run
     parameter integer STRETCH = 0;           // clocks this file holds SCL low per bit
     localparam integer WORDS  = DEPTH + 4;

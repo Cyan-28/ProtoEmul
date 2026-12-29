@@ -33,7 +33,7 @@ try {
         @{Name='ack_final_byte';Failure='controller NACKs final byte by releasing SDA'},
         @{Name='ignore_nack';Failure='address NACK is followed only by STOP setup'},
         @{Name='wrong_shift';Failure='host response matches target address status or data'},
-        @{Name='ignore_stretch';Failure='host response follows ACK clock'}
+        @{Name='ignore_stretch';Failure='stretch waits for actual SCL high'}
     )
     if($Mutations){foreach($mutant in $mutants){
         Run $python @('tools/assembler/generate_i2c_read1.py','--out-dir',"$relative/$($mutant.Name)",

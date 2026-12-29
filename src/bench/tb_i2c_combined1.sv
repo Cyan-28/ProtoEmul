@@ -26,10 +26,11 @@ module tb_i2c_combined1;
     wire peer_tx=oes[4]?pads[4]:1'b1;
     integer sent[0:1];
     integer started=0,stopped=0,acknowledged=0,received=0,decoded=0;
-    reg [7:0] expected_peer[0:16383],expected_rx[0:16383];
+    reg [7:0] expected_peer[0:32767],expected_rx[0:32767];
     reg [15:0] vectors[0:3*RECORD-1];
     wire [15:0] host_data={8'h96 ^ sent[1][7:0],host_byte};
-    integer checks=0,cycle=0,half_period=8,peer_before,deadline;
+    // Shortest SCL phase, set-up and bus-free time in clocks: three of the program's periods, 8 or 13 clocks.
+    integer checks=0,cycle=0,minimum=24,peer_before,deadline;
     integer last_rise=0,last_fall=0,start_cycle=0,last_stop=0;
     integer read_bytes=0,rises=0;
     reg transaction=0,captured=0,peer_decoding=0;
@@ -77,7 +78,7 @@ module tb_i2c_combined1;
             if(target_scl && !oes[1])stretch_cycles++;
             clk=1;#2;
             for(integer g=0;g<2;g++)if(pushed[g])begin
-                check(sent[g]<16384,"host oracle capacity");
+                check(sent[g]<32768,"host oracle capacity");
                 if(g==1)expected_peer[sent[g]]=pushed_data[15:8];
                 sent[g]++;
             end
@@ -91,20 +92,20 @@ module tb_i2c_combined1;
     endtask
     // Oracle follows physical bus edges and the requested transaction, never PC.
     always @(negedge sda)if(reset_n && local_n[0] && scl)begin
-        check(cycle-last_rise>=half_period,"START setup waits for actual SCL high");
+        check(cycle-last_rise>=minimum,"START setup waits for actual SCL high");
         if(transaction)begin
             check(!rejected_wire && !read_phase && bus_byte==prefix_length+1 && rises==1,
                   "repeated START follows complete write prefix");
             check(sda===1'b0,"repeated START pulls SDA low");repeats++;
         end else begin
-            check(cycle-last_stop>=half_period,"bus free before initial START");
+            check(cycle-last_stop>=minimum,"bus free before initial START");
             check(expected_starts>started,"START requires host transaction");
             transaction=1;bus_byte=0;read_phase=0;read_complete=0;rejected_wire=0;
         end
         started++;rises=0;observed=0;start_cycle=cycle;
     end
     always @(posedge scl)if(reset_n && local_n[0])begin
-        check(cycle-last_fall>=half_period,"SCL low includes data setup");last_rise=cycle;
+        check(cycle-last_fall>=minimum,"SCL low includes data setup");last_rise=cycle;
         if(transaction)begin
             rises++;
             if(rises<=8)begin
@@ -133,8 +134,8 @@ module tb_i2c_combined1;
     end
     always @(negedge scl)if(reset_n && local_n[0])begin
         if(transaction)begin
-            if(rises==0)check(cycle-start_cycle>=half_period,"START hold interval");
-            else check(cycle-last_rise>=half_period,"SCL high interval");
+            if(rises==0)check(cycle-start_cycle>=minimum,"START hold interval");
+            else check(cycle-last_rise>=minimum,"SCL high interval");
             if(rises==9)begin
                 if(!read_phase)begin
                     bus_byte++;
@@ -148,11 +149,11 @@ module tb_i2c_combined1;
             else target_sda=0;
         end
         last_fall=cycle;
-        target_scl=1;stretch_left=half_period+25+((started+bus_byte+rises)%5);
+        target_scl=1;stretch_left=minimum+25+((started+bus_byte+rises)%5);
     end
     always @(posedge sda)if(reset_n && local_n[0] && scl && transaction)begin
         check((rejected_wire || read_complete) && rises==1,"STOP only after NACK or completed read");
-        check(cycle-last_rise>=half_period,"STOP setup waits for actual SCL high");
+        check(cycle-last_rise>=minimum,"STOP setup waits for actual SCL high");
         transaction=0;stopped++;last_stop=cycle;
     end
     always @(negedge local_n[0] or negedge reset_n)begin
@@ -230,7 +231,7 @@ module tb_i2c_combined1;
     task reload;
         begin local_n[0]=0;tick;stuck=0;ce[0]=1;local_n[0]=1;
             check(oes[3:0]==0,"reset releases local pins");load_image(0);commit=1;tick;commit=0;
-            half_period=8;timeout_value[15:0]=60000;repeat(12)tick;idle;end
+            minimum=24;timeout_value[15:0]=60000;repeat(12)tick;idle;end
     endtask
     initial begin
         sent[0]=0;sent[1]=0;
@@ -244,7 +245,7 @@ module tb_i2c_combined1;
         captured=0;commit=1;#1;check(ca[0] && !capture[0],"START prevents update capture");tick;commit=0;
         prefix_and_read;peer_before=decoded;repeat(200)tick;
         check(transaction && !captured && decoded>peer_before,"completed read without STOP remains unsafe");
-        token(2);while(!captured)tick;half_period=13;while(!valid[0])tick;idle;
+        token(2);while(!captured)tick;minimum=39;while(!valid[0])tick;idle;
         check(bank[0]==0,"capture follows explicit STOP");
         for(integer value=0;value<256;value++)transaction_case(80,1,value,value,-1);
         for(integer address=8;address<=119;address++)transaction_case(address,2,8'hfe,address[7:0],-1);
@@ -252,17 +253,17 @@ module tb_i2c_combined1;
         transaction_case(82,256,0,8'hff,-1);
         // Return to H=8, then cover every read byte again.
         load_image(0);captured=0;commit=1;tick;commit=0;while(!captured)tick;
-        half_period=8;while(!valid[0])tick;idle;
+        minimum=24;while(!valid[0])tick;idle;
         for(integer value=0;value<256;value++)transaction_case(83,1,255-value,value,-1);
         // RX full: two transfers fill the queue; third is blocked after its ACK.
         begin_transaction(84,2,8'h33,8'h66,-1);host_pop=0;
         token(0);token(168);token(0);token(8'h33);token(0);token(8'h34);
-        while(pc[5:0]!=23 || acknowledged-received!=6)tick;
+        while(pc[5:0]!=19 || acknowledged-received!=6)tick;
         load_image(2);captured=0;commit=1;tick;commit=0;peer_before=decoded;repeat(200)tick;
         check(!captured && transaction && decoded>peer_before,"RX full preserves unsafe transaction and peer");
         host_pop=1;while(received<acknowledged)tick;
         expected_starts=started+1;token(3);byte_transfer(169);byte_transfer(255);token(2);
-        while(!captured)tick;half_period=13;while(!valid[0])tick;idle;
+        while(!captured)tick;minimum=39;while(!valid[0])tick;idle;
         // NACK does not autonomously STOP. Bound a missing host STOP using the
         // existing pending-update watchdog with CE held low for all T cycles.
         load_image(0);begin_transaction(85,1,0,0,0);byte_transfer(170);
@@ -275,7 +276,7 @@ module tb_i2c_combined1;
         transaction_case(86,2,8'hff,0,-1);
         // STOP can stretch after all responses have been delivered.
         load_image(2);begin_transaction(87,1,8'h12,8'h34,-1);prefix_and_read;
-        stuck=1;token(2);while(pc[5:0]!=32 || oes[1])tick;
+        stuck=1;token(2);while(pc[5:0]!=27 || oes[1])tick;
         check(transaction && !scl && received==acknowledged,"responses do not establish STOP completion");
         timeout_value[15:0]=32;commit=1;tick;commit=0;
         for(deadline=1;deadline<=32;deadline++)begin

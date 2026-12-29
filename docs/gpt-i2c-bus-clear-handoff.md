@@ -1,5 +1,8 @@
 # GPT handoff: bounded I2C bus clear
 
+> **28 December 2026.** Historical record. The program is still 27 words, but its period is now
+> about a seventh of an I2C bit instead of half: SCL is low for five periods and high for three.
+
 1 October 2026. Local simulation; no publication or board programming.
 
 ## Outcome

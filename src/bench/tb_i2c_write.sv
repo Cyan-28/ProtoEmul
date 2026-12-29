@@ -29,7 +29,8 @@ module tb_i2c_write;
     reg [7:0] expected_wire[0:8191],expected_peer[0:8191],expected_rx[0:8191];
     reg [15:0] vectors[0:3*RECORD-1];
     wire [15:0] host_data={8'h96 ^ sent[1][7:0],host_byte};
-    integer checks=0,cycle=0,half_period=8,peer_before,stop_before,ack_before,deadline;
+    // Shortest SCL phase, set-up and bus-free time in clocks: three of the program's periods, 8 or 13 clocks.
+    integer checks=0,cycle=0,minimum=24,peer_before,stop_before,ack_before,deadline;
     integer bits_seen=0,byte_index=0,last_rise=0,last_fall=0,start_cycle=0,last_stop=0;
     integer nack_at=-1,transaction_nack=-1;
     reg transaction=0,captured=0,peer_decoding=0,nack=0;
@@ -88,14 +89,14 @@ module tb_i2c_write;
     // after it is either the next byte's MSB or STOP setup, decided by the wire.
     always @(negedge sda)if(reset_n && local_n[0] && scl)begin
         check(!transaction,"no repeated START inside write");
-        check(cycle-last_stop>=half_period,"bus-free interval before START");
+        check(cycle-last_stop>=minimum,"bus-free interval before START");
         check(wire_done<wire_sent,"START has accepted host address");
         check(!expected_wire[wire_done][0] && expected_wire[wire_done][7:1]>=8 && expected_wire[wire_done][7:1]<=119,"ordinary write address");
         transaction=1;bits_seen=0;byte_index=0;observed=0;start_cycle=cycle;started++;
         transaction_nack=nack_at;
     end
     always @(posedge scl)if(reset_n && local_n[0] && transaction)begin
-        check(cycle-last_fall>=half_period,"SCL low interval includes data setup");last_rise=cycle;
+        check(cycle-last_fall>=minimum,"SCL low interval includes data setup");last_rise=cycle;
         if(bits_seen<8)begin
             observed={observed[6:0],sda};bits_seen++;
             if(bits_seen==8)begin
@@ -110,16 +111,16 @@ module tb_i2c_write;
         end
     end
     always @(negedge scl)if(reset_n && local_n[0] && transaction)begin
-        if(byte_index==0 && bits_seen==0)check(cycle-start_cycle>=half_period,"START hold interval");
-        else check(cycle-last_rise>=half_period,"SCL high interval waits for actual bus high");
+        if(byte_index==0 && bits_seen==0)check(cycle-start_cycle>=minimum,"START hold interval");
+        else check(cycle-last_rise>=minimum,"SCL high interval waits for actual bus high");
         last_fall=cycle;
         if(bits_seen==8)target_sda=!nack;
         if(bits_seen==9)begin target_sda=0;bits_seen=0;observed=0;byte_index++;end
-        target_scl=1;stretch_left=half_period+23+((started+byte_index+bits_seen)%7);
+        target_scl=1;stretch_left=minimum+23+((started+byte_index+bits_seen)%7);
     end
     always @(posedge sda)if(reset_n && local_n[0] && scl && transaction)begin
         check(bits_seen==1 && observed==0 && byte_index>0,"STOP follows whole bytes and ACK clocks");
-        check(cycle-last_rise>=half_period,"STOP setup interval");
+        check(cycle-last_rise>=minimum,"STOP setup interval");
         transaction=0;stopped++;last_stop=cycle;
     end
     always @(negedge local_n[0] or negedge reset_n)begin
@@ -181,18 +182,18 @@ module tb_i2c_write;
         // Stretch on the first data clock with update pending: catches unsafe
         // SAFE, ignored clock stretching, and use of internal timing as bus truth.
         load_image(2);stuck=1;nack_at=-1;token(8'hA0,1);
-        while(pc[5:0]!=18 || !target_scl || oes[1])tick;
+        while(pc[5:0]!=15 || !target_scl || oes[1])tick;
         captured=0;peer_before=decoded;commit=1;#1;check(ca[0] && !capture[0],"stretched write cannot capture update");tick;commit=0;
         repeat(200)tick;
-        check(pc[5:0]==18 && !captured && !error[0] && !scl && decoded>peer_before,"stretch waits for actual SCL high");
+        check(pc[5:0]==15 && !captured && !error[0] && !scl && decoded>peer_before,"stretch waits for actual SCL high");
         stuck=0;while(received==0)tick;
-        while(pc[5:0]!=25)tick;
+        while(pc[5:0]!=22)tick;
         peer_before=decoded;repeat(200)tick;
         check(transaction && !scl && !captured && decoded>peer_before,"host continuation starvation holds unsafe bus and peer runs");
-        token(1,0);while(pc[5:0]!=27)tick;repeat(200)tick;
+        token(1,0);while(pc[5:0]!=24)tick;repeat(200)tick;
         check(transaction && !scl && !captured,"payload starvation after continuation stays unsafe");
         byte_response(8'h5A);token(0,0);
-        while(!captured)tick;half_period=13;while(!valid[0])tick;drain;
+        while(!captured)tick;minimum=39;while(!valid[0])tick;drain;
         check(bank[0]==0 && stopped==1,"replacement follows complete STOP");
         for(integer address=8;address<=119;address++)write_transaction(2,-1,address);
         write_transaction(256,-1,80);
@@ -202,21 +203,21 @@ module tb_i2c_write;
         write_transaction(16,8,84);
         write_transaction(16,16,85);
         // Return to H=8 and repeat every payload value without replacing source.
-        load_image(0);captured=0;commit=1;tick;commit=0;while(!captured)tick;half_period=8;while(!valid[0])tick;drain;
+        load_image(0);captured=0;commit=1;tick;commit=0;while(!captured)tick;minimum=24;while(!valid[0])tick;drain;
         write_transaction(256,-1,86);
         // Fill RX deliberately using wire-observed ACKs (fault/stress host),
         // then prove a blocked response cannot release STOP or accept an update.
         host_pop=0;nack_at=-1;
         for(integer q=0;q<4;q++)begin
-            token(8'hA0,1);while(pc[5:0]!=25)tick;token(0,0);
+            token(8'hA0,1);while(pc[5:0]!=22)tick;token(0,0);
             while(transaction || pc[5:0]!=4)tick;
         end
-        nack_at=0;token(8'hA2,1);while(pc[5:0]!=23)tick;
+        nack_at=0;token(8'hA2,1);while(pc[5:0]!=20)tick;
         load_image(2);captured=0;peer_before=decoded;commit=1;#1;check(ca[0] && !capture[0],"RX-full transaction cannot capture");tick;commit=0;
-        repeat(200)tick;check(pc[5:0]==23 && transaction && !scl && !captured && decoded>peer_before,"RX backpressure holds unfinished transaction");
-        host_pop=1;while(!captured)tick;half_period=13;while(!valid[0])tick;drain;
+        repeat(200)tick;check(pc[5:0]==20 && transaction && !scl && !captured && decoded>peer_before,"RX backpressure holds unfinished transaction");
+        host_pop=1;while(!captured)tick;minimum=39;while(!valid[0])tick;drain;
         // ACK delivery followed by host starvation is not completion.
-        load_image(0);nack_at=-1;byte_response(8'hA4);while(pc[5:0]!=25)tick;
+        load_image(0);nack_at=-1;byte_response(8'hA4);while(pc[5:0]!=22)tick;
         timeout_value[15:0]=32;held_pads=pads;held_oes=oes;commit=1;#1;check(ca[0] && !capture[0],"starved host enters unsafe drain");tick;commit=0;
         for(deadline=1;deadline<=32;deadline++)begin
             #1;check(!retire[0] && expired[0]==(deadline==32),"host starvation timeout counts system clocks");tick;
@@ -224,7 +225,7 @@ module tb_i2c_write;
         check(error[0] && transaction && pads[3:0]==held_pads[3:0] && oes[3:0]==held_oes[3:0],"timeout holds unfinished bus");
         peer_before=decoded;repeat(200)tick;check(decoded>peer_before,"peer survives local timeout");
         local_n[0]=0;tick;local_n[0]=1;check(oes[3:0]==0,"local reset releases outputs");
-        load_image(0);commit=1;tick;commit=0;half_period=8;repeat(12)tick;drain;
+        load_image(0);commit=1;tick;commit=0;minimum=24;repeat(12)tick;drain;
         write_transaction(4,-1,87);write_transaction(4,2,88);
         check(started==stopped+1,"only timed-out transaction was abandoned");
         stream[1]=0;while(decoded<sent[1] || peer_decoding)tick;

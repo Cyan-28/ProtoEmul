@@ -30,7 +30,7 @@ main:   MOVI 0x0a6
 
 class Uart:
     """Channel 0 sends bytes at 115,200 baud; an independent receiver reads the wire."""
-    name, channel, period = "uart_tx_8n1_proto", 0, 174
+    name, channel, period, settings = "uart_tx_8n1_proto", 0, 174, {}
 
     def __init__(self, dut, pads):
         self.sent, self.got, self.pads = [], [], pads
@@ -66,7 +66,7 @@ class Uart:
 
 class I2c:
     """Channel 1 writes two bytes to a device that acknowledges; every START needs its STOP."""
-    name, channel, period = "i2c_write_proto", 1, 100
+    name, channel, period, settings = "i2c_write_proto", 1, 29, {}
     SDA, SCL = 4, 5
 
     def __init__(self, dut, pads):
@@ -116,7 +116,7 @@ class I2c:
 
 class Ethernet:
     """Channel 0 sends 10BASE-T frames, each decoded and checked."""
-    name, channel, period = "ethernet_10base_t_tx", 0, 40
+    name, channel, period, settings = "ethernet_10base_t_tx", 0, 40, dict(first_delay=1)
 
     def __init__(self, dut, pads):
         self.sent, self.bursts = [], []
@@ -180,7 +180,7 @@ async def nothing_is_cut(dut, kind):
         client.control(1)
         traffic.prepare(client)
         surprise.load(client, 1 - channel, NEIGHBOUR, 9, 16)
-        surprise.load(client, channel, program(traffic.name), 1, traffic.period)
+        surprise.load(client, channel, program(traffic.name), 1, traffic.period, **traffic.settings)
     await start()
     cocotb.start_soon(delays(dut, channel, taken))
     begin = len(pads.edges(4 * (1 - channel)))
@@ -201,7 +201,7 @@ async def nothing_is_cut(dut, kind):
 
     @bridge
     def upload(tag, bank):
-        client.upload(make_image(program(traffic.name), 48, channel, bank, tag, traffic.period)[0])
+        client.upload(make_image(program(traffic.name), 48, channel, bank, tag, traffic.period, **traffic.settings)[0])
 
     # Short limits, until enough requests have ended inside a transaction; then one long one.
     tag = 1

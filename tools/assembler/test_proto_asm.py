@@ -11,22 +11,22 @@ class AssemblerChecks(unittest.TestCase):
     def test_i2c_multiread_program_fit(self):
         source=(ROOT/'programs/i2c_read_proto.asm').read_text()
         words,used=asm.assemble(source,48)
-        self.assertEqual(used,39)
-        self.assertEqual(words[22:28],[0xD4DC,0xC000,0xD03F,0x3000,0x51FE,0x9009])
-        self.assertEqual(words[28:31],[0xE001,0xC000,0xD219])
-        self.assertEqual(words[38:40],[0x9000,0xF000])
+        self.assertEqual(used,34)
+        self.assertEqual(words[19:25],[0xD4D9,0xC000,0xD03C,0x3000,0x51FE,0x9009])
+        self.assertEqual(words[25:28],[0xE001,0xC000,0xD216])
+        self.assertEqual(words[33:35],[0x9000,0xF000])
         with self.assertRaisesRegex(ValueError,'does not fit'):asm.assemble(source,32)
 
     def test_i2c_read_fit_and_sample_shift(self):
         source=(ROOT/'programs/i2c_read1_proto.asm').read_text()
         words,used=asm.assemble(source,48)
-        self.assertEqual(used,37)
+        self.assertEqual(used,32)
         self.assertEqual(words[6],0x5401)
-        self.assertEqual(words[19],0xB110)
-        self.assertEqual(words[22],0xD4DB)
-        self.assertEqual(words[24:29],[0xD03D,0x41FF,0x9009,0xE001,0xC000])
-        self.assertEqual(words[36:],[0x9000]+[0xF000]*11)
-        with self.assertRaisesRegex(ValueError,'does not fit'):asm.assemble(source,32)
+        self.assertEqual(words[16],0xB110)
+        self.assertEqual(words[19],0xD4D8)
+        self.assertEqual(words[21:26],[0xD03A,0x41FF,0x9009,0xE001,0xC000])
+        self.assertEqual(words[31:],[0x9000]+[0xF000]*16)
+        with self.assertRaisesRegex(ValueError,'does not fit'):asm.assemble(source,16)
         self.assertEqual(asm.assemble('SAMPLESHIFT 0\nSAMPLESHIFT 3',16)[0][:2],[0xB110,0xB113])
         for source in ('SAMPLESHIFT -1','SAMPLESHIFT 4','SAMPLESHIFT','SAMPLESHIFT 0,1'):
             with self.assertRaises(ValueError):asm.assemble(source,16)
@@ -34,12 +34,12 @@ class AssemblerChecks(unittest.TestCase):
     def test_i2c_write_fit_and_sample(self):
         source=(ROOT/'programs/i2c_write_proto.asm').read_text()
         words,used=asm.assemble(source,48)
-        self.assertEqual(used,38)
-        self.assertEqual(words[11:16],[0xB101,0,0,0,0x0820])    # hold SDA after SCL falls
-        self.assertEqual(words[21],0xB108)
-        self.assertEqual(words[24:29],[0xD03D,0x3000,0xD01D,0x3000,0x9007])
-        self.assertEqual(words[37:],[0x9000]+[0xF000]*10)
-        with self.assertRaisesRegex(ValueError,'does not fit'):asm.assemble(source,32)
+        self.assertEqual(used,32)
+        self.assertEqual(words[10:15],[0x1202,0xB409,0x0820,0xB419,0x1200])    # hold SDA one period after SCL falls
+        self.assertEqual(words[18],0xB108)
+        self.assertEqual(words[21:26],[0xD03A,0x3000,0xD01A,0x3000,0x9007])
+        self.assertEqual(words[31:],[0x9000]+[0xF000]*16)
+        with self.assertRaisesRegex(ValueError,'does not fit'):asm.assemble(source,16)
         self.assertEqual(asm.assemble('SAMPLE 0\nSAMPLE 3',16)[0][:2],[0xB108,0xB10B])
         for source in ('SAMPLE -1','SAMPLE 4','SAMPLE','SAMPLE 0,1'):
             with self.assertRaises(ValueError):asm.assemble(source,16)
@@ -47,14 +47,19 @@ class AssemblerChecks(unittest.TestCase):
     def test_i2c_probe_and_open_drain_operands(self):
         source=(ROOT/'programs/i2c_probe_proto.asm').read_text()
         words,used=asm.assemble(source,48)
-        self.assertEqual(used,43)
-        self.assertEqual(words[13],0x081C)
-        self.assertEqual(words[19],0xF209)
-        self.assertEqual(words[42:44],[0x9001,0xF000])
-        with self.assertRaisesRegex(ValueError,'does not fit'):asm.assemble(source,32)
+        self.assertEqual(used,32)
+        self.assertEqual(words[10],0x081C)
+        self.assertEqual(words[15],0xF208)
+        self.assertEqual(words[31:33],[0x9001,0xF000])
+        with self.assertRaisesRegex(ValueError,'does not fit'):asm.assemble(source,16)
         self.assertEqual(asm.assemble('ODBIT 0,0\nODBIT 3,31',16)[0][:2],[0x0800,0x087F])
         for source in ('ODBIT 4,0','ODBIT 0,32','ODBIT 0,-1','ODBIT 0','ODBIT 0,0,0'):
             with self.assertRaises(ValueError):asm.assemble(source,16)
+
+    def test_i2c_delays_come_from_the_timer(self):
+        for path in (ROOT/'programs').glob('i2c_*.asm'):
+            code=[line.split(';')[0] for line in path.read_text().splitlines()]
+            self.assertFalse([line for line in code if 'NOP' in line],path.name)
 
     def test_loop_program_fit_and_operands(self):
         source=(ROOT/'programs/spi_master_mode0_loop4_proto.asm').read_text()
