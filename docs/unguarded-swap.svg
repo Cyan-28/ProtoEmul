@@ -1,0 +1,88 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 590" width="900" height="590" font-family="system-ui,Segoe UI,sans-serif" font-size="13" role="img">
+<title>One program swap asked for in the middle of an I2C write, without and with the guard</title>
+<rect width="900" height="590" fill="#ffffff"/>
+<text x="16.0" y="24" fill="#1b1b1b" font-size="17" font-weight="600">A new program is asked for in the middle of an I2C write</text>
+<text x="16.0" y="43" fill="#5f5f5f">The same write, the same request time. Both panels are drawn from pins recorded in simulation.</text>
+<text x="16.0" y="74" fill="#1b1b1b" font-size="14" font-weight="600">Without the guard (emulated): takes over at once</text>
+<text x="72.0" y="126" fill="#1b1b1b" text-anchor="end" font-weight="600">SCL</text>
+<path d="M82 106H94.13V134H97.00V106H99.17V134H102.03V106H104.20V134H107.07V106H109.23V134H112.10V106H114.27V134H117.13V106H119.30V134H122.17V106H124.33V134H127.20V106H129.37V134H132.23V106H134.40V134H137.26V106H139.46V134H205.81V106H207.98V134H210.84V106H213.01V134H215.88V106H218.04V134H220.91V106H223.08V134H225.94V106H228.11V134H230.97V106H233.14V134H236.01V106H238.18V134H241.04V106H243.21V134H246.07V106H248.27V134H316.64V106H318.80V134H321.67V106H323.84V134H326.70V106H328.87V134H331.74V106H333.90V134H336.77V106H338.94V134H341.80V106H343.97V134H346.84V106H349.00V134H351.87V106H354.04V134H356.50V106H882" fill="none" stroke="#555555" stroke-width="1.5"/>
+<text x="72.0" y="172" fill="#1b1b1b" text-anchor="end" font-weight="600">SDA</text>
+<path d="M82 152H91.97V180H94.91V152H99.94V180H120.07V152H125.11V180H139.46V152H203.72V180H208.75V152H213.78V180H218.82V152H228.88V180H233.91V152H238.95V180H248.27V152H324.61V180H344.74V152H354.04V180H882" fill="none" stroke="#1f6fd0" stroke-width="1.5"/>
+<text x="72.0" y="202" fill="#5f5f5f" text-anchor="end" font-size="11">SDA low by</text>
+<rect x="91.97" y="192" width="2.94" height="7" fill="#1f6fd0"/>
+<rect x="99.94" y="192" width="20.13" height="7" fill="#1f6fd0"/>
+<rect x="125.10" y="192" width="9.29" height="7" fill="#1f6fd0"/>
+<rect x="134.40" y="192" width="0.80" height="7" fill="#1f6fd0"/>
+<rect x="203.72" y="192" width="5.03" height="7" fill="#1f6fd0"/>
+<rect x="213.78" y="192" width="5.03" height="7" fill="#1f6fd0"/>
+<rect x="228.88" y="192" width="5.03" height="7" fill="#1f6fd0"/>
+<rect x="238.95" y="192" width="4.26" height="7" fill="#1f6fd0"/>
+<rect x="243.21" y="192" width="0.80" height="7" fill="#1f6fd0"/>
+<rect x="324.61" y="192" width="20.13" height="7" fill="#1f6fd0"/>
+<rect x="134.40" y="201" width="0.80" height="7" fill="#e8731a"/>
+<rect x="135.17" y="201" width="4.29" height="7" fill="#e8731a"/>
+<rect x="243.21" y="201" width="0.80" height="7" fill="#e8731a"/>
+<rect x="243.98" y="201" width="4.29" height="7" fill="#e8731a"/>
+<rect x="354.04" y="201" width="527.96" height="7" fill="#e8731a"/>
+<path d="M356.4 84V210" stroke="#c4232c" stroke-width="1.5" stroke-dasharray="none"/>
+<text x="360.4" y="92" fill="#c4232c" text-anchor="start" font-weight="600">swap asked, taken over</text>
+<text x="82.0" y="232" fill="#9c1c23" font-weight="600">Write cut off. SDA left held low by the device: bus stuck, the next write never starts.</text>
+<text x="16.0" y="292" fill="#1b1b1b" font-size="14" font-weight="600">With the guard: waits for STOP</text>
+<text x="72.0" y="344" fill="#1b1b1b" text-anchor="end" font-weight="600">SCL</text>
+<path d="M82 324H94.11V352H96.95V324H99.12V352H101.96V324H104.13V352H106.97V324H109.13V352H111.97V324H114.14V352H116.98V324H119.15V352H121.99V324H124.16V352H127.00V324H129.17V352H132.01V324H134.17V352H137.02V324H139.21V352H205.73V324H207.90V352H210.74V324H212.91V352H215.75V324H217.92V352H220.76V324H222.93V352H225.77V324H227.93V352H230.78V324H232.94V352H235.78V324H237.95V352H240.79V324H242.96V352H245.80V324H247.99V352H316.56V324H318.73V352H321.57V324H323.74V352H326.58V324H328.75V352H331.59V324H333.75V352H336.59V324H338.76V352H341.60V324H343.77V352H346.61V324H348.78V352H351.62V324H353.79V352H356.63V324H358.82V352H497.75V324H622.88V352H625.72V324H627.89V352H630.73V324H632.90V352H635.74V324H637.91V352H640.75V324H642.92V352H645.76V324H647.92V352H650.76V324H652.93V352H655.77V324H657.94V352H660.78V324H662.95V352H665.79V324H667.98V352H734.51V324H736.68V352H739.52V324H741.68V352H744.52V324H746.69V352H749.53V324H751.70V352H754.54V324H756.71V352H759.55V324H761.72V352H764.56V324H766.73V352H769.57V324H771.73V352H774.57V324H776.77V352H845.19V324H882" fill="none" stroke="#555555" stroke-width="1.5"/>
+<text x="72.0" y="390" fill="#1b1b1b" text-anchor="end" font-weight="600">SDA</text>
+<path d="M82 370H91.97V398H94.88V370H99.89V398H119.92V370H124.93V398H139.21V370H203.67V398H208.67V370H213.68V398H218.69V370H228.71V398H233.72V370H238.72V398H247.99V370H324.51V398H344.54V370H353.79V398H358.82V370H495.69V398H499.90V370H620.74V398H623.66V370H628.66V398H648.70V370H653.70V398H667.98V370H732.44V398H742.46V370H762.49V398H776.77V370H843.12V398H847.33V370H882" fill="none" stroke="#1f6fd0" stroke-width="1.5"/>
+<text x="72.0" y="420" fill="#5f5f5f" text-anchor="end" font-size="11">SDA low by</text>
+<rect x="91.97" y="410" width="2.92" height="7" fill="#1f6fd0"/>
+<rect x="99.89" y="410" width="20.03" height="7" fill="#1f6fd0"/>
+<rect x="124.93" y="410" width="9.24" height="7" fill="#1f6fd0"/>
+<rect x="134.17" y="410" width="0.80" height="7" fill="#1f6fd0"/>
+<rect x="203.67" y="410" width="5.01" height="7" fill="#1f6fd0"/>
+<rect x="213.68" y="410" width="5.01" height="7" fill="#1f6fd0"/>
+<rect x="228.71" y="410" width="5.01" height="7" fill="#1f6fd0"/>
+<rect x="238.72" y="410" width="4.24" height="7" fill="#1f6fd0"/>
+<rect x="242.96" y="410" width="0.80" height="7" fill="#1f6fd0"/>
+<rect x="324.51" y="410" width="20.03" height="7" fill="#1f6fd0"/>
+<rect x="495.69" y="410" width="4.21" height="7" fill="#1f6fd0"/>
+<rect x="620.74" y="410" width="2.92" height="7" fill="#1f6fd0"/>
+<rect x="628.66" y="410" width="20.03" height="7" fill="#1f6fd0"/>
+<rect x="653.70" y="410" width="9.24" height="7" fill="#1f6fd0"/>
+<rect x="662.95" y="410" width="0.80" height="7" fill="#1f6fd0"/>
+<rect x="732.44" y="410" width="10.02" height="7" fill="#1f6fd0"/>
+<rect x="762.49" y="410" width="9.24" height="7" fill="#1f6fd0"/>
+<rect x="771.73" y="410" width="0.80" height="7" fill="#1f6fd0"/>
+<rect x="843.12" y="410" width="4.21" height="7" fill="#1f6fd0"/>
+<rect x="134.17" y="419" width="0.80" height="7" fill="#e8731a"/>
+<rect x="134.95" y="419" width="4.26" height="7" fill="#e8731a"/>
+<rect x="242.96" y="419" width="0.80" height="7" fill="#e8731a"/>
+<rect x="243.73" y="419" width="4.26" height="7" fill="#e8731a"/>
+<rect x="353.79" y="419" width="5.03" height="7" fill="#e8731a"/>
+<rect x="662.95" y="419" width="0.80" height="7" fill="#e8731a"/>
+<rect x="663.72" y="419" width="4.26" height="7" fill="#e8731a"/>
+<rect x="771.73" y="419" width="0.80" height="7" fill="#e8731a"/>
+<rect x="772.51" y="419" width="4.26" height="7" fill="#e8731a"/>
+<path d="M356.4 302V428" stroke="#c4232c" stroke-width="1.5" stroke-dasharray="4 3"/>
+<text x="360.4" y="310" fill="#c4232c" text-anchor="start" font-weight="600">swap asked</text>
+<path d="M502.7 302V428" stroke="#c4232c" stroke-width="1.5" stroke-dasharray="none"/>
+<text x="506.7" y="310" fill="#c4232c" text-anchor="start" font-weight="600">takeover</text>
+<text x="496.9" y="322" fill="#5f5f5f" text-anchor="end">STOP</text>
+<circle cx="499.9" cy="370" r="4" fill="none" stroke="#1b1b1b"/>
+<text x="82.0" y="450" fill="#17692f" font-weight="600">Write completed, bus free, the next write goes through.</text>
+<path d="M92.0 482v5" stroke="#5f5f5f"/>
+<text x="92.0" y="501" fill="#5f5f5f" text-anchor="middle">0 ms</text>
+<path d="M341.1 482v5" stroke="#5f5f5f"/>
+<text x="341.1" y="501" fill="#5f5f5f" text-anchor="middle">0.5 ms</text>
+<path d="M590.3 482v5" stroke="#5f5f5f"/>
+<text x="590.3" y="501" fill="#5f5f5f" text-anchor="middle">1 ms</text>
+<path d="M839.5 482v5" stroke="#5f5f5f"/>
+<text x="839.5" y="501" fill="#5f5f5f" text-anchor="middle">1.5 ms</text>
+<path d="M82 482H882" stroke="#5f5f5f"/>
+<rect x="560" y="67" width="14" height="7" fill="#1f6fd0"/>
+<text x="580.0" y="75" fill="#5f5f5f">chip pulls SDA low</text>
+<rect x="722" y="67" width="14" height="7" fill="#e8731a"/>
+<text x="742.0" y="75" fill="#5f5f5f">device pulls SDA low</text>
+<text x="16.0" y="532" fill="#1b1b1b">40 request times spread over the write: without the guard 40 did harm (1 left the bus stuck, 35 left no STOP,</text>
+<text x="16.0" y="549" fill="#1b1b1b">4 ended the write early); with the guard 0 did. This time was picked from them to show the worst kind of harm.</text>
+<text x="16.0" y="566" fill="#5f5f5f">Unguarded is an emulation: the same chip running a copy of the program that declares SAFE everywhere.</text>
+<text x="16.0" y="583" fill="#5f5f5f">Careful software, for example on an RP2040 PIO, can avoid this too. Here the hardware enforces it, with a deadline.</text>
+</svg>
