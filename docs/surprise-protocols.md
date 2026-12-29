@@ -205,7 +205,7 @@ Limits of these two programs:
 It fills both halves of one channel. It receives, removes the stuffing, checks the CRC, acknowledges in time, aligns itself to every edge
 from recessive to dominant, and sends with arbitration. The host part is `tools/host/can_node.py`.
 
-In the receiving tests the chip is the only node that acknowledges. Limits:
+It is tested as the only node that acknowledges, and beside another one. Limits:
 
 - After losing arbitration it does not receive the frame that won.
 - It sends no error frames and keeps no error counters. A damaged frame is left unacknowledged.

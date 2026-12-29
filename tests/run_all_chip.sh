@@ -109,7 +109,9 @@ export -f one
   chip status-pins test_status_pins
   for rate in 125 500; do
     chip can-node-sends-$rate test_can_node sends.*rate=$rate
-    for error in 0.005 -0.005; do chip can-node-receives-$rate-$error test_can_node acknowledges/rate=$rate/error=$error; done
+    for error in 0.005 -0.005; do for company in False True; do
+      chip can-node-receives-$rate-$error-$company test_can_node acknowledges/rate=$rate/error=$error/company=$company
+    done; done
   done
   chip can-node-refuses test_can_node only_what
   for fault in silent unchecked no_resync; do chip can-node-$fault test_can_node fault=$fault; done

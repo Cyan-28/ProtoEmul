@@ -1,6 +1,7 @@
 """A whole CAN node on one channel, 60 MHz, against the independent controllers of test_can.py.
 
-Only the chip acknowledges here, so a missing, late or misplaced acknowledgement is an error at the sender.
+Where only the chip acknowledges, a missing acknowledgement is an error at the sender. Where another node does too,
+a late one breaks the end of the frame.
 """
 import os
 
@@ -53,10 +54,11 @@ async def idle(nodes, bit):
 
 
 @cocotb.test(timeout_time=100, timeout_unit="ms")
-@cocotb.parametrize(rate=[125, 500], error=[0.005, -0.005])
-async def acknowledges(dut, rate, error):
-    """Frames of every length back to back, from a clock half a percent off."""
+@cocotb.parametrize(rate=[125, 500], error=[0.005, -0.005], company=[False, True])
+async def acknowledges(dut, rate, error, company):
+    """Frames of every length back to back, from a clock half a percent off, alone or with another node that acknowledges."""
     ours, (a, b), bit = await start(dut, rate, error)
+    b.ack = company
     a.pending += FRAMES
     await idle((a, b), bit)
     assert not a.errors and not b.errors, (a.errors, b.errors)

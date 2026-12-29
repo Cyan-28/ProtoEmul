@@ -33,7 +33,6 @@ bit:    SAMPLESHIFT 1
 bad:    DROPRX
         JMP idle
 go:     FJMP send
-        JMP idle
 fresh:  MOVI 1
 wait:   JPIN 1, 0, rest
         WAITPINT 1, 0
@@ -51,7 +50,8 @@ tail:   WAIT
         JNOT STUFFED ack        ; one more stuffed bit can follow the CRC
         RXFER 6
         JMP tail
-ack:    QUALIFY 1, 1, 2         ; to the end of the delimiter
+ack:    RXFER 2                 ; to the end of the delimiter, whatever other nodes do
+        WAIT
         PIN 1, 0, 1
         RXFER 6
         WAIT

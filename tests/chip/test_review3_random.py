@@ -26,11 +26,43 @@ WRITES, READS = range(Op.TX1, Op.TX4 + 1), range(Op.RX1, Op.RX4 + 1)
 met = Counter()                   # how often each rare situation was reached
 
 
+class BitCheck:
+    """The check over single bits, from packet-instructions.md: the bits are kept, and judged anew when asked."""
+
+    def __init__(self, settings=(0, 0, 0)):
+        self.polynomial, self.ones, self.stuff = settings
+        self.new()
+        self.fresh = False
+
+    def run(self):
+        """How many equal bits came last, stuffed ones included."""
+        return next((n for n, bit in enumerate(reversed(self.seen)) if bit != self.seen[-1]), len(self.seen))
+
+    def take(self, bit):
+        self.stuffed = bool(self.stuff) and self.run() >= self.stuff and bit != self.seen[-1]
+        self.broken |= bool(self.stuff) and self.run() >= self.stuff and bit == self.seen[-1]
+        self.seen.append(bit)
+        if not self.stuffed:
+            self.kept.append(bit)
+        return self.stuffed
+
+    def new(self):
+        self.seen, self.kept, self.stuffed, self.broken, self.fresh = [], [], False, False, True
+
+    def crc(self):
+        """Bit 0 is the first to send. Before the first CHECKNEW the register starts from 0."""
+        value = (1 << self.ones) - 1 if self.fresh else 0
+        for bit in self.kept:
+            value = value >> 1 ^ (self.polynomial if (value ^ bit) & 1 else 0)
+        return value
+
+
 class LiveChannel(Channel):
     """Adds the later instructions and a swap requested while the program runs."""
 
-    def __init__(self):
+    def __init__(self, check=(0, 0, 0)):
         super().__init__()
+        self.check = BitCheck(check)
         self.valid = False
         self.pending = None           # (image, flush) from the request until it is over
         self.deadline = None          # clocks left; None on the clock of the request
@@ -114,7 +146,7 @@ class LiveChannel(Channel):
             met[f"{op} kept waiting"] += 1
             self.timer(cycle, pins)   # these wait for the clock to be free
             self.qualified = 0
-        elif op in ("WAITPINT", "JPIN", "STOP", "POPS"):
+        elif op in ("WAITPINT", "JPIN", "STOP", "POPS", "CHECKNEW", "CHECKBIT", "READCHECK"):
             self.timer(cycle, pins)
             self.qualified = 0
             self.added(op, args, active, settled, pins)
@@ -143,6 +175,14 @@ class LiveChannel(Channel):
         elif op == "JPIN":
             if (pins >> args[0]) & 1 == args[1]:
                 following = args[2]
+        elif op == "CHECKNEW":
+            self.check.new()
+        elif op == "CHECKBIT":
+            if self.check.take(self.a & 1):
+                self.a >>= 1
+                met["stuffed bit"] += 1
+        elif op == "READCHECK":
+            self.a = self.check.crc()
         elif op == "POPS":
             if not self.tx.visible:
                 return
@@ -150,6 +190,15 @@ class LiveChannel(Channel):
             self.tx.tentative.clear()
             self.safe = False
         self.pc = following
+
+    def decision(self, condition):
+        if condition == "STUFFED":
+            return self.check.stuffed
+        if condition == "CHECKED":
+            good = self.check.crc() == 0 and not self.check.broken    # the residue is left at 0
+            met["check right" if good else "check wrong"] += 1
+            return good
+        return super().decision(condition)
 
     def status(self, page):
         value = super().status(page)
@@ -196,13 +245,23 @@ class LiveBench(Differential):
     def __init__(self, dut, seed):
         super().__init__(dut, seed)
         self.spi = FastPins(dut, self.rng)
+        self.checks = [(0, 0, 0), (0, 0, 0)]      # polynomial, ones at the start, run length
         self.channels = [LiveChannel(), LiveChannel()]
         self.burst = None
         self.script = {}              # clock: pins, for a directed test
         self.commanded = 0            # clock of the latest host command
 
+    async def set_check(self, ch, polynomial, ones, stuff):
+        """Only for a stopped channel."""
+        self.checks[ch] = polynomial, ones, stuff
+        for index, value in ((1, stuff << 10), (3, polynomial), (7, ones | (ones > 0) << 6)):
+            await self.send(Op.LINE, ch, index << 16 | value)
+        self.channels[ch].check = BitCheck(self.checks[ch])
+
     def command_before_edge(self, op, ch, arg, bank):
         c = self.channels[ch]
+        if op == Op.LINE:
+            return Result.OK, 0
         if op in WRITES or op in READS or op in (Op.TX, Op.RX):
             if op in WRITES and arg >> 8 * (op - Op.TX1 + 1) or (op in READS and arg):
                 return Result.BAD_COMMAND, 0
@@ -230,10 +289,10 @@ class LiveBench(Differential):
             c.clear_due = True
         elif result == Result.OK and op == Op.CONTROL:
             if arg == 0:
-                self.channels[ch] = LiveChannel()
+                self.channels[ch] = LiveChannel(self.checks[ch])
             else:
                 c.released, c.enabled = True, arg == 3
-        elif not (op in WRITES or op in READS or op in (Op.TX, Op.RX)):
+        elif not (op in WRITES or op in READS or op in (Op.TX, Op.RX, Op.LINE)):
             super().apply_command(op, ch, arg, bank, result)
 
     def move_byte(self):
@@ -340,6 +399,8 @@ def random_program(rng, tag):
         (1, lambda: "SETLOOPA"), (1, lambda: "SETLOOPW"), (1, lambda: f"LOOP {where()}"), (1, lambda: f"SKEQ {rng.randrange(4)}"),
         (1, lambda: f"SKNE {rng.randrange(4)}"), (2, lambda: "NOP"),
         (1, lambda: f"{rng.choice(('JIF', 'JNOT'))} {rng.choice(('PACKET', 'TXDATA', 'RXEMPTY', 'END'))} {where()}"),
+        (4, lambda: "CHECKBIT"), (1, lambda: "READCHECK"), (0.3, lambda: "CHECKNEW"),
+        (2, lambda: f"{rng.choice(('JIF', 'JNOT'))} {rng.choice(('STUFFED', 'CHECKED'))} {where()}"),
     ]
     weights = [weight for weight, _ in choices]
     rows = []
@@ -380,6 +441,8 @@ async def scenario(dut, seed):
     rng, bench, tag = random.Random(seed), LiveBench(dut, seed), 1
     monitor = cocotb.start_soon(bench.run())
     for ch in (0, 1):
+        await bench.set_check(ch, rng.choice((0x4CD1, 0x8408, 1, rng.randrange(65536))), rng.choice((0, 1, 5, 16)),
+                              rng.choice((0, 1, 2, 3, 5, 7)))
         await bench.send(Op.CONTROL, ch, 1)
     for _ in range(9):
         ch = rng.randrange(2)
