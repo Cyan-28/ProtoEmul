@@ -4,17 +4,38 @@ permissions:
   actions: read
   contents: read
 jobs:
-  look:
-    runs-on: ubuntu-latest
+  run:
+    runs-on: ubuntu-26.04
+    timeout-minutes: 180
+    strategy:
+      fail-fast: false
+      matrix:
+        corner: [slow]
+        tests: [live_swap, beside_ethernet, ethernet_frame]
     steps:
-      - uses: actions/download-artifact@v4
-        with:
-          name: GDS_logs
-          path: logs
-          run-id: 52429078871
-          github-token: ${{ github.token }}
+      - uses: actions/checkout@v7
+      - uses: actions/download-artifact@v8
+        with: {name: GDS_logs, path: logs, run-id: 52429078871, github-token: "${{ github.token }}"}
+      - uses: actions/download-artifact@v8
+        with: {name: tt_submission, path: tt_submission, run-id: 52429078871, github-token: "${{ github.token }}"}
       - run: |
-          { find logs -name '*.sdf*' -size +0 -printf '%s %p\n'; find logs -path '*final*' -maxdepth 6 -printf '%s %p\n' | head -40; } | cut -c1-170 > list.txt
-          f=$(find logs -name '*.sdf' | grep -i slow | head -1); [ -n "$f" ] && { head -c 1500 "$f"; grep -oE '\((IOPATH|INTERCONNECT|SETUPHOLD|SETUP|HOLD|WIDTH|RECREM|RECOVERY|REMOVAL|COND)' "$f" | sort | uniq -c; grep -m1 -A25 'dlhq\|dllq' "$f"; } >> list.txt
-          cat list.txt
-          echo "::notice title=files::$(sed 's/%/%25/g' list.txt | head -c 9000 | awk '{printf "%s%%0A", $0}')"
+          for k in PDK PDK_VERSION; do echo "$k=$(jq -r .$k tt_submission/pdk.json)" >> "$GITHUB_ENV"; done
+      - uses: TinyTapeout/ciel-action@v1
+        with: {pdk_name: "${{ env.PDK }}", pdk_version: "${{ env.PDK_VERSION }}", pdk_root: /home/runner/pdk}
+      - uses: actions/setup-python@v7
+        with: {python-version: '3.11'}
+      - run: |
+          wget -q https://github.com/TinyTapeout/iverilog/releases/download/v13.0/iverilog_13.0-1_amd64.deb
+          sudo apt-get update -y && sudo apt-get install -y ./iverilog_13.0-1_amd64.deb
+          pip install -r test/requirements.txt
+      - run: |
+          final=$(find logs -type d -path '*wokwi/final'); lib=$(find /home/runner/pdk/ -type d -path '*cmos5l_stdcell/verilog' | head -1)
+          start=$SECONDS
+          timeout 9600 python tests/gate/timed.py out "$final" "$lib" ${{ matrix.corner }} ${{ matrix.tests }} > log.txt 2>&1; code=$?
+          { echo "exit $code after $((SECONDS-start)) s, lib $lib"
+            grep -m3 -n 'COND' "$final"/sdf/nom_slow*/*.sdf; echo "left: COND $(grep -c COND out/delays.sdf) IOPATH $(grep -c IOPATH out/delays.sdf) WIRE $(grep -c INTERCONNECT out/delays.sdf)"
+            grep -E 'SDF (WARNING|ERROR)' log.txt | sed -E 's/[^ ]*sdf:[0-9]+: //; s/[A-Za-z_0-9.\\]*[0-9][A-Za-z_0-9.\\]*/N/g' | sort | uniq -c | sort -rn | head -8
+            grep -vE 'SDF|warning' log.txt | tail -25; } | cut -c1-260 > short.txt; cat short.txt
+          echo "::notice title=${{ matrix.corner }} ${{ matrix.tests }}::$(sed 's/%/%25/g' short.txt | head -c 5000 | awk '{printf "%s%%0A", $0}')"
+          exit $code
+        shell: bash {0}
