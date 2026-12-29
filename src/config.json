@@ -5,7 +5,7 @@
   "CLOCK_PERIOD": 16.5,
 
   "//": "Density 66 gave a 60 MHz trial layout more timing room than 60 did.",
-  "PL_TARGET_DENSITY_PCT": 72,
+  "PL_TARGET_DENSITY_PCT": 66,
 
   "//": "Program storage is deliberately latch-based; this waives two reviewed source lines only.",
   "LINTER_VLTS": ["dir::cmos5l_intentional_storage.vlt"],
@@ -21,6 +21,7 @@
   "VERILOG_DEFINES": ["PE_WIDE_SELECT", "PE_SRAM_MACRO"],
 
   "CTS_APPLY_NDR": "none",
+  "CTS_DELAY_BUFFER_DERATE_PCT": 0,
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.3,
   "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.15,
   "RUN_LINTER": 1,
