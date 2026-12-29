@@ -28,7 +28,7 @@ module pe_long_queues #(
     output wire [7:0] mem_data_o, input wire [7:0] mem_data_i
 `ifdef FORMAL
     // Registers for formal/long_queues_fv.sv to look at.
-    , output wire [39:0] send_state_o, host_state_o, output wire [11*(AW+1)+AW+52:0] state_o
+    , output wire [40:0] send_state_o, host_state_o, output wire [11*(AW+1)+AW+60:0] state_o
 `endif
 );
     localparam [AW:0] SIZE = {1'b1, {AW{1'b0}}}, ONE = 1, TWO = 2;
@@ -36,6 +36,9 @@ module pe_long_queues #(
     reg mem_read_q, mem_write_q;
     reg [AW:0] mem_address_q;
     reg [7:0] mem_data_q;
+    // Its answer takes over half a clock, so it is caught here first, close by.
+    reg [7:0] mem_out_q;
+    always @(posedge clk_i) mem_out_q <= mem_data_i;
     assign mem_read_o = mem_read_q;
     assign mem_write_o = mem_write_q;
     assign mem_address_o = mem_address_q;
@@ -88,14 +91,14 @@ module pe_long_queues #(
     wire give_host = idle_2 && in_empty && rx_front_room && rx_fetch_q != rx_shown_q;
 
     pe_queue_front send_front (
-        .clk_i(clk_i), .reset_n_i(reset_n_i), .clear_i(tx_restart), .asked_i(give_send), .data_i(mem_data_i),
+        .clk_i(clk_i), .reset_n_i(reset_n_i), .clear_i(tx_restart), .asked_i(give_send), .data_i(mem_out_q),
         .take_i(tx_take_i), .head_o(tx_head_o), .count_o(tx_front), .room_o(tx_front_room)
 `ifdef FORMAL
         , .state_o(send_state_o)
 `endif
     );
     pe_queue_front host_front (
-        .clk_i(clk_i), .reset_n_i(reset_n_i), .clear_i(rx_flush_i), .asked_i(give_host), .data_i(mem_data_i),
+        .clk_i(clk_i), .reset_n_i(reset_n_i), .clear_i(rx_flush_i), .asked_i(give_host), .data_i(mem_out_q),
         .take_i(rx_take_i), .head_o(rx_head_o), .count_o(rx_ready_o), .room_o(rx_front_room)
 `ifdef FORMAL
         , .state_o(host_state_o)
@@ -180,6 +183,6 @@ module pe_long_queues #(
     end
 `ifdef FORMAL
     assign state_o = {tx_write_q, tx_shown_q, tx_fetch_q, tx_read_q, tx_kept_q, rx_write_q, rx_safe_q, rx_shown_q, rx_fetch_q, rx_read_q, rx_length_q,
-                      rx_full_q, tx_room_q, in_q[3], in_q[2], in_q[1], in_q[0], in_write_q, in_read_q, hide_q, put_q, open_q, put_data_q, put_address_q, count_step_q};
+                      rx_full_q, tx_room_q, in_q[3], in_q[2], in_q[1], in_q[0], in_write_q, in_read_q, hide_q, put_q, open_q, put_data_q, put_address_q, count_step_q, mem_out_q};
 `endif
 endmodule
