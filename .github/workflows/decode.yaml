@@ -28,6 +28,8 @@ jobs:
       - name: Decode
         run: |
           python tests/decode.py ${{ matrix.name }} > decoded.txt 2>&1; code=$?
+          cat decoded.txt
           # GitHub shows these notes without signing in, unlike logs.
-          echo "::notice title=${{ matrix.name }}::$( (head -n 400 decoded.txt) | cut -c1-120 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          echo "::notice title=${{ matrix.name }}::$(cut -c1-300 decoded.txt | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
           exit $code
+        shell: bash {0}
