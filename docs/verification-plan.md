@@ -1,7 +1,7 @@
 # Verification plan
 
 Planned 16 September 2026, before any hardware existed. What has been done since is summarised
-here, as of 27 December 2026. The plan itself follows unchanged, except for section 6. It predates the
+here, as of 29 December 2026. The plan itself follows unchanged, except for section 6. It predates the
 48-word banks, the packet line engine and the 8x4-tile target.
 
 **Done**
@@ -14,7 +14,12 @@ here, as of 27 December 2026. The plan itself follows unchanged, except for sect
 - *Simulation:* swap of one channel with unchanged pin timing on the other, a real Python client on
   the SPI pins with injected faults, and independent decoders for UART, SPI, I2C, USB, Ethernet and
   the [other protocols](surprise-protocols.md). Random programs, packets, resets and swaps run on the whole chip.
-- *Do the checks notice bugs?* Faults planted in the hardware, programs and test peers are detected. Two
+- *An outside judge:* sigrok, logic analyser software written by others, decodes 20 recordings of the pins, and
+  `tests/decode.py` compares them with what the tests sent. It covers every protocol here except Ethernet, for which it has no
+  decoder. For PS/2 it follows only the keyboard's side, and for DMX512 only the first frame.
+- *What the swap guard prevents:* measured at 40 moments in an I2C write, with and without it
+  (`tests/chip/demo_unguarded_swap.py`).
+- *Do the checks notice bugs?* Faults planted in the hardware, programs and test peers are detected. Four
   independent reviews found bugs that the checks had missed; see the [findings](review-findings.md).
 
 **Not done**
