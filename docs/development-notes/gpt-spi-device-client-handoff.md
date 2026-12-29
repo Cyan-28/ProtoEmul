@@ -33,7 +33,7 @@ returning the wrong reply and requires the external controller assertion to fail
 **PASS:** five image uploads and seven decoded UART frames, with all 35 source
 inputs unchanged and the wrong-reply control rejected at its intended assertion.
 Output: `build/spi-device-client-20261006`; `result.json` records provenance and
-`summary.json` records milestones. The [source manifest](../spi-device-client-sources.sha256)
+`summary.json` records milestones. The [source manifest](../../archive/docs/spi-device-client-sources.sha256)
 pins the reviewed inputs. Peer start spacing is 1,802,340 simulation ns for both
 the baseline and all four intervals in the live stream.
 

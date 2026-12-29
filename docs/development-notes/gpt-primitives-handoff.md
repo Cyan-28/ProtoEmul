@@ -3,7 +3,7 @@
 24 September 2026. These generic primitives extend the existing SHIFT without
 choosing an instruction encoding, protocol program or storage depth. Independent
 verification and physical measurement remain Claude's work. Sources are identified
-by [`primitives-sources.sha256`](../primitives-sources.sha256).
+by [`primitives-sources.sha256`](../../archive/docs/primitives-sources.sha256).
 
 ## Delivered blocks
 
@@ -13,7 +13,7 @@ by [`primitives-sources.sha256`](../primitives-sources.sha256).
 | [`pe_cnt`](../../src/pe_cnt.v) | Count accepted events and identify the final event | 6-bit count |
 | [`pe_edge`](../../src/pe_edge.v) | Observe rising/falling transitions on synchronized inputs | 4 pins |
 
-[`primitives.f`](../../primitives.f) contains these three files. The existing SHIFT
+[`primitives.f`](../../archive/primitives.f) contains these three files. The existing SHIFT
 and fixed storage benchmark are unchanged. These primitives are additional costs
 in the complete-channel ledger, not additions to the six-equivalent benchmark.
 Their parameter defaults are development choices, not frozen host/image fields.

@@ -1,2 +1,2 @@
-# Auto detect text files and perform LF normalization
-* text=auto
+# Text files have Unix line ends everywhere, or shell scripts fail on Windows
+* text=auto eol=lf

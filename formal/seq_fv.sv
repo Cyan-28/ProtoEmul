@@ -37,9 +37,9 @@
 //   implemented in the assembler and the RTL and, at the time of writing, is
 //   documented in neither -- see the reporting note below.
 //   JMP  = 0x9000|target, target<depth, no other bits set
-//                              -> opcode 9 legal iff [11:5]==0 and [4:0]<depth
-//   JBIT = 0xD000|bit<<6|level<<5|target, bit limit 31 so [11] is never set
-//                              -> opcode d legal iff ![11] and [4:0]<depth
+//                              -> opcode 9 legal iff [11:6]==0 and [5:0]<depth
+//   JBIT = 0xD000|bit<<6|level<<5|target, with target bit 5 in [11]
+//                              -> opcode d legal iff {[11],[4:0]}<depth
 //   SAMPLESHIFT pin = 0xB110|pin -> opcode b also legal when [15:2]==14'h2c44,
 //                              i.e. b110..b113. Documented in the proto handoff
 //                              encoding table as: shift accumulator left one,
@@ -74,7 +74,7 @@
 //     emit 0xF100 itself -> opcode f legal when [11:8]==1 and [7:0]!=0
 //   LOOP target = 0xF200|target, target bounded to the bank
 //                                -> opcode f legal when [11:5]==7'h10 and
-//                                   [4:0] < PROGRAM_WORDS
+//                                   [5:0] < PROGRAM_WORDS
 //     Both come from docs/development-notes/gpt-sequencer-loop-handoff.md, whose table states the
 //     ranges f101..f1ff and f200..f21f and says every other fxxx word stays
 //     illegal, f000 and f100 included.
@@ -88,7 +88,8 @@
 // hierarchical references: everything observed is a port. Legality is not a
 // port, so it is observed through its specified consequence, the fault output.
 module seq_fv #(
-    parameter integer PROGRAM_WORDS = 16
+    parameter integer PROGRAM_WORDS = 16,
+    parameter integer AW = (PROGRAM_WORDS > 32) ? 6 : 5
 ) (
     input wire clk,
     input wire reset_n
@@ -107,7 +108,7 @@ module seq_fv #(
     (* anyseq *) wire [31:0] receive_data;
     (* anyseq *) wire [15:0] period;
 
-    wire [4:0]  address;
+    wire [AW-1:0] address;
     wire away;
     wire        safe_off, pop_off, pin_off, launch_off, push_off;
     wire        receive_only;
@@ -162,7 +163,7 @@ module seq_fv #(
     wire is_odbit   = (instruction[15:7] == 9'h010);
     wire is_sample  = (instruction[15:2] == 14'h2c42);
     wire is_sshift  = (instruction[15:2] == 14'h2c44);
-    wire is_loop    = (instruction[15:5] == 11'h790);
+    wire is_loop    = (instruction[15:6] == 10'h3c8);
     always @(posedge clk or negedge reset_n)
         if (!reset_n)                 m_loop <= 8'd0;
         else if (initialize)          m_loop <= 8'd0;
@@ -177,6 +178,8 @@ module seq_fv #(
     // ---------------- independent legality predicate ----------------
     // Derived from proto_asm.py as documented above.
     wire [3:0] opc = instruction[15:12];
+    // A target has six bits. JBIT keeps the sixth in bit 11, because bit 5 is the level it tests.
+    wire [5:0] jump_target = {(opc == 4'hd) ? instruction[11] : instruction[5], instruction[4:0]};
     wire word_legal =
         // Opcode 0 carries NOP and the open-drain bit driver ODBIT, which the
         // I2C work added. proto_asm.py emits ODBIT as 0x0800 | (bit<<2) | pin
@@ -194,15 +197,12 @@ module seq_fv #(
         // XFER and PXFER share opcode 7; PXFER sets bit 6 and forbids an odd count.
         (opc == 4'h7) ? (instruction[11:7] == 5'd0 &&
                          !(instruction[6] && instruction[0])) :
-        (opc == 4'h9) ? (instruction[11:5] == 7'd0 &&
-                         instruction[4:0] < PROGRAM_WORDS) :
-        (opc == 4'hd) ? (!instruction[11] &&
-                         instruction[4:0] < PROGRAM_WORDS) :
+        (opc == 4'h9) ? (instruction[11:6] == 6'd0 && jump_target < PROGRAM_WORDS) :
+        (opc == 4'hd) ? (jump_target < PROGRAM_WORDS) :
         // Opcode f carries the two bounded-loop instructions. Everything else
         // under f, including TRAP 0xF000 and the reserved 0xF100, stays illegal.
         (opc == 4'hf) ? ((instruction[11:8] == 4'h1 && instruction[7:0] != 8'd0) ||
-                         (instruction[11:5] == 7'h10 &&
-                          instruction[4:0] < PROGRAM_WORDS)) :
+                         (instruction[11:6] == 6'h08 && jump_target < PROGRAM_WORDS)) :
         (opc == 4'hb) ? ((instruction == 16'hb000) ||
                          // SAMPLE pin = 0xB108|pin, i.e. b108..b10b. Disjoint from
                          // WAITPIN at b100..b107 because bit 3 is set.
@@ -236,7 +236,7 @@ module seq_fv #(
     reg        h_push_drop, h_push_overflow;
     reg [7:0]  h_m_loop;
     reg        h_is_loop, h_is_setloop, h_is_odbit, h_is_sample, h_is_sshift;
-    reg [5:0]  h_pc;
+    reg [5:0]  h_pc, h_target;
     reg [31:0] h_acc;
     reg [15:0] h_instruction;
     reg [3:0]  h_input_levels;
@@ -252,6 +252,7 @@ module seq_fv #(
         h_retire       <= retire;
         h_fault        <= fault;
         h_pc           <= pc;
+        h_target       <= jump_target;
         h_acc          <= accumulator;
         h_instruction  <= instruction;
         h_input_levels <= input_levels;
@@ -270,7 +271,7 @@ module seq_fv #(
     always @(posedge clk) begin
         // S1  Both copies of the fetch address follow the program counter. One
         //     past the end nothing is legal and the bank reads as zero.
-        assert (address == pc[4:0]);
+        assert (address == pc[AW-1:0]);
 
         // S2  The PC never runs beyond one past the last address. Falling
         //     through the last word is allowed to reach PROGRAM_WORDS, where
@@ -392,7 +393,7 @@ module seq_fv #(
 `ifndef INDUCTION_SAFE_ONLY
         if (h_valid && h_reset_n && reset_n && !h_initialize && h_retire &&
             h_is_loop) begin
-            if (h_m_loop > 8'd1) assert (pc == {1'b0, h_instruction[4:0]});
+            if (h_m_loop > 8'd1) assert (pc == h_target);
             else                 assert (pc == h_pc + 6'd1);
         end
 `endif

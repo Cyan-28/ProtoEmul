@@ -166,7 +166,7 @@ the wrong-SAFE-encoding control is detected. Provenance is recorded in
 `build/i2c-combined1/independent-fit.json`. That is reuse of an independent
 reference, not a claim that Claude has accepted the new transaction behaviour.
 
-The [54-entry source manifest](../i2c-combined1-sources.sha256) pins the new program,
+The [54-entry source manifest](../../archive/docs/i2c-combined1-sources.sha256) pins the new program,
 host helper/tests, generator, runner/bench and underlying prototype. The only
 existing source-manifest entry refreshed was the expanded host README, after
 checking its previous hash. All 563 prior entries matched before that edit.

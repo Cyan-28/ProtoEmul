@@ -9,6 +9,8 @@ from cocotb_tools.runner import get_results, get_runner
 ROOT = Path(__file__).resolve().parents[2]
 out, module = Path(sys.argv[1]).resolve(), sys.argv[2]
 only = sys.argv[3] if len(sys.argv) > 3 and sys.argv[3] != "-" else None
+if module == "demo_live_swap":
+    os.environ.setdefault("USB_CLOCK_HZ", "60000000")    # its host timing is worked out for this clock
 rtl = Path(sys.argv[4]).resolve() if len(sys.argv) > 4 else ROOT / "src"
 sys.path.insert(0, str(ROOT / "tests/chip"))
 local = ROOT / ".local-tools/iverilog/ucrt64/bin"

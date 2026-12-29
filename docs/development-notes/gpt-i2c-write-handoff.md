@@ -38,7 +38,7 @@ SAMPLE acceptance. Pin each new result to the actual current sources.
 [Program](../../programs/i2c_write_proto.asm),
 [image generator](../../tools/assembler/generate_i2c_write.py),
 [wire bench](../../src/bench/tb_i2c_write.sv),
-[runner](../../run-i2c-write.ps1).
+[runner](../../archive/run-i2c-write.ps1).
 
 Single controller, ordinary seven-bit address 0x08..0x77, write direction only.
 Local SDA is pin 0, SCL pin 1; unused pins stay released. Every output drives low
@@ -138,7 +138,7 @@ Regression results on this sequencer revision:
   full top at 32-word latches, 16-word latches and 16-word DFFs. This is structural
   evidence, not mapped area, timing or routed closure.
 
-The [42-entry source manifest](../i2c-write-sources.sha256) pins this milestone.
+The [42-entry source manifest](../../archive/docs/i2c-write-sources.sha256) pins this milestone.
 The sequencer SHA-256 is
 `551fb8abeaf04168eb5072da399a961789276d5c62f0a91d2dd2cffbfee0d2a1`;
 the assembler is

@@ -103,7 +103,7 @@ been measured. It may need serialization/sharing when the physical flow runs.
 
 ## 3. Reproduction and evidence
 
-Source list: `loader.f`. Hashes: [loader-sources.sha256](../loader-sources.sha256).
+Source list: `loader.f`. Hashes: [loader-sources.sha256](../../archive/docs/loader-sources.sha256).
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File ./run-loader-smoke.ps1 `

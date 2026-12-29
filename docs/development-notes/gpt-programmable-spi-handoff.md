@@ -111,7 +111,7 @@ python tools/assembler/proto_asm.py programs/spi_master_mode0_proto.asm `
 ```
 
 The SPI runner uses Python image generation, Icarus simulation and Yosys structural
-checks. Sources are pinned in [programmable-spi-sources.sha256](../programmable-spi-sources.sha256).
+checks. Sources are pinned in [programmable-spi-sources.sha256](../../archive/docs/programmable-spi-sources.sha256).
 Logs and generated commands/images are in `build/programmable-spi/`.
 
 All three storage variants pass **557 full-duplex exchanges** and decode **419

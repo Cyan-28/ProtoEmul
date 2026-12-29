@@ -3,8 +3,11 @@ seq16_prove
 seq16_bmc
 seq16_cover
 seq32_prove
+seq48_prove
 seq32_bmc
+seq48_bmc
 seq32_cover
+seq48_cover
 
 [options]
 # k-induction at both configured depths. If prove does not close, the result is
@@ -12,7 +15,9 @@ seq32_cover
 seq16_prove: mode prove
 seq16_prove: depth 14
 seq32_prove: mode prove
+seq48_prove: mode prove
 seq32_prove: depth 14
+seq48_prove: depth 14
 # Cover is the anti-vacuity arm. Every property in seq_fv.sv is an implication,
 # and an unreachable antecedent would pass while checking nothing.
 # The loop-counter property L1 depends on a port-built MIRROR of an internal
@@ -24,34 +29,49 @@ seq32_prove: depth 14
 seq16_bmc: mode bmc
 seq16_bmc: depth 20
 seq32_bmc: mode bmc
+seq48_bmc: mode bmc
 seq32_bmc: depth 20
+seq48_bmc: depth 20
 seq16_cover: mode cover
 seq16_cover: depth 20
 seq32_cover: mode cover
+seq48_cover: mode cover
 seq32_cover: depth 20
+seq48_cover: depth 20
 
 [engines]
-smtbmc bitwuzla
+# Induction does not close at 48 words: it may start with a state that reset cannot lead to.
+seq48_prove: abc pdr
+~seq48_prove: smtbmc bitwuzla
 
 [script]
 seq16_prove: read -formal pe_seq_proto.v
 seq16_cover: read -formal pe_seq_proto.v
 seq16_bmc: read -formal pe_seq_proto.v
 seq32_prove: read -formal pe_seq_proto.v
+seq48_prove: read -formal pe_seq_proto.v
 seq32_cover: read -formal pe_seq_proto.v
+seq48_cover: read -formal pe_seq_proto.v
 seq32_bmc: read -formal pe_seq_proto.v
+seq48_bmc: read -formal pe_seq_proto.v
 seq16_prove: read -formal -DINDUCTION_SAFE_ONLY seq_fv.sv
 seq16_cover: read -formal seq_fv.sv
 seq16_bmc: read -formal seq_fv.sv
 seq32_prove: read -formal -DINDUCTION_SAFE_ONLY seq_fv.sv
+seq48_prove: read -formal seq_fv.sv
 seq32_cover: read -formal seq_fv.sv
+seq48_cover: read -formal seq_fv.sv
 seq32_bmc: read -formal seq_fv.sv
+seq48_bmc: read -formal seq_fv.sv
 seq16_prove: chparam -set PROGRAM_WORDS 16 seq_fv
 seq16_cover: chparam -set PROGRAM_WORDS 16 seq_fv
 seq16_bmc: chparam -set PROGRAM_WORDS 16 seq_fv
 seq32_prove: chparam -set PROGRAM_WORDS 32 seq_fv
+seq48_prove: chparam -set PROGRAM_WORDS 48 seq_fv
 seq32_cover: chparam -set PROGRAM_WORDS 32 seq_fv
+seq48_cover: chparam -set PROGRAM_WORDS 48 seq_fv
 seq32_bmc: chparam -set PROGRAM_WORDS 32 seq_fv
+seq48_bmc: chparam -set PROGRAM_WORDS 48 seq_fv
 seq16_prove: prep -top seq_fv
 # check -assert after prep catches hierarchical references, which the
 # open-source Yosys frontend otherwise turns silently into undriven wires. A
@@ -63,19 +83,28 @@ seq16_bmc: prep -top seq_fv
 seq16_cover: check -assert
 seq16_bmc: check -assert
 seq32_prove: prep -top seq_fv
+seq48_prove: prep -top seq_fv
 seq32_prove: check -assert
+seq48_prove: check -assert
 seq32_cover: prep -top seq_fv
+seq48_cover: prep -top seq_fv
 seq32_bmc: prep -top seq_fv
+seq48_bmc: prep -top seq_fv
 seq32_cover: check -assert
+seq48_cover: check -assert
 seq32_bmc: check -assert
+seq48_bmc: check -assert
 # pe_seq_proto uses an asynchronous reset, so the async reset edge must be
 # modelled before the solver sees it.
 seq16_prove: async2sync
 seq16_cover: async2sync
 seq16_bmc: async2sync
 seq32_prove: async2sync
+seq48_prove: async2sync
 seq32_cover: async2sync
+seq48_cover: async2sync
 seq32_bmc: async2sync
+seq48_bmc: async2sync
 
 [files]
 ../src/prototype/pe_seq_proto.v

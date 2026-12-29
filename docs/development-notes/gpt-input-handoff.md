@@ -73,7 +73,7 @@ input settling alone does not distinguish a data-bit transition from a start bit
 
 ## 2. Developer evidence and reproduction
 
-Sources are pinned in [input-sources.sha256](../input-sources.sha256). The shared
+Sources are pinned in [input-sources.sha256](../../archive/docs/input-sources.sha256). The shared
 `channel.f` and channel/configuration manifests include the new production module.
 `pe_system_fixture` forwards `INPUT_SYNC` and exposes raw inputs/readiness for
 both channels; its default preserves the original fixture behavior.

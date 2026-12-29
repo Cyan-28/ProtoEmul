@@ -6,7 +6,7 @@ constraint that no paid tools are available.
 **Status: superseded in part by measurement.** The suite has since been downloaded,
 extracted and exercised locally. Three advertised tools do not work on this Windows
 host and one toolchain collision produced a false result. See
-[reports/claude-verification-status.md](../reports/claude-verification-status.md)
+[reports/claude-verification-status.md](../archive/reports/claude-verification-status.md)
 section 1 for versions, licences and the actual failures; that report takes
 precedence over the expectations recorded below.
 

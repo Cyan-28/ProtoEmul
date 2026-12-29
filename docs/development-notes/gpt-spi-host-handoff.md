@@ -189,7 +189,7 @@ uses `synth -noabc` followed by explicit library mapping and checks native exit.
 
 Logs, generated synthesis scripts and input hashes are under `build/spi-host/`.
 The final run results are recorded in `build/spi-host/summary.json`. Delivered
-sources are pinned by [spi-host-sources.sha256](../spi-host-sources.sha256).
+sources are pinned by [spi-host-sources.sha256](../../archive/docs/spi-host-sources.sha256).
 
 ## Area and acceptance boundary
 

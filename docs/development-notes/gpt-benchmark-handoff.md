@@ -6,9 +6,9 @@ instruction to get working on GPT's half.
 
 ## 1. Delivered boundary
 
-Top: `pe_storage_shift_benchmark`. Source list: [`benchmark.f`](../../benchmark.f).
+Top: `pe_storage_shift_benchmark`. Source list: [`benchmark.f`](../../archive/benchmark.f).
 Sources and developer smoke test are under [`src/`](../../src/). There is no Git
-revision yet; [`benchmark-sources.sha256`](../benchmark-sources.sha256) identifies
+revision yet; [`benchmark-sources.sha256`](../../archive/docs/benchmark-sources.sha256) identifies
 the delivered RTL, source list, smoke test and runner by SHA-256.
 
 | Variant | `DEPTH` | `USE_LATCHES` | Program bits |
@@ -188,7 +188,7 @@ below omit the common `mingw-w64-ucrt-x86_64-` prefix and `-any.pkg.tar.zst` suf
 | [termcap-1.3.1-7](https://packages.msys2.org/packages/mingw-w64-ucrt-x86_64-termcap) | `17b78eb63e89458a6ae4d56aa1dc357e1decb2f845b29fded79bccdd628d9d41` |
 
 The run also used existing `C:/msys64/ucrt64/bin` runtime DLLs; their hashes are
-recorded separately in [`benchmark-runtime.sha256`](../benchmark-runtime.sha256).
+recorded separately in [`benchmark-runtime.sha256`](../../archive/docs/benchmark-runtime.sha256).
 These local simulator binaries are ignored, not proposed as the project's
 release toolchain. Claude still owns tool/PDK pinning and clean flow reproduction.
 

@@ -165,7 +165,7 @@ reaches the permanent-SDA case before failing the physical-free-bus check.
 All 12 existing assembler tests pass. Core RTL/model regressions were not rerun
 because those sources are unchanged. Logs and `summary.json` are under
 `build/i2c-bus-clear/`; the delivered source manifest is
-[i2c-bus-clear-sources.sha256](../i2c-bus-clear-sources.sha256).
+[i2c-bus-clear-sources.sha256](../../archive/docs/i2c-bus-clear-sources.sha256).
 
 ## Claude follow-up and remaining work
 

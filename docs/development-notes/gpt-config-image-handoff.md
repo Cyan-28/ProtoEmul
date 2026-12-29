@@ -69,7 +69,7 @@ bundle; CRC validity is not protocol correctness.
 ## 3. Reproduction and evidence
 
 Source dependencies use `channel.f`; exact hashes are in
-[config-image-sources.sha256](../config-image-sources.sha256).
+[config-image-sources.sha256](../../archive/docs/config-image-sources.sha256).
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File ./run-config-image-smoke.ps1 `

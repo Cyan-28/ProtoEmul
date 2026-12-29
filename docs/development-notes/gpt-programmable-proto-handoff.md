@@ -146,8 +146,8 @@ python tools/assembler/proto_asm.py programs/uart_tx_8n1_proto.asm `
 The assembler emits source JSON, loader-plan JSON and a simulation `.mem` vector.
 These are not SPI bytes or a board-programming file. The runner defaults to the
 workspace's Python/Icarus installs and keeps their DLL environments separate.
-Sources: [programmable-proto.f](../../programmable-proto.f). Hashes:
-[programmable-proto-sources.sha256](../programmable-proto-sources.sha256).
+Sources: [programmable-proto.f](../../flow/programmable-proto.f). Hashes:
+[programmable-proto-sources.sha256](../../archive/docs/programmable-proto-sources.sha256).
 
 Three assembler tests pass. The sequencer test covers **all 65,536 binary words**
 at each bank depth, plus grants/stalls, accumulator operations, bounds, sticky

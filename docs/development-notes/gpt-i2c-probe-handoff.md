@@ -124,7 +124,7 @@ absence and zero-combinational-loop checks pass for the usual 32-word latch,
 16-word latch and 16-word DFF top variants. The I2C program itself is rejected
 by the assembler at depth 16; it was simulated only at depth 32.
 
-Sources are pinned in [i2c-probe-sources.sha256](../i2c-probe-sources.sha256).
+Sources are pinned in [i2c-probe-sources.sha256](../../archive/docs/i2c-probe-sources.sha256).
 Images and logs are in `build/i2c-probe/`; model and regression runners retain
 their existing build directories. No FPGA was programmed or physical bus measured.
 

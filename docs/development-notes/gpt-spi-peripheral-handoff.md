@@ -50,7 +50,7 @@ Current full-run result: **PASS, 12 variants and three detected mutants**, with
 source inputs unchanged. Its output is
 `build/spi-peripheral-exact-phase-v2-20261006/result.json`. The exhaustive variant
 completed 281 transactions, 16 aborts, 280 received bytes and 1,321 peer UART frames.
-The [source manifest](../spi-peripheral-sources.sha256) pins the reviewed inputs.
+The [source manifest](../../archive/docs/spi-peripheral-sources.sha256) pins the reviewed inputs.
 
 The matrix exercises:
 

@@ -203,7 +203,7 @@ Before edits, all 704 existing source-manifest entries were checked. Preimages
 and their hashes are archived in `build/spi-host-v2/before/` and `baseline.json`.
 Existing manifests were refreshed only for ten explicitly changed files after
 checking their old hashes and rejecting any unexpected edit. The new
-[37-source manifest](../spi-host-lifecycle-sources.sha256) includes the recovery
+[37-source manifest](../../archive/docs/spi-host-lifecycle-sources.sha256) includes the recovery
 generator, its dependencies and the new client/tests. Old numerical results remain
 historical; refreshing a source manifest does not rerun those older tests or proofs. Current core changes
 are the read-only outputs listed above; prior ISA/model proof results are not

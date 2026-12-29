@@ -112,7 +112,7 @@ needs idle/start qualification. Frames arriving during activation may be lost.
 
 ## 4. Validation and reproduction
 
-Files: `runtime.f`; hashes: [runtime-sources.sha256](../runtime-sources.sha256).
+Files: `runtime.f`; hashes: [runtime-sources.sha256](../../archive/docs/runtime-sources.sha256).
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File ./run-runtime-smoke.ps1 `

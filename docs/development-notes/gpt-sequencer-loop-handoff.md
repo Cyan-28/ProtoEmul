@@ -57,7 +57,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./run-seq-loop-area.ps1
 ```
 
 Python 3.11.6, Icarus Verilog 13 and Yosys 0.69+150 were used. Source identity is
-recorded in [seq-loop-sources.sha256](../seq-loop-sources.sha256). Generated vectors
+recorded in [seq-loop-sources.sha256](../../archive/docs/seq-loop-sources.sha256). Generated vectors
 and logs are in `build/seq-model/`, `build/spi-loopN/` and `build/seq-loop-area/`.
 The generator selects the loop template with `--loop --burst-bytes N`; without
 that option, the previous single-byte/unrolled images remain available.

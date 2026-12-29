@@ -80,7 +80,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./run-activation-smoke.ps1 `
   -IcarusBin .local-tools/iverilog/ucrt64/bin -RuntimeBin C:/msys64/ucrt64/bin
 ```
 
-Hashes: [activation-sources.sha256](../activation-sources.sha256). The runner now
+Hashes: [activation-sources.sha256](../../archive/docs/activation-sources.sha256). The runner now
 builds three activation variants and six store comparisons; nonzero tool exits,
 fatal diagnostics or missing PASS markers fail it. Compile uses `-Wall`, with no
 warnings on these runs. Logs are under `build/activation/`.

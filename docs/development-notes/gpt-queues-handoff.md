@@ -1,7 +1,7 @@
 # GPT handoff: channel queues, activation flush, storage reset correction
 
 24 September 2026. Ready for Claude's independent checks. Sources are identified
-by [`queues-sources.sha256`](../queues-sources.sha256). This adds local RTL and tests;
+by [`queues-sources.sha256`](../../archive/docs/queues-sources.sha256). This adds local RTL and tests;
 it does not select a storage depth or establish physical fit.
 
 ## 1. Delivered scope
@@ -10,7 +10,7 @@ it does not select a storage depth or establish physical fit.
   head read, explicit acceptance, count/empty/full status, local reset and flush.
 - [`pe_channel_queues.v`](../../src/pe_channel_queues.v): one channel's byte-wide TX
   and RX queues, program-effect gating, frozen flush policy, and host outcomes.
-- [`queues.f`](../../queues.f): synthesis/simulation source list. These blocks stay
+- [`queues.f`](../../archive/queues.f): synthesis/simulation source list. These blocks stay
   **outside** the unchanged four-bank/control/one-SHIFT benchmark boundary.
 - Developer scoreboard and an actual guard/queue connection test in `src/bench/`.
   Independent acceptance tests remain Claude's responsibility.
@@ -179,7 +179,7 @@ the reset-driven selector/payload movement; physical timing checks are still nee
 
 The prior store hash was
 `ab8ede61474c612781270825f78388eb4967b6c95f1a3ced664dfacef955651b`.
-The current hash is in [`benchmark-sources.sha256`](../benchmark-sources.sha256).
+The current hash is in [`benchmark-sources.sha256`](../../archive/docs/benchmark-sources.sha256).
 The [benchmark contract](gpt-benchmark-handoff.md) now explicitly records F1:
 a low-phase reset may occur after a latch write but before a DFF write. Loader
 invalidation must make all post-reset word contents irrelevant to image validity.

@@ -75,8 +75,8 @@ intervals; no unlimited-throughput or flow-control claim follows.
 
 ## 3. Reproduce the checks
 
-Source list: [fpga-echo.f](../../fpga-echo.f).
-Hashes: [fpga-echo-sources.sha256](../fpga-echo-sources.sha256).
+Source list: [fpga-echo.f](../../archive/fpga-echo.f).
+Hashes: [fpga-echo-sources.sha256](../../archive/docs/fpga-echo-sources.sha256).
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File ./run-fpga-echo-smoke.ps1 `

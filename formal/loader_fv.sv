@@ -67,6 +67,29 @@ module loader_fv #(
         else if (command_accept && operation == BEGIN_IMAGE)
             shadow_expected <= expected_crc;
 
+    // The CRC of everything accepted since BEGIN, worked out here one byte at a time in the usual
+    // software form of CRC-16/CCITT, not with the loader's own function.
+    function [15:0] crc_byte(input [15:0] crc_in, input [7:0] value);
+        reg [7:0] x;
+        begin
+            x = crc_in[15:8] ^ value;
+            x = x ^ (x >> 4);
+            crc_byte = {crc_in[7:0], 8'b0} ^ {x[3:0], 12'b0} ^ {3'b0, x, 5'b0} ^ {8'b0, x};
+        end
+    endfunction
+    function [15:0] crc_16(input [15:0] crc_in, input [15:0] value);
+        crc_16 = crc_byte(crc_byte(crc_in, value[15:8]), value[7:0]);
+    endfunction
+    wire [15:0] identity = {8'ha1, 6'b0, CHANNEL_ID[0], command_bank};
+    wire [15:0] length = IMAGE_WORDS;
+    reg [15:0] shadow_crc = 16'hffff;
+    always @(posedge clk or negedge reset_n)
+        if (!reset_n) shadow_crc <= 16'hffff;
+        else if (command_accept && operation == BEGIN_IMAGE)
+            shadow_crc <= crc_16(crc_16(crc_16(16'hffff, identity), length), image_tag);
+        else if (command_accept && operation == WRITE_WORD)
+            shadow_crc <= crc_16(shadow_crc, word_data);
+
     // ---------------- ASSUMPTIONS (complete list) ----------------
     // A1: start from reset; reset is free afterwards.
     always @(posedge clk) if (!f_past_valid) assume (!reset_n);
@@ -134,6 +157,8 @@ module loader_fv #(
             // BEGIN. Uses the port mirror, hence bounded only.
             if (image_ready && !$past(image_ready))
                 assert (crc == shadow_expected);
+            // LD12: and that CRC really covers the bank, the length, the tag and every word accepted.
+            assert (crc == shadow_crc);
         end
 
         // LD10: reset invalidates both banks, so nothing survives a local reset

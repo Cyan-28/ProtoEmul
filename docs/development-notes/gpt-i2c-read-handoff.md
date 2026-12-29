@@ -47,7 +47,7 @@ lifecycle state, not an assumption that the header uniquely identifies an addres
 
 - [Program](../../programs/i2c_read1_proto.asm) and
   [CRC-valid image generator](../../tools/assembler/generate_i2c_read1.py).
-- [Wire bench](../../src/bench/tb_i2c_read1.sv) and [runner](../../run-i2c-read1.ps1).
+- [Wire bench](../../src/bench/tb_i2c_read1.sv) and [runner](../../archive/run-i2c-read1.ps1).
 - [Host request/response helper](../../tools/host/i2c_read1.py), with no device access.
 
 SDA is local pin 0, SCL pin 1; other pins remain released. Synchronized input is
@@ -70,7 +70,7 @@ electrical timing qualification remain separate work.
 
 ## Claude review observed before this change
 
-Section 4v of [Claude's report](../../reports/claude-verification-status.md) now
+Section 4v of [Claude's report](../../archive/reports/claude-verification-status.md) now
 records an independent resolved-bus **write-address probe**: four ACK/NACK probes
 per run, both 32-word storage types, with/without target stretching and a broken
 bus-feedback negative control. It explicitly excludes read/data traffic and
@@ -186,7 +186,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./run-i2c-read1.ps1 -Mutatio
 powershell -NoProfile -ExecutionPolicy Bypass -File ./run-seq-model.ps1 -Mutations
 ```
 
-The [45-entry manifest](../i2c-read-sources.sha256) pins the read implementation,
+The [45-entry manifest](../../archive/docs/i2c-read-sources.sha256) pins the read implementation,
 assembler/model, host helper and tests. Sequencer SHA-256:
 `eb786f202bff85e7f388e17ee8ebe26b54152089f8d9b33f61bfe29adcbba425`.
 Assembler SHA-256:

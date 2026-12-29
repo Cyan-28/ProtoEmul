@@ -48,7 +48,7 @@ enforces the rest:
    must match before the bank can be used.
 2. The host asks for the swap and gives a time limit.
 3. The swap happens only while `SAFE` holds and the channel's transfers and packets have
-   finished. The pins hold their levels throughout.
+   finished. We call the logic that checks this the guard. The pins hold their levels throughout.
 4. If no safe point comes in time, the host's choice applies. Either the swap is cancelled and the old
    program carries on as if nothing had been asked, or the channel stops with an error, which can
    cut a transaction short. A new program never takes over in the middle of one.
@@ -166,11 +166,11 @@ improve it. The program store is latches, not SRAM, so that a jump costs no extr
 
 No single method was trusted. In rough order of how much each one found:
 
-- **Tests at the chip's pins.** Each protocol talks to a peer written from the published
-  protocol, not from our program. The USB peer enumerates the device at 1.5% fast
+- **Tests at the chip's pins.** Each protocol talks to a simulated device at the other end, its peer, written from the published
+  protocol and not from our program. The USB peer enumerates the device at 1.5% fast
   and slow, damages packets and loses acknowledgements. The I2C tests measure every edge of the
   five transfer programs against the specification's limits, in both modes and at 20 and 60 MHz.
-- **An outside judge.** Peers that we wrote could share our misunderstandings. So the wires are also recorded and decoded by
+- **Other people's decoders.** Peers that we wrote could share our misunderstandings. So the wires are also recorded and decoded by
   [sigrok](https://sigrok.org), logic analyser software we had no part in. It reads the right data from UART, SPI, I2C, both USB speeds, CAN, JTAG,
   SWD, 1-Wire, MDIO, PS/2, WS2812, infrared, LIN, DMX512, MIDI and Modbus. `tests/decode.py` compares it with what each test sent. It has no
   10BASE-T decoder, so for Ethernet we turn the wire into bytes ourselves and [Wireshark](https://www.wireshark.org) judges the frames:
@@ -178,14 +178,14 @@ No single method was trusted. In rough order of how much each one found:
   a wrong bit.
 - **Random tests.** Random programs, inputs, packets, resets and swaps are compared with a separate
   model. The USB host code runs against 2,000 random timings.
-- **Formal proofs.** The swap guard, pin driver, loader, timer, storage and packet queue are
-  proven with no time limit, some at smaller sizes than the chip's: storage at 16 and 32 words, and the
-  guard with a short deadline counter. The assembled channel and the full instruction set
-  are checked for a fixed number of clocks from reset, 18 and 10. The line engine and the whole chip are not proven.
+- **Formal proofs.** The program store and the basic instructions are proven at the chip's 48 words, with no time limit.
+  So are the swap guard, loader, timer, pin driver and packet queue, and one whole channel, but with
+  shorter counters, queues and programs than the chip's. The full instruction set is checked only for 10 clocks from reset.
+  The line engine and the whole chip are not proven. `python formal/prove.py --list` gives every claim.
 - **Planted bugs.** A test that cannot fail is worth nothing, so faults are planted in the
-  hardware, the programs and the peers to see that the tests object.
+  hardware, the programs and the peers to see that the tests and proofs object.
 - **Independent review.** Four times, a separate AI session was asked to break the design with
-  tests of its own.
+  tests of its own. The section below has the worst of what they found.
 - **The finished netlist.** This checks function, not speed. The Tiny Tapeout flow runs UART, SPI and a live swap on the gates, and
   full-speed USB beside Ethernet in both directions, both at 60 MHz.
 
@@ -201,6 +201,9 @@ No single method was trusted. In rough order of how much each one found:
 - A last bug hunt, by another fresh session, found two faults in Ethernet reception. A good packet was reported as bad if the program
   looked one bit time late, and the end of a quiet line could be taken for the end of the next packet. Our Ethernet program was
   written in a way that avoided both, so every test had passed. Two lines of hardware fixed them, and the layout was done again.
+- The proof of the guard did not notice when we made the guard ignore `SAFE`. It covered deadlines, pins and vetoes, but nobody had
+  written down the main rule. The loader's proof had a similar hole: it trusted the CRC that it was meant to check. The hardware was
+  right in both cases. Both rules are now proven, and 19 planted faults check the proofs.
 - A formal check found that a conditional jump could overwrite the loop counter. No
   simulation had noticed.
 - The I2C programs passed every functional test while changing data 50 ns after the clock fell, where
@@ -242,7 +245,7 @@ replacing running logic, comes from the author's MSc thesis on a reconfigurable 
 
 ## Try it
 
-With Python, `cocotb` 2.1.0 and Icarus Verilog:
+With Python, `cocotb` 2.1.0 and Icarus Verilog. The first four take one to five minutes each, and the last about 45 minutes on four processors:
 
 ```sh
 python tests/chip/run.py out/usb test_usb_keyboard      # the chip as a USB keyboard

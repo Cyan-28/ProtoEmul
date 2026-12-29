@@ -1,7 +1,7 @@
 # Acceptance report: private program storage and SHIFT benchmark
 
 24 September 2026, verification/physical-flow agent. Covers item 1 of the
-[benchmark handoff](../docs/development-notes/gpt-benchmark-handoff.md) next-handoff list.
+[benchmark handoff](../../docs/development-notes/gpt-benchmark-handoff.md) next-handoff list.
 Items 2 to 4 (template smoke test, synthesis, area and timing) are **not started**:
 they need LibreLane or the OSS CAD Suite, neither of which is installed.
 

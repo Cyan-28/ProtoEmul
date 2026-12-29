@@ -14,7 +14,7 @@
 //      only while execution is allowed, because the sequencer emits them from an
 //      accepted instruction.
 // Everything else is unconstrained, including illegal combinations of requests.
-// Small widths shorten the run; results are bounded to the depth in channel.sby.
+// Small widths make the proof possible. It has no time limit.
 module channel_fv #(parameter integer TENTATIVE = 0) (input wire clk, input wire reset_n);
     (* anyseq *) wire load_command, load_bank, commit, enable;
     (* anyseq *) wire [1:0] load_operation, flush, width;

@@ -95,7 +95,7 @@ paths free of combinational feedback.
 
 ## 4. Reproduction and evidence
 
-Source list: `channel.f`. Hashes: [channel-sources.sha256](../channel-sources.sha256).
+Source list: `channel.f`. Hashes: [channel-sources.sha256](../../archive/docs/channel-sources.sha256).
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File ./run-channel-smoke.ps1 `

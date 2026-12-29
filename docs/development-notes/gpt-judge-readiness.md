@@ -27,7 +27,7 @@ has 23 violations: 21 shorts and two spacing errors. Neither count is waived.
 
 The pinned OpenROAD reads `05-openroad-detailedrouting/drt_iter5.odb` successfully:
 16,809 instances, 16,644 nets, 16,637 wired nets, 146,872 guides and 105 antenna
-diodes. [recover-cmos5l-snapshot.py](../../recover-cmos5l-snapshot.py) verifies native
+diodes. [recover-cmos5l-snapshot.py](../../archive/recover-cmos5l-snapshot.py) verifies native
 input hashes and current RTL, then starts a fresh DRT search from that geometry.
 An ODB snapshot does not preserve the router's entire in-memory search state;
 iteration numbers restart and convergence still needs observation. The
@@ -76,9 +76,9 @@ property. Claude-owned files remain unchanged.
 
 ## 5 October: explicit latch timing and client acceptance
 
-The [per-corner audit](../../audit-cmos5l-corners.py) now accepts a checkpoint step,
+The [per-corner audit](../../archive/audit-cmos5l-corners.py) now accepts a checkpoint step,
 an extra reporting hook and a memory limit. Its new
-[latch hook](../../cmos5l-latch-audit.tcl) changes no constraints or exceptions. The
+[latch hook](../../archive/cmos5l-latch-audit.tcl) changes no constraints or exceptions. The
 pinned flow's standard reports include latch paths, but do not explicitly emit
 clock-gating, pulse-width, recovery and removal checks together; this hook does.
 
@@ -93,7 +93,7 @@ setup and one hold path for every latch. No clock-check violation is reported.
 | Typical 1.20 V, 25 C | 47.62 | 0.2933 | 49.4270 | 0 / 0 / 78 |
 | Slow 1.08 V, 125 C | 46.38 | 0.6636 | 49.2277 | **19 / 0 / 78** |
 
-The [latch report inspector](../../inspect-cmos5l-latches.py) checks endpoint counts,
+The [latch report inspector](../../archive/inspect-cmos5l-latches.py) checks endpoint counts,
 launch/capture clocks, setup/hold coverage, finite nonnegative slack and explicit
 clock-check reports. Its four fault controls reject a missing endpoint, an
 unclocked path, negative hold slack and absent pulse-width evidence. OpenSTA's
@@ -292,7 +292,7 @@ The UTC run tag corresponds to 4 October in London. The new container is
 briefly during pin access, confirming that the invalid-thread fallback is gone.
 No speedup or physical pass is inferred from that observation.
 
-The [continuation helper](../../resume-cmos5l-routing.ps1) checks the template result,
+The [continuation helper](../../archive/resume-cmos5l-routing.ps1) checks the template result,
 the 22 staged/current RTL files, the waiver file and the reviewed storage digests.
 It refuses a second concurrent CMOS5L build in the approximately 2 GiB VM. It
 creates a new run and writes `reroute-result.json` with RUNNING/EXITED status,
@@ -316,7 +316,7 @@ timing, DRC and LVS are still pending.
 python inspect-cmos5l.py build/cmos5l-preflight/full-chip/src/runs/route_20261003T234925Z --out build/cmos5l-preflight/reroute-saved-checks.json
 ```
 
-[The inspector](../../inspect-cmos5l.py) requires the completion marker, final physical
+[The inspector](../../archive/inspect-cmos5l.py) requires the completion marker, final physical
 metrics, a completed post-routing STA stage, and separate setup/hold reports for
 every configured corner. It cross-checks those reports against both post-STA and
 final metrics, lists missing/failed checks and names skipped steps. An incomplete
@@ -344,7 +344,7 @@ fresh timing containers completed normally. The exact cause of the Docker stall
 is not established. `environment-interruption-20261004.json` records the evidence;
 the interrupted run's exit 125 is an environment interruption, not a design verdict.
 
-[The corner audit](../../audit-cmos5l-corners.py) reuses the same step-43 database and
+[The corner audit](../../archive/audit-cmos5l-corners.py) reuses the same step-43 database and
 constraints, runs one named corner per fresh container, bounds execution, and
 checks all twelve checkpoint/config input digests afterward. It reads each step's
 fresh metrics rather than inherited values. All three tools exit zero:
@@ -367,7 +367,7 @@ SPI host. Reported transitions are 2.573684 ns at the driver and 2.576354 ns at
 the receiver, against a 2.507400 ns limit. This is a measured electrical repair
 target; it is not an ISA defect or evidence that latch storage must be abandoned.
 
-The [native-workspace packager](../../stage-cmos5l-native.py) collected 37 source,
+The [native-workspace packager](../../archive/stage-cmos5l-native.py) collected 37 source,
 constraint and checkpoint dependencies into a 50,104,320-byte archive. Their
 hashes were checked again inside Docker volume
 `hwjane-cmos5l-work-0ccfe201a9c6b635`. The long-running tools now use Linux volumes
@@ -415,7 +415,7 @@ proof runs by GPT. Each starts from reset; free interface inputs explore races.
 See the actual [guard](../../formal/guard_fv.sv), [pin](../../formal/pinbank_fv.sv),
 [queue](../../formal/queues_fv.sv) and [sequencer](../../formal/seq_fv.sv) assertions.
 These seven task passes do not complete any whole-system P1-P10 obligation.
-Claude's [broader inventory](../../reports/claude-verification-status.md) includes
+Claude's [broader inventory](../../archive/reports/claude-verification-status.md) includes
 storage and bounded integration results, with their own restrictions. In
 particular, these seven tasks do not establish the deployed store or the newest
 SPI-host revision. The later deployed-store component proof and its remaining

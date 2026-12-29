@@ -1,12 +1,14 @@
 # Protocol Emulator ASIC
 
+[![Tests](https://github.com/Cyan-28/ProtoEmul/actions/workflows/test.yaml/badge.svg)](https://github.com/Cyan-28/ProtoEmul/actions/workflows/test.yaml) [![Layout](https://github.com/Cyan-28/ProtoEmul/actions/workflows/gds.yaml/badge.svg)](https://github.com/Cyan-28/ProtoEmul/actions/workflows/gds.yaml) [![Proofs](https://github.com/Cyan-28/ProtoEmul/actions/workflows/proofs.yaml/badge.svg)](https://github.com/Cyan-28/ProtoEmul/actions/workflows/proofs.yaml) [![sigrok and Wireshark](https://github.com/Cyan-28/ProtoEmul/actions/workflows/decode.yaml/badge.svg)](https://github.com/Cyan-28/ProtoEmul/actions/workflows/decode.yaml)
+
 A small chip whose serial interfaces are programs. It has two channels of four pins. Load a program over
 SPI and a channel becomes a UART, an I2C controller, a USB keyboard or a 10 Mbit/s Ethernet link for short messages. Load another
 while the chip runs and it becomes something else, without disturbing the other channel.
 
 It is built for the
 [Jane Street protocol emulator competition](https://blog.janestreet.com/protocol-emulator-asic-competition/)
-on IHP's 130 nm CMOS5L process through Tiny Tapeout, in 8x4 tiles with one 60 MHz clock.
+on IHP's 130 nm CMOS5L process through Tiny Tapeout, in 8x4 tiles (1.2 mm²) with one 60 MHz clock.
 
 **[Read the write-up](docs/write-up.md)** for how it works, how it was checked and what it cannot do.
 
@@ -49,12 +51,12 @@ equipment.
 
 | Check | Result |
 |---|---|
-| Tiny Tapeout layout, precheck and gate-level test | Pass for commit `44b6f9b`, whose hardware is the same as this version's |
-| Timing at 60 MHz | Met in every corner: setup 2.94 ns to spare, hold 0.005 ns |
+| Tiny Tapeout layout, precheck and gate-level test | [Pass](https://github.com/Cyan-28/ProtoEmul/actions/runs/52429078871). Since that build, `44b6f9b`, only documents, tests and proofs have changed |
+| Timing at 60 MHz | Met in every corner: setup 2.94 ns to spare, hold 0.005 ns. The figures are on the same page |
 | Area | 57% of 8x4 tiles used |
 | Tests at the chip's pins | Pass: every protocol, random programs and swaps, poor USB and Ethernet signals |
-| Outside judges | sigrok decodes 16 protocols from recorded pins; Wireshark accepts the Ethernet frames |
-| Formal proofs | Swap guard, loader, storage, timer and queues. The line engines and the whole chip are not proven |
+| Other people's decoders | sigrok decodes 16 protocols from recorded pins; Wireshark accepts the Ethernet frames |
+| Formal proofs | Swap guard, loader, program store, timer, queues, and one channel at reduced size. The line engines and the whole chip are not proven |
 
 The gate-level test checks function, not speed, because its cells have no delay. The
 [verification plan](docs/verification-plan.md) says what each check covers and what it does not.
@@ -73,11 +75,19 @@ python tests/chip/run.py out/demo demo_live_swap     # record the picture above
 bash tests/run_all_chip.sh 4                         # every chip, engine and host-code test, 4 at a time
 ```
 
-The formal proofs also need the OSS CAD Suite: `. flow/env.sh && sh flow/run_all.sh`. That script was written for
-Windows with MSYS2, and reports tools it cannot find as skipped.
+The demo takes about half a minute, and all the tests about 45 minutes on four processors. On Windows, put Icarus Verilog's folder
+ahead of Git's on `PATH`; otherwise it can crash on exit after a test has passed.
 
-These tests replace the latch program store with flip-flops, so they say nothing about the latches. That rests on
-the proofs and the gate-level test.
+The formal proofs need the [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build), and take about four minutes:
+
+```sh
+export OSSCAD_ROOT=/path/to/oss-cad-suite
+python formal/prove.py             # each proof, with what it claims and how far
+python formal/prove.py --faults    # plant faults in the hardware; the proofs must fail
+```
+
+On the chip, programs are stored in latches. The simulations use flip-flops there instead, so it is the proofs and the
+gate-level test that check the latches.
 
 To write a program for a new protocol, start with [Adding a protocol](docs/new-protocol.md), a worked example.
 [Protocols added after the hardware was fixed](docs/surprise-protocols.md) has more, with their pitfalls.
@@ -92,9 +102,9 @@ To write a program for a new protocol, start with [Adding a protocol](docs/new-p
 | `tools/` | The assembler and the host software |
 | `test/` | The Tiny Tapeout test, also run on the finished gates |
 | `tests/chip/`, `tests/line/` | Tests at the chip's pins, and of the line engine alone |
-| `formal/`, `flow/` | Proofs, and scripts for proofs, synthesis and planted faults |
-| `model/` | A Python model of the processor, checked against the hardware |
+| `formal/` | Proofs |
 | `docs/` | The documents below |
+| `archive/`, `flow/` | Scripts and reports from earlier stages, and two that the tests still use |
 
 - [Write-up](docs/write-up.md): **start here**
 - [Architecture](docs/architecture.md)

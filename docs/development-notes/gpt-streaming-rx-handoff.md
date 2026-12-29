@@ -77,7 +77,7 @@ Expected bytes and overflow acceptance come from the stimulus and host schedule,
 not the DUT's shift register, drop signal or GPT execution model. A separate wire
 decoder continues to check every acknowledged peer TX byte.
 
-Source identity: [streaming-rx-sources.sha256](../streaming-rx-sources.sha256).
+Source identity: [streaming-rx-sources.sha256](../../archive/docs/streaming-rx-sources.sha256).
 
 ## Developer evidence
 

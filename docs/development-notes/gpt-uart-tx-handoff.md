@@ -12,8 +12,8 @@ image-swap implementation. No storage-depth decision or physical-fit claim follo
   queues, guard, DIV, CNT, SHIFT and the registered TX output.
 - [`pe_pin_bank.v`](../../src/pe_pin_bank.v): reusable fixed-width local pin registers,
   write masks, hold priority, high-impedance reset and open-drain write handling.
-- [`uart-demo.f`](../../uart-demo.f): complete source list.
-- [`uart-demo-sources.sha256`](../uart-demo-sources.sha256): source and test identities.
+- [`uart-demo.f`](../../archive/uart-demo.f): complete source list.
+- [`uart-demo-sources.sha256`](../../archive/docs/uart-demo-sources.sha256): source and test identities.
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File ./run-uart-demo.ps1 `

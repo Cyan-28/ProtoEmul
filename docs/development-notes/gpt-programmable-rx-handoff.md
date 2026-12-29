@@ -115,7 +115,7 @@ configuration. The serial stimulus derives expected bytes directly from the
 requested input bytes; it does not use the execution model or private SHIFT data
 as its payload oracle. The peer decoder samples its output wire independently.
 
-Source identity: [programmable-rx-sources.sha256](../programmable-rx-sources.sha256).
+Source identity: [programmable-rx-sources.sha256](../../archive/docs/programmable-rx-sources.sha256).
 Existing manifests referencing changed GPT sources are refreshed too; this does
 not turn a historical proof/area report into evidence for the new revision.
 

@@ -64,7 +64,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./run-spi-burst.ps1 -Bytes 4
 The runner uses Python and Icarus. It loads CRC-valid generated images through
 the real loader, bank store and activation path into the programmable top.
 Logs and images are in `build/spi-burst2/` and `build/spi-burst4/`.
-Sources are pinned in [spi-burst-sources.sha256](../spi-burst-sources.sha256).
+Sources are pinned in [spi-burst-sources.sha256](../../archive/docs/spi-burst-sources.sha256).
 
 | Bytes per CS | Storage | Checks | RX bytes checked | Completed transactions | Peer UART frames |
 |---|---|---:|---:|---:|---:|
@@ -107,7 +107,7 @@ remains open.
 
 ## Review of Claude's latest evidence
 
-GPT reviewed [Claude's status report](../../reports/claude-verification-status.md)
+GPT reviewed [Claude's status report](../../archive/reports/claude-verification-status.md)
 sections 4r, 4s and 4u, the saved program-fit/SPI logs and the area summary on
 29 September. These are artifact checks, not fresh reruns of Claude's suite.
 The current concatenated 18-file RTL digest is

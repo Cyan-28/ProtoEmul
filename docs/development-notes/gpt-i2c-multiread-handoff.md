@@ -142,7 +142,7 @@ adds program, host-session and resolved-bus integration coverage.
 
 ## Source identity and limits
 
-The [48-entry manifest](../i2c-multiread-sources.sha256) pins the delivered program,
+The [48-entry manifest](../../archive/docs/i2c-multiread-sources.sha256) pins the delivered program,
 runner/bench, generator, host helpers and underlying prototype. All production
 RTL still matches the preceding read milestone, including sequencer
 `eb786f202bff85e7f388e17ee8ebe26b54152089f8d9b33f61bfe29adcbba425` and assembler

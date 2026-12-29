@@ -43,7 +43,7 @@ has been performed.
   concurrent execution. These test the host checker and cannot establish an RTL
   or board PASS.
 - Pinned pySerial 3.5 dependency; instructions and physical test limitations are
-  in the host README. Source hashes are in [uart-host-sources.sha256](../uart-host-sources.sha256).
+  in the host README. Source hashes are in [uart-host-sources.sha256](../../archive/docs/uart-host-sources.sha256).
 
 pySerial 3.5 is installed locally under `.local-tools/uart-host`; its wheel SHA256
 is `c4451db6ba391ca6ca299fb3ec7bae67a5c55dde170964c7a14ceefec02f2cf0`, checked against

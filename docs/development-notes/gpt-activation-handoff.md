@@ -94,7 +94,7 @@ fixture, and complete-channel runtime reset remains to connect.
 
 ## 4. Reproduction and evidence
 
-Source list: `activation.f`. Hashes: [activation-sources.sha256](../activation-sources.sha256).
+Source list: `activation.f`. Hashes: [activation-sources.sha256](../../archive/docs/activation-sources.sha256).
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File ./run-activation-smoke.ps1 `

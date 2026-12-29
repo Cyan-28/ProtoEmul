@@ -7,15 +7,15 @@ did not change RTL; the subsequent receive extension changes the provisional ISA
 
 ## Delivered
 
-- [Python model](../../model/seq_proto.py): PC, 32-bit accumulator, instruction
+- [Python model](../../archive/model/seq_proto.py): PC, 32-bit accumulator, instruction
   decoding, offers, accepted retirements, initialization and sticky traps.
-- [Model tests](../../model/test_seq_proto.py): encoding counts, all 256 UART frame
+- [Model tests](../../archive/model/test_seq_proto.py): encoding counts, all 256 UART frame
   values, stalls, bounds, reset, operand fields and trace-file reproducibility.
-- [Trace generator](../../model/generate_seq_traces.py) and
+- [Trace generator](../../archive/model/generate_seq_traces.py) and
   [RTL comparison bench](../../src/bench/tb_seq_model.sv): compare every sequencer
   output before and after each rising edge with identical supplied inputs.
-- [Runner](../../run-seq-model.ps1) and
-  [source hashes](../seq-model-sources.sha256).
+- [Runner](../../archive/run-seq-model.ps1) and
+  [source hashes](../../archive/docs/seq-model-sources.sha256).
 
 `Sequencer(depth=16)` supports 16- and 32-word banks. `cycle(Inputs(...))`
 returns `(before, after)` dictionaries. The caller supplies the instruction,
@@ -130,7 +130,7 @@ paired-mode output; timer/phase behavior is tested separately in the actual runt
 ## Review of Claude's new area finding
 
 The saved report initially reviewed predated the programmable prototype. During
-this work Claude updated [its report](../../reports/claude-verification-status.md),
+this work Claude updated [its report](../../archive/reports/claude-verification-status.md),
 section 4r, at 17:28 on 25 September. It now measures the programmable top and
 reports a suite rerun against the additive `pe_channel` outputs. Earlier sections
 still describe the sequencer as missing; section 4r supersedes that historical

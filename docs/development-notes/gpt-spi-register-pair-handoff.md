@@ -18,7 +18,7 @@ live sensor measurements, arbitrary register addresses or host-serviced response
 **PASS:** 12 native variants, three detected program mutants, the Python-host
 demo and its wrong-register control. All input sources stayed unchanged.
 Evidence: `build/spi-register-pair-full-20261006/result.json` and
-`host/summary.json`; the [source manifest](../spi-register-pair-sources.sha256)
+`host/summary.json`; the [source manifest](../../archive/docs/spi-register-pair-sources.sha256)
 pins the reviewed inputs. The exhaustive variant completes 295 reads, 32 aborts
 and 2,643 decoded UART peer frames. The host demo completes three image uploads,
 seven register reads and three UART frames; its two start intervals both measure

@@ -82,7 +82,7 @@ Artifacts include `compile.log`, `demo.log`, `wire.log`, `summary.json`, the
 compiled `bridge.vvp`, and `run-summary.json`. The last records commands, all RTL
 and file-list inputs, client/assembler/bench sources, executable hashes, compiled
 simulation hash and the demo-summary hash. See also
-[the source manifest](../spi-client-rtl-sources.sha256).
+[the source manifest](../../archive/docs/spi-client-rtl-sources.sha256).
 
 ## Transport boundary and limits
 

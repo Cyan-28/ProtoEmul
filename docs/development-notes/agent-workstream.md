@@ -19,7 +19,7 @@ allocation. That planning content is unchanged and still accurate as an allocati
 is not a status report and was never meant to be read as one.**
 
 The live record is
-[reports/claude-verification-status.md](../../reports/claude-verification-status.md). That
+[reports/claude-verification-status.md](../../archive/reports/claude-verification-status.md). That
 file, not this one, carries every result, every digest and every stated limitation. This
 section is deliberately a pointer plus a summary: duplicating the report here would just
 create a second thing to go stale, which is the problem this section is fixing.

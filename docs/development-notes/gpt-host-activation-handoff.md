@@ -14,7 +14,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File ./run-host-activation-smoke.
 The runner generates vectors using the existing Python packer, compiles the real
 system fixture with Icarus, and runs the three storage variants. All generated
 files/logs stay in `build/host-activation/`. Source hashes are recorded in
-[host-activation-sources.sha256](../host-activation-sources.sha256).
+[host-activation-sources.sha256](../../archive/docs/host-activation-sources.sha256).
 
 | Program storage | Assertions | Result |
 |---|---:|---|

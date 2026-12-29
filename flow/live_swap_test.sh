@@ -90,7 +90,7 @@ run_variant() {
       -Ptb_claude_live_swap.DEPTH="$DEPTH" \
       -Ptb_claude_live_swap.USE_LATCHES="$LATCH" \
       -Ptb_claude_live_swap.PERIOD="$PERIOD" \
-      -o "$VVP" -c programmable-proto.f tests/tb_claude_live_swap.sv \
+      -o "$VVP" -c flow/programmable-proto.f tests/tb_claude_live_swap.sv \
       > "$OUT/$TAG.build.log" 2>&1
   IVL_RC=$?
   if [ "$IVL_RC" -ne 0 ] || [ ! -s "$VVP" ]; then

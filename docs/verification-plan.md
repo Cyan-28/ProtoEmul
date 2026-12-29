@@ -6,15 +6,19 @@ here, as of 29 December 2026. The plan itself follows unchanged, except for sect
 
 **Done**
 
-- *Parts, proven without a time limit:* the swap guard, pin driver, image loader, bit timer, input
-  path and activation controller, storage (16 and 32 words, also as latches), the packet queue, and the basic
-  instructions with 16 and 32 words.
-- *Parts, checked to a fixed number of clocks only:* the assembled channel with its packet
-  queues (18 clocks) and the extended instruction set with 32, 48 and 64 words (10 clocks).
+- *Proven without a time limit, at the chip's 48 words:* the program store with its latches, instruction fetch, and the basic
+  instructions.
+- *Proven without a time limit, at a reduced size:* the swap guard (3-bit deadline), image loader (4 words), long programs (16
+  words), packet queue (4 bytes), and one assembled channel (one-word program, 2-byte queues, 3-bit timers). The bit
+  timer, pin driver, input path and activation controller are proven too.
+- *Checked for 10 clocks from reset only:* the full instruction set.
+- *Do the proofs notice bugs?* `python formal/prove.py --faults` plants 19 faults in the hardware, and a proof fails for each.
+  Before 29 December the guard's proof did not say that a swap needs a `SAFE`, and the loader's did not check how the CRC
+  is worked out. Both do now.
 - *Simulation:* swap of one channel with unchanged pin timing on the other, a real Python client on
   the SPI pins with injected faults, and independent decoders for UART, SPI, I2C, USB, Ethernet and
   the [other protocols](surprise-protocols.md). Random programs, packets, resets and swaps run on the whole chip.
-- *An outside judge:* sigrok, logic analyser software written by others, decodes 20 recordings of the pins, and
+- *Other people's decoders:* sigrok, logic analyser software written by others, decodes 20 recordings of the pins, and
   `tests/decode.py` compares them with what the tests sent. It covers every protocol here except Ethernet, for which it has no
   decoder. There our own code turns the wire into bytes, and Wireshark judges ten frames that the chip sent, six that it accepted, and damaged copies. For PS/2 it follows only the keyboard's side, and for DMX512 only the first frame.
 - *What the swap guard prevents:* measured at 40 moments in an I2C write, with and without it
@@ -27,13 +31,12 @@ here, as of 29 December 2026. The plan itself follows unchanged, except for sect
 - No property P1 to P10 is proven for the whole chip. In particular there is no proof that the two
   complete channels are isolated, only proofs of the storage and simulation of the rest.
 - The packet line engine has no formal proof, only simulation.
-- The guard is proven with a 3-bit watchdog, and the older queue at depths 1 to 3.
 - Most safe-flag and swap-offset cases in sections 3 and 4 were run for some programs, not all.
-- The chip-pin tests on RTL use flip-flops in place of the latch store. Latch timing rests on layout analysis.
+- The simulations of the source use flip-flops in place of the latch store. Latch timing rests on layout analysis.
 - Nothing has run on a board or with a real device.
 
-Scope and results are in the [status report](../reports/claude-verification-status.md), which covers the
-work up to October, and [judge readiness](development-notes/gpt-judge-readiness.md).
+Every proof, with what it claims, is listed by `python formal/prove.py --list`, and GitHub runs them on each push. Reports from before
+December describe an earlier chip and are in the [archive](../archive/README.md).
 
 Tools are constrained to open-source and free alternatives; the selection and the
 authoring rules it forces are in the
@@ -291,7 +294,7 @@ including latch and reset behaviour.
 
 **Superseded.** The table below records the 16 September read-only inventory. Tools
 have since been installed and run locally; see
-[reports/claude-verification-status.md](../reports/claude-verification-status.md)
+[reports/claude-verification-status.md](../archive/reports/claude-verification-status.md)
 for the current toolchain, versions, licences and Windows failures.
 
 Re-inspected 16 September 2026 by the verification/physical-flow agent. Read-only

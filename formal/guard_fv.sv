@@ -69,6 +69,14 @@ module guard_fv #(
     // commit/effect/SAFE races, malformed commits with image_ready low, a zero
     // timeout, and activation responses outside HELD, remains unconstrained.
 
+    // Is a SAFE in force? Written from the rule in docs/instruction-set.md: SAFE holds from the clock it
+    // is accepted until the program or its transfer does anything, or the channel stops running.
+    reg f_declared = 1'b0;
+    always @(posedge clk or negedge reset_n)
+        if (!reset_n) f_declared <= 1'b0;
+        else if (instr_acc || auto_acc || revoke || !quiescent || capture || timed_out || held_s) f_declared <= 1'b0;
+        else if (safe_acc) f_declared <= 1'b1;
+
     // ---------------- SAFETY PROPERTIES ----------------
     always @(posedge clk) begin
         if (reset_n) begin
@@ -95,6 +103,12 @@ module guard_fv #(
             // P9b: a boundary is only ever captured while autonomous work is
             // quiescent, so activation cannot land on top of pending work.
             if (capture) assert (quiescent);
+
+            // P_SAFE: the promise of the whole design. A swap happens only while a SAFE is in
+            // force, and as soon as one is. Nothing else sets or keeps the flag.
+            if (drain_s) assert (capture == (quiescent && (f_declared || safe_acc)));
+            assert (safe_s == f_declared);
+            if (safe_acc) assert (safe_request && execution_enable && quiescent);
 
             // P9c: capture only happens for an accepted update, never idly.
             // The commit's own clock is too early: see pe_safe_drain.

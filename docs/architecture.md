@@ -196,8 +196,8 @@ finished or cut short by that engine.
 - That the line engine suits the new program. Its settings belong to the channel, not to the image,
   and most can be changed only while the engine is off.
 
-The guard is proven without a time limit, with a shortened deadline counter, and the assembled
-channel is checked for 18 clocks from reset. There is no proof covering the whole chip; the other
+The guard is proven without a time limit, with a shortened deadline counter. So is one
+assembled channel, with a one-word program, two-byte queues and short timers. There is no proof covering the whole chip; the other
 channel's undisturbed timing is tested in simulation. See the [verification
 plan](verification-plan.md).
 

@@ -84,8 +84,8 @@ protocol output pin.
 
 ## 3. Open-source reproduction and evidence
 
-Sources: [uart-rx-demo.f](../../uart-rx-demo.f).
-Exact source/test identities: [uart-rx-sources.sha256](../uart-rx-sources.sha256).
+Sources: [uart-rx-demo.f](../../archive/uart-rx-demo.f).
+Exact source/test identities: [uart-rx-sources.sha256](../../archive/docs/uart-rx-sources.sha256).
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File ./run-uart-rx-demo.ps1 `

@@ -97,7 +97,7 @@ final four simulations compile and run without those errors.
 Two temporary mutation checks are under `build/host-image/`: removing the RTL CRC
 comparison, and swapping bytes of the expected CRC in generated vectors. Both
 must fail explicit assertions; a compiler/plugin failure cannot count as detection.
-Source identities are recorded in [host-image-sources.sha256](../host-image-sources.sha256).
+Source identities are recorded in [host-image-sources.sha256](../../archive/docs/host-image-sources.sha256).
 
 ## Limits and Claude follow-up
 

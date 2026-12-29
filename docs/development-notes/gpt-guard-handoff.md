@@ -10,8 +10,8 @@ ISA.
 [`pe_safe_drain.v`](../../src/pe_safe_drain.v) implements one channel's persistent
 SAFE declaration, effect arbitration, pending-drain countdown, captured-boundary
 hold, activation-failure handling, and sticky ERROR. Instantiate it separately
-per channel. [`guard.f`](../../guard.f) is the source list;
-[`guard-sources.sha256`](../guard-sources.sha256) identifies this handoff.
+per channel. [`guard.f`](../../archive/guard.f) is the source list;
+[`guard-sources.sha256`](../../archive/docs/guard-sources.sha256) identifies this handoff.
 
 | Internal state | Meaning in the eventual six-state channel lifecycle |
 |---|---|

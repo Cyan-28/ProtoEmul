@@ -1,17 +1,17 @@
 [tasks]
-ch_bmc bmc
+ch_prove prove
 ch_cover cover
-tent_bmc bmc tent
+tent_prove prove tent
 tent_cover cover tent
 
 [options]
-bmc: mode bmc
-bmc: depth 18
+prove: mode prove
 cover: mode cover
 cover: depth 26
 
 [engines]
-smtbmc bitwuzla
+prove: abc pdr
+cover: smtbmc bitwuzla
 
 [script]
 read -formal pe_program_bank.v

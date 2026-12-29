@@ -81,19 +81,35 @@ python tools/assembler/proto_asm.py programs/dmx512_tx.asm --out-dir out \
 ## 5. Test it at the pins
 
 `tests/chip/surprise.py` is the shared bench: it resets the chip, plays the host over SPI, models the wires, and records every
-edge. `tests/chip/test_dmx.py` uses it. In outline:
+edge. `tests/chip/test_dmx.py` is the full test. The least that works, saved as `tests/chip/test_mine.py`, is this:
 
 ```python
-pads, client = await boot(dut)
-receiver = Receiver(pads)                        # rebuilds slots from the edges alone
-load(client, 0, program("dmx512_tx"), 1, first=True, period=240, exact=True)
-put(client, 0, [0, 255, 128, 0])
+import cocotb
+from cocotb.task import bridge
+from cocotb.triggers import Timer
+from surprise import boot, healthy, load, program, put
+
+
+@cocotb.test()
+async def sends_a_frame(dut):
+    pads, client = await boot(dut)                # reset the chip; the client is the host's software
+
+    @bridge                                       # host calls block, so they run outside the simulation
+    def host():
+        load(client, 0, program("dmx512_tx"), 1, first=True, period=240, exact=True)
+        put(client, 0, [0, 255, 128, 0])
+        healthy(client, 0)                        # no fault, no error
+
+    await host()
+    await Timer(300, unit="us")
+    low, high = (time for time, level in pads.edges(0)[:2])
+    assert high - low >= 92_000                   # ns: the break that starts a frame
 ```
 
-`load`, `put` and other host calls belong inside a function marked `@bridge`, as they block while the simulation runs.
 `USB_CLOCK_HZ` sets the clock of every test, despite its name. `exact=True` says that the settings are already for that clock.
 
 ```
+USB_CLOCK_HZ=60000000 python tests/chip/run.py out/mine test_mine      # yours
 USB_CLOCK_HZ=60000000 python tests/chip/run.py out/dmx test_dmx
 ```
 
