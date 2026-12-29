@@ -14,6 +14,7 @@ jobs:
           submodules: recursive
 
       - name: Build GDS
+        timeout-minutes: 300  # leaves time for the reports below; the whole job may take six hours
         uses: TinyTapeout/tt-gds-action@ttihp27a
         with:
           pdk: ihp-sg13cmos5l
@@ -42,6 +43,7 @@ jobs:
           print("\n".join(f"{k} = {v}" for k, v in sorted(data.items()) if k.startswith(keep) and "iter" not in k))
           EOF
           python3 "$GITHUB_WORKSPACE/tools/layout/worst_paths.py" . 2>&1 | note "Worst paths"
+          python3 "$GITHUB_WORKSPACE/tools/layout/crowding.py" . 2>&1 | note "Crowding"
           last=$(ls -d [0-9]*/ | tail -n 1)
           for log in $(ls "$last"*.log 2>/dev/null | head -n 2); do tail -n 40 "$log" | note "$log"; done
 
