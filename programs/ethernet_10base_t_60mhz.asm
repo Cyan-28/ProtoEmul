@@ -8,8 +8,9 @@
 ; At 60 MHz use ethernet_10base_t_60mhz.asm, which counts its two short delays for that clock.
 ;
 ; Frames both ways use EtherType 88b5 and carry a message at the start of the payload:
-; a length, then that many bytes. The host reads and writes it in that form. It can send 1 to 45
-; bytes, and receive 1 to 255. ethernet_frames.asm carries whole frames of any size instead.
+; a length, then that many bytes. The host reads and writes it in that form. It can send and
+; receive 1 to 255 bytes. Every frame it sends ends in 45 bytes of padding,
+; enough for the shortest message. ethernet_frames.asm carries whole frames of any size instead.
 ; MATCH0 holds the last two bytes of this device's address, MATCH1 those of broadcast, ffff.
 ; A frame is shown to the host only if its CRC is right and the whole message fitted.
 ; Otherwise nothing is shown. It cannot hear while it sends.
@@ -84,13 +85,17 @@ to:     LPUT 0xff               ; broadcast
         LPUT 0x01
         LPUT 0x88
         LPUT 0xb5
-        SETLOOP 46
-fill:   JNOT TXDATA zero
-        POP
+        POP                     ; length
         LPUTA
-        JMP more
-zero:   LPUT 0x00
-more:   LOOP fill
+        SKNE 0
+        JMP zeros
+        SETLOOPA
+data:   POP
+        LPUTA
+        LOOP data
+zeros:  SETLOOP 45
+pad:    LPUT 0x00
+        LOOP pad
         LENDCRC
         LNEXT                   ; wait until it has gone
         FJMP idle

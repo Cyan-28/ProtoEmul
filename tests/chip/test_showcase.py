@@ -179,7 +179,7 @@ async def usb_while_ethernet_becomes_can_and_back(dut):
                 if len(frames()) > count:
                     break
             got = frame_bytes(frames()[-1])
-            body = b"\xff" * 6 + bytes.fromhex("020000000001") + b"\x88\xb5" + reply.ljust(46, b"\0")
+            body = b"\xff" * 6 + bytes.fromhex("020000000001") + b"\x88\xb5" + reply + bytes(45)
             assert got[8:] == body + binascii.crc32(body).to_bytes(4, "little"), got.hex()
 
     def frames():
