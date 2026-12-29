@@ -15,8 +15,10 @@ class Op(IntEnum):
     TX = 0x30
     RX = 0x31
     CLEAR_TX = 0x32  # extended core only: discard bytes not yet sent
+    SHOW_TX = 0x33  # long queues only: let the program see bytes queued by HIDE1-4
     TX1, TX2, TX3, TX4 = range(0x34, 0x38)  # extended core only: queue all the bytes or none
     RX1, RX2, RX3, RX4 = range(0x38, 0x3c)  # extended core only: read all the bytes or none
+    HIDE1, HIDE2, HIDE3, HIDE4 = range(0x3c, 0x40)  # long queues only: like TX1-4, but hidden until SHOW_TX
     LINE = 0x40  # extended core only: packet line engine settings
 
 
@@ -49,9 +51,9 @@ class Request:
         arg = self.argument
         if not 0 <= arg <= 0xffffffff:
             raise ValueError('argument must fit 32 bits')
-        if op == Op.STATUS and arg not in (0, 1, 2):
+        if op == Op.STATUS and arg not in (0, 1, 2, 3):
             raise ValueError('unknown status page')
-        if (op in (Op.FINISH, Op.ABORT, Op.RX, Op.CLEAR_TX) or Op.RX1 <= op <= Op.RX4) and arg:
+        if (op in (Op.FINISH, Op.ABORT, Op.RX, Op.CLEAR_TX, Op.SHOW_TX) or Op.RX1 <= op <= Op.RX4) and arg:
             raise ValueError('reserved argument must be zero')
         if op == Op.CONTROL and arg not in (0, 1, 3):
             raise ValueError('CONTROL: 0 reset, 1 released/disabled, 3 enabled')
@@ -63,7 +65,7 @@ class Request:
             raise ValueError('LINE needs an index 0..10 and 16 data bits')
         if op == Op.TX and arg > 255:
             raise ValueError('TX argument must be a byte')
-        if Op.TX1 <= op <= Op.TX4 and arg >> 8 * (op - Op.TX1 + 1):
+        if (Op.TX1 <= op <= Op.TX4 or Op.HIDE1 <= op <= Op.HIDE4) and arg >> 8 * ((op & 3) + 1):
             raise ValueError('more bytes than the operation sends')
         return bytes((0xa5, self.sequence, op, self.channel | (self.bank << 1))) + \
             arg.to_bytes(4, 'big') + bytes(9)
@@ -81,7 +83,7 @@ class Request:
         if result != Result.OK and payload:
             raise ValueError('failed operation has invalid payload')
         if result == Result.OK:
-            mask = ({0: 0x3fffff, 1: 0x1fffffff, 2: 0x1d3f3f}[self.argument]
+            mask = ({0: 0x3fffff, 1: 0x1fffffff, 2: 0x1d3f3f, 3: 0x0fff0fff}[self.argument]
                     if self.operation == Op.STATUS else 0xff if self.operation == Op.RX else
                     (1 << 8 * (self.operation - Op.RX1 + 1)) - 1
                     if Op.RX1 <= self.operation <= Op.RX4 else 0)
@@ -136,3 +138,10 @@ def decode_queues(payload: int) -> dict:
     status = {name: bool(payload & (1 << bit)) for bit, name in names.items()}
     status['rx_count'], status['tx_used'] = payload & 63, (payload >> 8) & 63
     return status
+
+
+def decode_levels(payload: int) -> dict:
+    """STATUS page 3, long queues only: how many bytes each queue really holds. The other pages stop at 63."""
+    if payload & ~0x0fff0fff:
+        raise ValueError('reserved queue level bits set')
+    return {'rx_count': payload >> 16, 'tx_used': payload & 0xfff}

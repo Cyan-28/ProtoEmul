@@ -100,8 +100,10 @@ export -f one
   at60 nec_ir-60mhz-both test_nec_ir both_directions
   at60 nec_ir-60mhz-wrong test_nec_ir mistakes_are_noticed
   at60 nec_ir-60mhz-cut test_nec_ir cut_off_frame
+  for name in size=32 size=56 size=1472 only_what full_queue; do chip network-$name test_network $name; done
   at40 ws2812-40mhz test_ws2812 -
   echo 'ethernet-40mhz ETH_CLOCK_HZ=40000000 $PYTHON tests/chip/run.py out/ethernet-40mhz test_ethernet'
+  echo 'ps2-short-queues SHORT_QUEUES=1 $PYTHON tests/chip/run.py out/ps2-short-queues test_ps2 keyboard'
   for name in midi modbus; do chip uart-$name test_uart_family $name; done
   chip dmx-frames test_dmx sends_frames
   for fault in break mark stop; do chip dmx-fault-$fault test_dmx fault=$fault; done

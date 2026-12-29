@@ -209,7 +209,8 @@ async def scenario(dut, rate_error, jitter_ps):
     await Timer(600, unit="us")  # let the software empty the queue, or it answers NAK
     seen = len(firmware.log)
     await usb.token(0xE1)
-    await usb.send(b"\xc3" + bytes(range(40)) + crc16(bytes(range(40))))
+    long = bytes(n & 255 for n in range(2100))
+    await usb.send(b"\xc3" + long + crc16(long))
     answer = await usb.receive()
     assert answer is None, f"answered {answer} to a packet it could not store"
     await usb.control_write(bytes.fromhex("0009010000000000"))

@@ -49,6 +49,7 @@ module pe_long_queues #(
     wire [AW:0] tx_used = tx_write_q - tx_kept_q;
     wire [AW:0] tx_unread = tx_shown_q - tx_read_q;
     wire [AW:0] tx_read_next = tx_read_q + {{AW{1'b0}}, tx_take_i};
+    wire [15:0] tx_unread_word = {{(15-AW){1'b0}}, tx_unread};
     wire tx_restart = tx_flush_i || tx_rewind_i;
     wire tx_front_room;
     wire [2:0] tx_front;
@@ -92,7 +93,7 @@ module pe_long_queues #(
     );
 
     wire [AW:0] rx_length = rx_safe_q - rx_shown_q - TWO;
-    wire [7:0] length_high = {{(7-AW+8){1'b0}}, rx_length_q[AW:8]};
+    wire [15:0] rx_length_word = {{(15-AW){1'b0}}, rx_length_q};
     always @(posedge clk_i) begin
         put_data_q <= rx_data_i;
         put_address_q <= rx_write_q[AW-1:0] + (counted_i ? TWO[AW-1:0] : {AW{1'b0}});
@@ -102,7 +103,7 @@ module pe_long_queues #(
         if (give_put) begin mem_address_q <= {1'b1, put_address_q}; mem_data_q <= put_data_q; end
         else if (count_step_q[1]) begin
             mem_address_q <= {1'b1, rx_shown_q[AW-1:0] + {{(AW-1){1'b0}}, count_step_q[0]}};
-            mem_data_q <= count_step_q[0] ? length_high : rx_length_q[7:0];
+            mem_data_q <= count_step_q[0] ? rx_length_word[15:8] : rx_length_word[7:0];
         end else if (give_send) mem_address_q <= {1'b0, tx_fetch_q[AW-1:0]};
         else if (!in_empty) begin mem_address_q <= {1'b0, tx_write_q[AW-1:0]}; mem_data_q <= in_q[in_read_q[1:0]]; end
         else mem_address_q <= {1'b1, rx_fetch_q[AW-1:0]};
@@ -118,7 +119,7 @@ module pe_long_queues #(
             mem_write_q <= give_put || give_length || give_in;
             tx_used_o <= tx_used;
             // Asks "is the whole packet here?" of last clock's registers, and says no while a byte moves.
-            packet_q <= tx_ready_o && tx_unread > {{(AW-7){1'b0}}, tx_head_o} && !tx_take_i && !tx_restart;
+            packet_q <= tx_ready_o && tx_unread_word > {8'b0, tx_head_o} && !tx_take_i && !tx_restart;
             // Held through a command, so a group of four is taken whole or not at all.
             if (in_empty && !tx_push_i) tx_room_q <= tx_used <= SIZE - 8;
             if (tx_flush_i) begin

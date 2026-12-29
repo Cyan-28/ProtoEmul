@@ -5,7 +5,7 @@ bytes, and enforce its own I/O timeout. No device is opened and nothing is retri
 One client owns the link; concurrent calls/external channel changes are unsupported.
 """
 from dev_image import pack, integer
-from spi_host import Request, Op, Result, decode_status, decode_lifecycle, decode_queues
+from spi_host import Request, Op, Result, decode_status, decode_lifecycle, decode_queues, decode_levels
 
 
 class OutcomeUnknown(RuntimeError):
@@ -182,12 +182,24 @@ class SpiClient:
     def queues(self, channel):
         return decode_queues(self.command(Op.STATUS, channel, 2))
 
+    def levels(self, channel):
+        return decode_levels(self.command(Op.STATUS, channel, 3))
+
+    def put_packet(self, channel, data):
+        """Queue bytes that are known to fit, and show the program all of them at once (long queues)."""
+        data = bytes(data)
+        for at in range(0, len(data), 4):
+            part = data[at:at + 4]
+            self.command(Op.HIDE1 + len(part) - 1, channel, int.from_bytes(part, 'big'))
+        self.command(Op.SHOW_TX, channel)
+
     def line_word(self, index, value, channel=0):
         self.command(Op.LINE, channel, (index << 16) | integer(value, 0, 65535, 'line word'))
 
-    def line_setup(self, words, channel):
-        """Load line_config.words() into a channel's packet engine and switch it on."""
+    def line_setup(self, words, channel, counted=False):
+        """Load line_config.words() into a channel's packet engine and switch it on.
+        counted: each group of received bytes starts with its length, two bytes, low first (long queues)."""
         self.line_word(10, 0, channel)
         for index, value in enumerate(words):
             self.line_word(index, value, channel)
-        self.line_word(10, 1, channel)
+        self.line_word(10, 1 | counted << 1, channel)

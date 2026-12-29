@@ -85,6 +85,11 @@ def read_message(client):
 
 
 @bridge
+def read_long_message(client):
+    return client.get_bytes(0, client.levels(0)["rx_count"])
+
+
+@bridge
 def write_message(client, message):
     for byte in message:
         client.put_byte(0, byte)
@@ -114,13 +119,17 @@ async def receives(dut):
     message = message_of(9)
     await transmit(dut, frame(message, size=1500))      # the longest frame allowed
     assert await read_message(client) == message
+    for size in (32, 200, 255):         # more than one frame of the shortest kind holds
+        message = message_of(size)
+        await transmit(dut, frame(message, size=300))
+        assert await read_long_message(client) == message
     message = message_of(9)
     good = frame(message)
     ignored = [
         dict(body=frame(message, bytes.fromhex("020000000003"))),
         dict(body=frame(message, kind=b"\x08\x00")),
         dict(body=frame(message, kind=b"\x86\xb5")),
-        dict(body=frame(b"\0")), dict(body=frame(b"\x20" + bytes(32))), dict(body=frame(b"\xff" * 40)),
+        dict(body=frame(b"\0")), dict(body=frame(b"\xff" * 40)),
         dict(body=good, flip=64 + 8 * 20), dict(body=good, flip=64 + 8 * 62), dict(body=good, bits=300),
         dict(body=good, bits=64 + 8 * 40), dict(body=good, bits=20), dict(body=good, bits=64),
     ]

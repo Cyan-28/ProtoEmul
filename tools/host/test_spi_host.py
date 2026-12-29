@@ -34,11 +34,11 @@ class CodecTests(unittest.TestCase):
             Request(7, Op.RX, 0).response(bytes(9) + bytes.fromhex('5a 07 03 31 00 00 00 99'))
 
     def test_argument_validation_and_status(self):
-        for args in ((256, Op.STATUS, 0), (0, Op.STATUS, 2), (0, Op.STATUS, 0, 3),
+        for args in ((256, Op.STATUS, 0), (0, Op.STATUS, 2), (0, Op.STATUS, 0, 4),
                      (0, Op.CONTROL, 0, 2), (0, Op.COMMIT, 0, 0),
                      (0, Op.COMMIT, 0, 0x80001), (0, Op.TX, 0, 256),
                      (0, Op.RX, 0, 0, 1), (0, Op.WORD, 0, 68 << 16),
-                     (0, Op.TX1, 0, 0x100), (0, Op.TX3, 0, 1 << 24), (0, Op.RX4, 0, 1)):
+                     (0, Op.TX1, 0, 0x100), (0, Op.HIDE1, 0, 0x100), (0, Op.HIDE3, 0, 1 << 24), (0, Op.SHOW_TX, 0, 1), (0, Op.TX3, 0, 1 << 24), (0, Op.RX4, 0, 1)):
             with self.assertRaises(ValueError):
                 Request(*args).frame()
         status = decode_status(0x18e17)

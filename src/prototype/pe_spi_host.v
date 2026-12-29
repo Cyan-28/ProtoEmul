@@ -112,6 +112,7 @@ module pe_spi_host #(
             8'h40: legal=legal && EXTENDED!=0 && arg[31:20]==0;
             default: legal=0;
         endcase
+        if (opcode[7:2]==6'b001111) legal=legal && LONG!=0;
         if (opcode < 8'h10 || opcode > 8'h13) legal=legal && !select_byte[1];
     end
     // The queue is cleared a clock after the command. In the same clock, the command would decide
