@@ -28,7 +28,7 @@ module pe_long_queues #(
     output wire [7:0] mem_data_o, input wire [7:0] mem_data_i
 `ifdef FORMAL
     // Registers for formal/long_queues_fv.sv to look at.
-    , output wire [40:0] send_state_o, host_state_o, output wire [11*(AW+1)+AW+60:0] state_o
+    , output wire [40:0] send_state_o, host_state_o, output wire [10*(AW+1)+AW+60:0] state_o
 `endif
 );
     localparam [AW:0] SIZE = {1'b1, {AW{1'b0}}}, ONE = 1, TWO = 2;
@@ -65,11 +65,11 @@ module pe_long_queues #(
     assign tx_packet_o = packet_q;
 
     // Receive.
-    reg [AW:0] rx_write_q, rx_safe_q, rx_shown_q, rx_fetch_q, rx_read_q, rx_length_q;
+    reg [AW:0] rx_write_q, rx_safe_q, rx_shown_q, rx_fetch_q, rx_read_q;
     reg put_q, open_q, rx_full_q;
     reg [7:0] put_data_q;
     reg [AW-1:0] put_address_q;
-    reg [1:0] count_step_q;           // writing the length of the group just kept: 1 work it out, 2 low, 3 high
+    reg [1:0] count_step_q;           // writing the length of the group just kept: 1 wait, 2 low, 3 high
     wire counting = count_step_q != 0;
     // Near the end this is a few bytes early, which leaves room for a length and for what is on its way.
     assign rx_space_o = !rx_full_q && !counting;
@@ -106,12 +106,12 @@ module pe_long_queues #(
     );
 
     wire [AW:0] rx_length = rx_safe_q - rx_shown_q - TWO;
-    wire [15:0] rx_length_word = {{(15-AW){1'b0}}, rx_length_q};
+    // Both pointers stand still while the length is written.
+    wire [15:0] rx_length_word = {{(15-AW){1'b0}}, rx_length};
     always @(posedge clk_i) begin
         put_data_q <= rx_data_i;
         put_address_q <= rx_write_q[AW-1:0] + (counted_i ? TWO[AW-1:0] : {AW{1'b0}});
         if (tx_push_i) in_q[in_write_q[1:0]] <= tx_data_i;
-        if (count_step_q == 1) rx_length_q <= rx_length;
         // Address and data do not matter in an idle clock, so nothing here waits for one.
         if (give_put) begin mem_address_q <= {1'b1, put_address_q}; mem_data_q <= put_data_q; end
         else if (count_step_q[1]) begin
@@ -182,7 +182,7 @@ module pe_long_queues #(
         end
     end
 `ifdef FORMAL
-    assign state_o = {tx_write_q, tx_shown_q, tx_fetch_q, tx_read_q, tx_kept_q, rx_write_q, rx_safe_q, rx_shown_q, rx_fetch_q, rx_read_q, rx_length_q,
+    assign state_o = {tx_write_q, tx_shown_q, tx_fetch_q, tx_read_q, tx_kept_q, rx_write_q, rx_safe_q, rx_shown_q, rx_fetch_q, rx_read_q,
                       rx_full_q, tx_room_q, in_q[3], in_q[2], in_q[1], in_q[0], in_write_q, in_read_q, hide_q, put_q, open_q, put_data_q, put_address_q, count_step_q, mem_out_q};
 `endif
 endmodule

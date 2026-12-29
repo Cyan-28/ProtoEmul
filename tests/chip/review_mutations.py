@@ -25,7 +25,7 @@ MUTATIONS = [
     ("illegal_no_fault", "prototype/pe_seq_proto.v",
      "&& !legal) fault_q<=1;", "&& !legal) fault_q<=0;", CORE, "SPI seed="),
     ("inverted_crc", "pe_line_tx.v",
-     "crc_q[0] ^ crc_invert_i", "crc_q[0] ^ !crc_invert_i", WIRE, "packet pin sample"),
+     "crc_bit_i ^ crc_invert_i", "crc_bit_i ^ !crc_invert_i", WIRE, "packet pin sample"),
 ]
 
 

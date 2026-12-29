@@ -76,7 +76,9 @@ module pe_transfer_engine #(
         else if (launch_accept_o) begin width_q <= width_i; lsb_first_q <= lsb_first_i; end
     end
 
-    pe_div #(.WIDTH(DIV_WIDTH)) divider (
+    // In the chip the period comes from the running bank's settings, and banks change only when
+    // no transfer is running, so the timer need not keep a copy.
+    pe_div #(.WIDTH(DIV_WIDTH), .KEEP_PERIOD(STEADY_CONFIG != 0 ? 0 : 1)) divider (
         .clk_i(clk_i), .reset_n_i(reset_n_i), .start_i(launch_accept_o),
         .stop_i(initialize_i || stop_q), .first_delay_i(first_delay_i), .period_i(period_i),
         .periodic_i(1'b1), .enable_i(timer_enable_i && !hold_i),

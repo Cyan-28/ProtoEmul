@@ -19,8 +19,6 @@ module pe_line_tx #(
     input wire [3:0] eop_zero_i,      // cells with both wires low
     input wire [3:0] eop_drive_i,     // then cells driven at eop_level_i
     input wire eop_level_i,
-    input wire [31:0] crc_poly_i,     // reflected
-    input wire [31:0] crc_init_i,     // ones in the CRC's own width
     input wire crc_invert_i,          // send the CRC inverted
     input wire [5:0] crc_bits_i,      // appended bits, 0..32
     input wire [3:0] crc_skip_i,      // leading bytes left out of the CRC
@@ -30,7 +28,11 @@ module pe_line_tx #(
     input wire valid_i, input wire [7:0] data_i, input wire end_i,
     output wire ready_o,
     output reg busy_o, output reg underrun_o,
-    output reg pos_o, output reg neg_o, output reg oe_o
+    output reg pos_o, output reg neg_o, output reg oe_o,
+    // The CRC register is outside, shared with the decoder: load crc_init, or shift once
+    // and add the polynomial if crc_feed_o. crc_bit_i is its lowest bit, read only while a packet goes out.
+    input wire crc_bit_i,
+    output wire crc_load_o, output wire crc_step_o, output wire crc_feed_o
 );
     localparam [1:0] S_IDLE=0, S_DATA=1, S_CRC=2, S_EOP=3;
     localparam [1:0] MANCHESTER=2;
@@ -44,7 +46,6 @@ module pe_line_tx #(
     reg [2:0] ones_q;
     reg [3:0] skip_q, zero_q, drive_q;
     reg [5:0] crc_left_q;
-    reg [31:0] crc_q;
 
     wire [NCO_WIDTH:0] phase_next = {1'b0, phase_q} + {1'b0, step_i};
     wire manchester = (code_i == MANCHESTER);
@@ -60,18 +61,22 @@ module pe_line_tx #(
     wire have_data = (state_q == S_DATA) && ((left_q != 0) || take);
     wire data_done = need_byte && !valid_i && end_i;
     wire crc_bit_now = (data_done && crc_bits_i != 0) || (state_q == S_CRC && crc_left_q != 0);
-    wire next_bit = stuff_now ? 1'b0 : (have_data ? data_bit : (crc_q[0] ^ crc_invert_i));
+    wire next_bit = stuff_now ? 1'b0 : (have_data ? data_bit : (crc_bit_i ^ crc_invert_i));
     wire send_bit = stuff_now || have_data || crc_bit_now;
     // A byte loaded on this edge counts against the skip total on this edge.
     wire crc_skip_now = (skip_q != 0);
     wire next_level = (code_i == 1) ? (next_bit ? level_q : !level_q) :
                       (manchester ? !next_bit : next_bit);
+    wire sending = enable_i && state_q != S_IDLE && bit_slot && state_q != S_EOP && send_bit;
+    assign crc_load_o = enable_i && starting;
+    assign crc_step_o = sending && !stuff_now && !(have_data && crc_skip_now);
+    assign crc_feed_o = have_data && (crc_bit_i ^ data_bit);
 
     always @(posedge clk_i or negedge reset_n_i) begin
         if (!reset_n_i) begin
             state_q <= S_IDLE; phase_q <= 0; tick_q <= 0; second_half_q <= 0;
             level_q <= 0; shift_q <= 0; left_q <= 0; ones_q <= 0;
-            skip_q <= 0; zero_q <= 0; drive_q <= 0; crc_left_q <= 0; crc_q <= 0;
+            skip_q <= 0; zero_q <= 0; drive_q <= 0; crc_left_q <= 0;
             busy_o <= 0; underrun_o <= 0; pos_o <= 0; neg_o <= 0; oe_o <= 0;
         end else if (!enable_i) begin
             state_q <= S_IDLE; busy_o <= 0; underrun_o <= 0; pos_o <= 0; neg_o <= 0; oe_o <= 0;
@@ -82,7 +87,7 @@ module pe_line_tx #(
                 state_q <= S_DATA; busy_o <= 1; tick_q <= 1;
                 level_q <= idle_level_i; ones_q <= 0;
                 shift_q <= data_i; left_q <= 8;
-                skip_q <= crc_skip_i; crc_q <= crc_init_i; 
+                skip_q <= crc_skip_i;
                 zero_q <= eop_zero_i; drive_q <= eop_drive_i;
             end
         end else begin
@@ -102,11 +107,8 @@ module pe_line_tx #(
                         shift_q <= {1'b0, data_i[7:1]}; left_q <= 7;
                     end
                     if (left_q == 1 && crc_skip_now) skip_q <= skip_q - 1'b1;
-                    if (!crc_skip_now)
-                        crc_q <= {1'b0, crc_q[31:1]} ^ ((crc_q[0] ^ data_bit) ? crc_poly_i : 32'b0);
                 end else if (!stuff_now) begin
                     state_q <= S_CRC;
-                    crc_q <= {1'b0, crc_q[31:1]}; 
                     crc_left_q <= (data_done ? crc_bits_i : crc_left_q) - 1'b1;
                 end
             end else if (tick_q) begin

@@ -19,19 +19,19 @@ module long_queues_fv #(parameter integer AW = 4) (
     wire [AW:0] mem_address;
     wire [7:0] mem_in, mem_out;
     wire [40:0] send_state, host_state;
-    wire [11*(AW+1)+AW+60:0] state;
+    wire [10*(AW+1)+AW+60:0] state;
     wire [31:0] send_bytes, host_bytes, in_bytes;
     wire [2:0] send_write_q, send_read_q, host_write_q, host_read_q, d_in_write_q, d_in_read_q;
     wire [2:0] send_coming_q, host_coming_q;
     wire [1:0] d_count_step_q;
     wire [7:0] d_mem_out_q;
-    wire [AW:0] d_tx_write_q, d_tx_shown_q, d_tx_fetch_q, d_tx_read_q, d_tx_kept_q, d_rx_write_q, d_rx_safe_q, d_rx_shown_q, d_rx_fetch_q, d_rx_read_q, d_rx_length_q;
+    wire [AW:0] d_tx_write_q, d_tx_shown_q, d_tx_fetch_q, d_tx_read_q, d_tx_kept_q, d_rx_write_q, d_rx_safe_q, d_rx_shown_q, d_rx_fetch_q, d_rx_read_q;
     wire d_rx_full_q, d_tx_room_q, d_hide_q, d_put_q, d_open_q;
     wire [7:0] d_put_data_q;
     wire [AW-1:0] d_put_address_q;
     assign {send_bytes, send_write_q, send_read_q, send_coming_q} = send_state;
     assign {host_bytes, host_write_q, host_read_q, host_coming_q} = host_state;
-    assign {d_tx_write_q, d_tx_shown_q, d_tx_fetch_q, d_tx_read_q, d_tx_kept_q, d_rx_write_q, d_rx_safe_q, d_rx_shown_q, d_rx_fetch_q, d_rx_read_q, d_rx_length_q,
+    assign {d_tx_write_q, d_tx_shown_q, d_tx_fetch_q, d_tx_read_q, d_tx_kept_q, d_rx_write_q, d_rx_safe_q, d_rx_shown_q, d_rx_fetch_q, d_rx_read_q,
             d_rx_full_q, d_tx_room_q, in_bytes, d_in_write_q, d_in_read_q, d_hide_q, d_put_q, d_open_q, d_put_data_q, d_put_address_q, d_count_step_q, d_mem_out_q} = state;
     pe_long_queues #(.AW(AW)) dut (
         .send_state_o(send_state), .host_state_o(host_state), .state_o(state),
@@ -176,7 +176,8 @@ module long_queues_fv #(parameter integer AW = 4) (
         h_step: assert (counted_i || step == 0);
         if (step != 0) h_steps: assert (group == 0 && rx_unseen > TWO);
         
-        if (step[1]) h_length: assert (d_rx_length_q == true_length[AW:0]);
+        // The length is worked out from the pointers in the clocks that write it.
+        if (step[1]) h_length: assert (d_rx_safe_q - d_rx_shown_q - TWO == true_length[AW:0]);
         if (d_put_q) h_put: assert (d_put_address_q == last_put[AW-1:0] && (group != 0 || base != read));
         if (d_put_q && step != 0) h_put_step: assert (step == 1);
         if (side) begin

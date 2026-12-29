@@ -171,6 +171,12 @@ module pe_seq_proto #(
     end
     assign away_o=branch_taken || skip;
     assign pc_next=branch_taken?{1'b0,target[AW-1:0]}:(pc_q+{{(AW-1){1'b0}},skip,!skip});
+    // SHL and SHR (bit 15) share one right shifter, with the bits turned round for a left shift.
+    reg [31:0] shift_in, shifted;
+    wire [31:0] moved=shift_in >> instruction_i[4:0];
+    integer i,j;     // two blocks, or a simulator may miss that moved changed
+    always @* for(i=0;i<32;i=i+1) shift_in[i]=instruction_i[15] ? accumulator_q[i] : accumulator_q[31-i];
+    always @* for(j=0;j<32;j=j+1) shifted[j]=instruction_i[15] ? moved[j] : moved[31-j];
     always @(posedge clk_i or negedge reset_n_i) begin
         if(!reset_n_i) begin
             pc_q<=0; accumulator_q<=0; fault_q<=0; loop_remaining_q<=0; second_q<=0;
@@ -194,11 +200,10 @@ module pe_seq_proto #(
                 4'h3: accumulator_q<=pop_shift ? {accumulator_q[23:0],pop_data_i} : {24'b0,pop_data_i};
                 4'h4: accumulator_q<={20'b0,instruction_i[11:0]};
                 4'h5: accumulator_q<=accumulator_q | {20'b0,instruction_i[11:0]};
-                4'h6: accumulator_q<=accumulator_q << instruction_i[4:0];
+                4'h6, 4'he: accumulator_q<=shifted;
                 4'hb: if(instruction_i==16'hb000) accumulator_q<=receive_data_i;
                       else if(sample_pin) accumulator_q<={31'b0,input_levels_i[instruction_i[1:0]]};
                       else if(sample_shift) accumulator_q<={accumulator_q[30:0],input_levels_i[instruction_i[1:0]]};
-                4'he: accumulator_q<=accumulator_q >> instruction_i[4:0];
                 // SETLOOP replaces the one counter. LOOP saturates at zero;
                 // only a retired LOOP consumes an iteration, never a veto.
                 4'hf: if(instruction_i[11:8]==4'h1) loop_remaining_q<={3'b0,instruction_i[7:0]};

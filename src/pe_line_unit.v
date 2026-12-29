@@ -68,6 +68,17 @@ module pe_line_unit (
     assign underrun_o = run_q && underrun_q;
     reg [7:0] held_data_q;
     wire tx_ready, tx_busy, tx_underrun, tx_oe;
+    // One CRC register for both directions. The decoder is deaf while busy_o, and the encoder
+    // loads or shifts only then, so they never want it in the same clock. Either starts a
+    // packet by loading it.
+    reg [31:0] crc_q;
+    wire tx_crc_load, tx_crc_step, tx_crc_feed, rx_crc_load, rx_crc_step, rx_crc_feed;
+    wire crc_feed = tx_crc_step ? tx_crc_feed : rx_crc_feed;
+    always @(posedge clk_i or negedge reset_n_i) begin
+        if (!reset_n_i) crc_q <= 0;
+        else if (tx_crc_load || rx_crc_load) crc_q <= init;
+        else if (tx_crc_step || rx_crc_step) crc_q <= {1'b0, crc_q[31:1]} ^ (crc_feed ? poly : 32'b0);
+    end
     assign oe_o = tx_oe && run_q;
     wire tx_take = tx_ready && held_q;
     assign busy_o = run_q && (held_q || ending_q || tx_busy);
@@ -98,11 +109,12 @@ module pe_line_unit (
     pe_line_tx tx (
         .clk_i(clk_i), .reset_n_i(reset_n_i), .enable_i(run_q), .step_i(step), .code_i(code), .stuff_i(stuff),
         .idle_level_i(idle_level), .eop_zero_i(cfg[2][3:0]), .eop_drive_i(cfg[2][7:4]),
-        .eop_level_i(eop_level), .crc_poly_i(poly), .crc_init_i(init), .crc_invert_i(cfg[7][7]),
+        .eop_level_i(eop_level), .crc_invert_i(cfg[7][7]),
         .crc_bits_i(ending_crc_q ? crc_bits : 6'd0), .crc_skip_i(cfg[2][11:8]),
         .valid_i(held_q), .data_i(held_data_q), .end_i(ending_q),
         .ready_o(tx_ready), .busy_o(tx_busy), .underrun_o(tx_underrun),
-        .pos_o(pos_o), .neg_o(neg_o), .oe_o(tx_oe)
+        .pos_o(pos_o), .neg_o(neg_o), .oe_o(tx_oe),
+        .crc_bit_i(crc_q[0]), .crc_load_o(tx_crc_load), .crc_step_o(tx_crc_step), .crc_feed_o(tx_crc_feed)
     );
 
     // Receive: deaf while sending, so our own packet is never taken as input.
@@ -132,9 +144,10 @@ module pe_line_unit (
         .clk_i(clk_i), .reset_n_i(reset_n_i), .enable_i(run_q && !busy_o), .pos_i(pos), .neg_i(neg),
         .manchester_i(code == 2), .bit_valid_i(bit_valid), .bit_value_i(bit_value), .bit_lost_i(bit_lost),
         .step_i(step), .nrzi_i(code == 1), .stuff_i(stuff), .sync_i(cfg[7][15:8]),
-        .crc_poly_i(poly), .crc_residue_i(residue), .crc_init_i(init), .crc_skip_i(cfg[2][15:12]),
+        .crc_residue_i(residue), .crc_skip_i(cfg[2][15:12]),
         .valid_o(rx_valid), .data_o(rx_data), .active_o(rx_active), .done_o(rx_done), .ok_o(rx_ok),
-        .low_sample_o(rx_low)
+        .low_sample_o(rx_low),
+        .crc_i(crc_q), .crc_load_o(rx_crc_load), .crc_step_o(rx_crc_step), .crc_feed_o(rx_crc_feed)
     );
     assign next_ready_o = run_q && !busy_o && !rx_active && !rx_done && !bit_lost;
     assign get_byte_o = byte_q;

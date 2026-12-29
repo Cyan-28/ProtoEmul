@@ -1,7 +1,9 @@
 `timescale 1ns/1ps
 // Clock-enable event timer; never produces a generated clock.
 module pe_div #(
-    parameter integer WIDTH = 16
+    parameter integer WIDTH = 16,
+    // 0: period_i is not kept at the start, so it must not change while active_o is high.
+    parameter integer KEEP_PERIOD = 1
 ) (
     input wire clk_i, input wire reset_n_i,
     input wire start_i, input wire stop_i,
@@ -14,6 +16,7 @@ module pe_div #(
 );
     reg active_q, periodic_q;
     reg [WIDTH-1:0] remaining_q, period_q;
+    wire [WIDTH-1:0] reload = (KEEP_PERIOD != 0) ? period_q : period_i;
     assign active_o = active_q;
     assign remaining_o = remaining_q;
     assign start_accept_o = start_i && !stop_i && !active_q &&
@@ -33,12 +36,21 @@ module pe_div #(
             if (remaining_q > 1)
                 remaining_q <= remaining_q - 1'b1;
             else if (event_accept_o) begin
-                if (periodic_q && !last_event_i) remaining_q <= period_q;
+                if (periodic_q && !last_event_i) remaining_q <= reload;
                 else begin active_q <= 0; remaining_q <= 0; end
             end
         end
     end
 `ifndef SYNTHESIS
     initial if (WIDTH < 1 || WIDTH > 32) $fatal(1, "DIV WIDTH must be 1..32");
+`ifndef FORMAL
+    // Every simulation checks the condition on KEEP_PERIOD=0.
+    reg [WIDTH-1:0] started_with;
+    always @(posedge clk_i) begin
+        if (start_accept_o) started_with <= period_i;
+        if (KEEP_PERIOD == 0 && reset_n_i && active_q && !stop_i && period_i !== started_with)
+            $fatal(1, "the period changed during a transfer");
+    end
+`endif
 `endif
 endmodule

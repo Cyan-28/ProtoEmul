@@ -46,7 +46,10 @@ module pe_image_loader #(
     endfunction
     // MSB-first words: domain/channel/bank, total word count, tag, then payload.
     wire [15:0] identity_word = 16'ha100 | (CHANNEL_ID << 1) | {15'b0,command_bank_i};
-    wire [15:0] begin_crc = crc_word(crc_word(crc_word(CRC_INIT,identity_word),IMAGE_LENGTH),image_tag_i);
+    wire [15:0] head_crc = crc_word(crc_word(CRC_INIT,identity_word),IMAGE_LENGTH);
+    // One CRC step, for the tag of BEGIN and for each word.
+    wire beginning = operation_i == BEGIN_IMAGE;
+    wire [15:0] next_crc = crc_word(beginning ? head_crc : crc_q, beginning ? image_tag_i : word_data_i);
     wire unlocked = reset_n_i && !staging_locked_i && !commit_accept_i;
     wire available = unlocked && !second_running_i;
     assign halves_match_o = (&valid_q) && tag_0_q == tag_1_q;
@@ -93,11 +96,11 @@ module pe_image_loader #(
             case(operation_i)
                 BEGIN_IMAGE: begin
                     loading_q<=1; ready_q<=0; failed_q<=0; target_q<=command_bank_i;
-                    count_q<=0; crc_q<=begin_crc; expected_crc_q<=expected_crc_i;
+                    count_q<=0; crc_q<=next_crc; expected_crc_q<=expected_crc_i;
                     valid_q[command_bank_i]<=0;
                     if(command_bank_i) tag_1_q<=image_tag_i; else tag_0_q<=image_tag_i;
                 end
-                WRITE_WORD: begin count_q<=count_q+1'b1; crc_q<=crc_word(crc_q,word_data_i); end
+                WRITE_WORD: begin count_q<=count_q+1'b1; crc_q<=next_crc; end
                 FINISH_IMAGE: begin loading_q<=0; ready_q<=1; valid_q[target_q]<=1; end
                 ABORT_IMAGE: begin loading_q<=0; ready_q<=0; failed_q<=0; valid_q[target_q]<=0; end
             endcase

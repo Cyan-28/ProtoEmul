@@ -15,10 +15,22 @@ module pe_spi_transport (
     (* async_reg = "true" *) reg [1:0] cs_q, sck_q, mosi_q;
     reg sck_last_q;
     reg [7:0] bits_q;
-    reg [63:0] request_q, response_q;
+    reg [63:0] request_q;
+    // Of the response only the result and the payload are kept. The rest is 5a, then the tag and
+    // the opcode of the request, which is needed for nothing else by the time they go out.
+    reg [2:0] result_q;
+    reg [31:0] payload_q;
     reg command_q, last_q;           // the request is complete one clock before the command
     wire rise = sck_q[1] && !sck_last_q;
     wire fall = !sck_q[1] && sck_last_q;
+    // Which byte of the selection is going out: the response is bytes 9 to 16.
+    wire [4:0] out_byte = bits_q[7:3];
+    wire sending = !cs_q[1] && fall && bits_q >= 72 && bits_q < 136;
+    wire [7:0] magic = 8'h5a, result_byte = {5'b0, result_q};
+    // Passes a5 and the tag, waits out the result, then passes the opcode.
+    wire header_shift = sending && (out_byte == 9 || out_byte == 10 || out_byte == 12);
+    wire out_bit = (out_byte == 9) ? magic[~bits_q[2:0]] : (out_byte == 11) ? result_byte[~bits_q[2:0]] :
+                   (out_byte >= 13) ? payload_q[31] : request_q[63];
     assign command_o = command_q;
     assign request_o = request_q;
     // Raw CS immediately disables the pad; no asynchronous state clocking.
@@ -26,7 +38,7 @@ module pe_spi_transport (
     always @(posedge clk_i or negedge reset_n_i) begin
         if (!reset_n_i) begin
             cs_q <= 3; sck_q <= 0; mosi_q <= 0; sck_last_q <= 0;
-            bits_q <= 0; request_q <= 0; response_q <= 0;
+            bits_q <= 0; request_q <= 0; result_q <= 0; payload_q <= 0;
             command_q <= 0; last_q <= 0; miso_o <= 0;
         end else begin
             cs_q <= {cs_q[0], cs_n_i};
@@ -35,12 +47,13 @@ module pe_spi_transport (
             sck_last_q <= sck_q[1];
             command_q <= last_q; last_q <= 0;
             // Capture the result on the same edge that resolves the core offer.
-            if (command_q) response_q <= response_i;
-            else if (append_i) begin
+            if (command_q) begin
+                result_q <= response_i[42:40]; payload_q <= response_i[31:0];
+            end else if (append_i) begin
                 if (append_flushed_i) begin
-                    response_q[47:40] <= 8'd3;  // RETRY_FLUSH
-                    response_q[31:0] <= 0;
-                end else response_q[31:0] <= {response_q[23:0], append_data_i};
+                    result_q <= 3'd3;  // RETRY_FLUSH
+                    payload_q <= 0;
+                end else payload_q <= {payload_q[23:0], append_data_i};
             end
             if (cs_q[1]) begin
                 // Keep the request: a command cut off here may still be moving bytes.
@@ -48,16 +61,12 @@ module pe_spi_transport (
             end else begin
                 if (rise && bits_q < 136) begin
                     bits_q <= bits_q + 1'b1;
-                    if (bits_q < 64) request_q <= {request_q[62:0], mosi_q[1]};
                     if (bits_q == 63) last_q <= 1;
                 end
-                if (fall) begin
-                    if (bits_q >= 72 && bits_q < 136) begin
-                        miso_o <= response_q[63];
-                        response_q <= {response_q[62:0], 1'b0};
-                    end else miso_o <= 0;
-                end
+                if (fall) miso_o <= sending && out_bit;
+                if (sending && out_byte >= 13) payload_q <= {payload_q[30:0], 1'b0};
             end
+            if ((!cs_q[1] && rise && bits_q < 64) || header_shift) request_q <= {request_q[62:0], mosi_q[1]};
         end
     end
 endmodule

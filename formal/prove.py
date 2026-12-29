@@ -60,7 +60,7 @@ FAULTS = [
      "assign boundary_valid = quiescent_i;", "guard", "prove"),                      # swaps without SAFE
     ("pe_safe_drain.v", "(remaining_q == 1) && !boundary", "(remaining_q == 0) && !boundary", "guard", "prove"),
     ("pe_activation.v", "resident_valid_i && (resident_tag_i == tag_q)", "resident_valid_i", "pdrsweep", "act_pdr"),
-    ("pe_image_loader.v", "count_q<=count_q+1'b1; crc_q<=crc_word(crc_q,word_data_i);", "count_q<=count_q+1'b1;",
+    ("pe_image_loader.v", "count_q<=count_q+1'b1; crc_q<=next_crc;", "count_q<=count_q+1'b1;",
      "pdrsweep", "ldr_pdr"),                                                         # CRC never computed
     ("pe_program_store_local.v", "write_bank_q <= !active_bank_q[write_channel_i];",
      "write_bank_q <= active_bank_q[write_channel_i];", "gclk_local", "latch_pdr"),  # writes the running bank
@@ -80,7 +80,7 @@ FAULTS = [
     ("pe_pin_bank.v", "assign write_accept_o = !hold_i && write_i;", "assign write_accept_o = write_i;",
      "blocks", "pb_prove"),                                                          # pins move during a swap
     ("pe_pin_bank.v", "(data_i & ~open_drain_i)", "data_i", "blocks", "pb_prove"),   # drives open drain high
-    ("pe_div.v", "remaining_q <= period_q;", "remaining_q <= period_q - 1'b1;", "divprove", "div_pdr"),
+    ("pe_div.v", "remaining_q <= reload;", "remaining_q <= reload - 1'b1;", "divprove", "div_pdr"),
     ("pe_cnt.v", "(remaining_q == 1)", "(remaining_q == 2)", "blocks", "cnt_prove"),
     ("pe_input_sync.v", "synced_q<=meta_q;", "synced_q<=asynchronous_i;", "pdrsweep", "sync_pdr"),
     ("pe_edge.v", "~levels_i & previous_q", "~levels_i", "edge", "edge_pdr"),
