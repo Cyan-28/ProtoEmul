@@ -122,11 +122,7 @@ another `QUALIFY` could finish without waiting.
   because the end marker looks the same. The missing bit is filled in correctly and the CRC still checks.
 - The Ethernet programs cannot receive while they send.
 - On a Manchester line `LGET` reports the end of a bad, empty packet whenever a whole bit passes
-  without an edge, so a program should wait for the pin to move before `LNEXT`, with one `NOP` between the two.
-  Without the `NOP`, the end of the idle time can still be on its way and is taken for the end of the new packet.
-- On a Manchester line, test `GOOD` within two instructions of the `LGET` that finds the end, and be waiting at that
-  `LGET` when the packet ends. One bit time after the packet, `GOOD` reads false even if the packet was good. The
-  Ethernet program does this. NRZ and NRZI lines have no such limit.
+  without an edge, so a program should wait for the pin to move before `LNEXT`.
 - A sent symbol takes exactly one system clock, or two or more. A received one needs at
   least two. Low-speed USB is tested at 20 and 40 MHz, full-speed USB at 48 and 60 MHz.
 - Bytes are sent and received least significant bit first.

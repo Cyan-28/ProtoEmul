@@ -153,7 +153,7 @@ No single method was trusted. In rough order of how much each one found:
   are checked for a fixed number of clocks from reset, 18 and 10. The line engine and the whole chip are not proven.
 - **Planted bugs.** A test that cannot fail is worth nothing, so faults are planted in the
   hardware, the programs and the peers to see that the tests object.
-- **Independent review.** Three times, a separate AI session was asked to break the design with
+- **Independent review.** Four times, a separate AI session was asked to break the design with
   tests of its own.
 - **The finished netlist.** This checks function, not speed. The Tiny Tapeout flow runs UART, SPI and a live swap on the gates, and
   full-speed USB beside Ethernet in both directions, both at 60 MHz.
@@ -167,6 +167,9 @@ No single method was trusted. In rough order of how much each one found:
 - The third review found that a transfer started straight after `STOP` could be lost without a trace, and that
   a host cut off in the middle of a command could disturb the other channel. A proof had covered `STOP`, but asked only that
   the old transfer ended, which a lost new one satisfies. It now also asks that every accepted transfer runs.
+- A last bug hunt, by another fresh session, found two faults in Ethernet reception. A good packet was reported as bad if the program
+  looked one bit time late, and the end of a quiet line could be taken for the end of the next packet. Our Ethernet program was
+  written in a way that avoided both, so every test had passed. Two lines of hardware fixed them, and the layout was done again.
 - A formal check found that a conditional jump could overwrite the loop counter. No
   simulation had noticed.
 - The I2C programs passed every functional test while changing data 50 ns after the clock fell, where
