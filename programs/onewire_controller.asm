@@ -1,5 +1,5 @@
 ; 1-Wire controller, standard speed. Pin 0 = DQ, open drain with a pull-up.
-; Period = 100 clocks (5 us at 20 MHz).
+; Period = 5 us: 100 clocks at 20 MHz, 300 at 60.
 ; Host sends 0 for a reset; the reply is 0 if a device answered, 1 if not.
 ; Host sends n = 1..8 then a byte for n time slots; the reply holds what was read.
 ; To read, write ones. 1-Wire sends bit 0 first and this program bit 7, so the

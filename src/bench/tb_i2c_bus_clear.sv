@@ -30,7 +30,8 @@ module tb_i2c_bus_clear;
     reg [7:0] expected_peer[0:4095],expected_rx[0:4095];
     reg [15:0] vectors[0:8*RECORD-1];
     wire [15:0] host_data={8'h96 ^ sent[1][7:0],host_byte};
-    integer checks=0,cycle=0,half_period=8,peer_before,deadline;
+    // Shortest SCL phase, set-up and bus-free time in clocks: three of the program's periods, 8 or 13 clocks.
+    integer checks=0,cycle=0,minimum=24,peer_before,deadline;
     integer last_rise=0,last_fall=0,start_cycle=0,last_stop=0;
     integer read_bytes=0,rises=0;
     reg transaction=0,captured=0,peer_decoding=0;
@@ -80,7 +81,7 @@ module tb_i2c_bus_clear;
                           "capture requires physically free bus");
                     check((initial_free && pulses==0) || (pulses==9 && recovery_stops==1),
                           "capture requires complete nine-clock recovery and STOP");
-                    if(!initial_free)check(cycle-last_stop>=half_period,"capture follows qualified bus-free interval");
+                    if(!initial_free)check(cycle-last_stop>=minimum,"capture follows qualified bus-free interval");
                     captured=1;attempt=0;read_mode=1;successes++;
                 end
             end
@@ -107,13 +108,13 @@ module tb_i2c_bus_clear;
     // hold_sda/force_scl; an attempt may clear SDA via actual completed bus clocks.
     always @(negedge scl)if(reset_n)begin
         if(attempt)begin
-            if(pulses>0)check(cycle-last_high>=half_period,"recovery high interval uses physical SCL");
+            if(pulses>0)check(cycle-last_high>=minimum,"recovery high interval uses physical SCL");
             if(pulses>=release_after && release_after>0 && release_after<=9)hold_sda=0;
             last_low=cycle;
         end
         if(read_mode && read_inflight)begin
-            if(read_rises==0)check(cycle-start_cycle>=half_period,"functional START hold");
-            else check(cycle-last_rise>=half_period,"functional SCL high interval");
+            if(read_rises==0)check(cycle-start_cycle>=minimum,"functional START hold");
+            else check(cycle-last_rise>=minimum,"functional SCL high interval");
             if(read_phase==0)begin
                 if(read_rises==8)target_sda=1;
                 if(read_rises==9)begin read_phase=1;read_rises=0;target_sda=!read_value[7];end
@@ -128,7 +129,7 @@ module tb_i2c_bus_clear;
     end
     always @(posedge scl)if(reset_n)begin
         if(attempt && !force_scl)begin
-            check(cycle-last_low>=half_period,"recovery low interval");last_high=cycle;
+            check(cycle-last_low>=minimum,"recovery low interval");last_high=cycle;
             if(oes[0])begin
                 check(pulses==9 && !hold_sda && !sda,"STOP setup follows exactly nine recovery clocks");
             end else begin
@@ -137,7 +138,7 @@ module tb_i2c_bus_clear;
             end
         end
         if(read_mode && read_inflight)begin
-            check(cycle-last_fall>=half_period,"functional SCL low interval");last_rise=cycle;read_rises++;
+            check(cycle-last_fall>=minimum,"functional SCL low interval");last_rise=cycle;read_rises++;
             if(read_phase==0)begin
                 if(read_rises<=8)begin read_observed={read_observed[6:0],sda};
                     if(read_rises==8)check(read_observed==8'ha1,"successor sends read address");end
@@ -151,12 +152,12 @@ module tb_i2c_bus_clear;
     end
     always @(posedge sda)if(reset_n && scl)begin
         if(attempt)begin
-            check(pulses==9 && !hold_sda && cycle-last_high>=half_period,"recovery STOP after nine clocks and setup");
+            check(pulses==9 && !hold_sda && cycle-last_high>=minimum,"recovery STOP after nine clocks and setup");
             recovery_stops++;last_stop=cycle;
         end
         if(read_mode && read_inflight)begin
             check(read_phase==2 && read_rises==1,"successor STOP completes read");
-            check(cycle-last_rise>=half_period,"successor STOP setup interval");
+            check(cycle-last_rise>=minimum,"successor STOP setup interval");
             read_inflight=0;stopped++;reads++;
         end
     end
@@ -198,7 +199,7 @@ module tb_i2c_bus_clear;
         begin
             attempt=0;read_mode=0;ce[0]=0;host_pop=1;
             hold_sda=(release_on!=0);force_scl=clock_stuck;target_sda=0;target_scl=0;stretch_left=0;
-            release_after=release_on;half_period=h;stretch=stretch_value;initial_free=(release_on==0);
+            release_after=release_on;minimum=3*h;stretch=stretch_value;initial_free=(release_on==0);
             successor_bank=0;
             pulses=0;recovery_stops=0;captured=0;budget=2048;timeout_value[15:0]=budget;
             local_n[0]=0;repeat(4)tick;
@@ -251,27 +252,27 @@ module tb_i2c_bus_clear;
         tick;reset_n=1;load_image(1);commit=2;tick;commit=0;repeat(12)tick;stream[1]=1;
         // First case releases SDA only after the ninth complete clock. This is
         // deliberately the first case so clock-count mutants cannot pass early.
-        setup(9,8,34,0);arm(1,1);finish_success;functional_read;
+        setup(9,8,47,0);arm(1,1);finish_success;functional_read;
         for(integer hidx=0;hidx<2;hidx++)begin
             for(integer release_on=0;release_on<=9;release_on++)begin
-                setup(release_on,hidx?13:8,hidx?41:0,0);arm(1,1);finish_success;functional_read;
+                setup(release_on,hidx?13:8,hidx?75:0,0);arm(1,1);finish_success;functional_read;
             end
         end
         // Permanent SDA: exactly nine pulses, one failure diagnostic, never SAFE.
-        setup(99,8,34,0);arm(1,0);finish_timeout;
+        setup(99,8,47,0);arm(1,0);finish_timeout;
         check(pulses==9 && recovery_stops==0 && !sda && oes[1],"unreleased SDA stops after nine clocks and holds SCL low");
         // Controller reset did not repair the target; a new recovery may only
         // succeed if the target subsequently releases SDA under bus clocks.
-        setup(9,13,41,0);arm(1,1);finish_success;functional_read;
+        setup(9,13,75,0);arm(1,1);finish_success;functional_read;
         // SCL held initially low cannot be cleared by clock pulses.
         setup(3,8,0,1);arm(1,-1);finish_timeout;
         check(pulses==0 && hold_sda && force_scl,"stuck initial SCL yields no fake clock or diagnostic");
         // SCL wedges part-way through recovery.
-        setup(9,8,34,0);arm(1,-1);
+        setup(9,8,47,0);arm(1,-1);
         while(pulses<3 || scl)tick;force_scl=1;finish_timeout;
         check(pulses==3 && recovery_stops==0,"mid-clear stuck SCL preserves partial clock count");
         // SCL wedges in STOP setup after target has released SDA.
-        setup(9,8,34,0);arm(1,-1);
+        setup(9,8,47,0);arm(1,-1);
         while(!oes[0])tick;force_scl=1;finish_timeout;
         check(pulses==9 && !hold_sda && recovery_stops==0,"failed STOP cannot claim clear");
         // No retirement at all: watchdog remains a system-clock deadline.
@@ -280,7 +281,7 @@ module tb_i2c_bus_clear;
         finish_timeout;check(pulses==0 && hold_sda,"CE-low timeout preserves target fault");
         // Real FIFO priming image fills RX before activating recovery, with no
         // force on production registers and no local reset of the target.
-        setup(9,8,34,0);local_n[0]=0;tick;local_n[0]=1;host_pop=0;
+        setup(9,8,47,0);local_n[0]=0;tick;local_n[0]=1;host_pop=0;
         for(integer i=0;i<4;i++)expect_byte(8'haa);
         load_image(5);commit=1;tick;commit=0;ce[0]=1;
         while(pc[5:0]!=6)tick;ce[0]=0;
@@ -291,7 +292,7 @@ module tb_i2c_bus_clear;
         host_pop=1;finish_success;check(bank[0],"expected successor bank promoted after RX drain");functional_read;
         // A diagnostic is provisional: SDA reasserted immediately after STOP
         // must prevent later SAFE, even after the diagnostic reaches the host.
-        setup(9,8,34,0);arm(1,1);
+        setup(9,8,47,0);arm(1,1);
         while(recovery_stops==0)tick;hold_sda=1;finish_timeout;
         check(last_response==1 && hold_sda,"candidate diagnostic is not recovery completion");
         setup(1,8,0,0);arm(1,1);finish_success;functional_read;

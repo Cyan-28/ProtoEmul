@@ -1,5 +1,5 @@
 ; MDIO (IEEE 802.3 clause 22) management of an Ethernet PHY. Pins 0 = MDIO with a
-; pull-up, 1 = MDC. Period 4.
+; pull-up, 1 = MDC. Period = 200 ns: 4 clocks at 20 MHz, 12 at 60.
 ; Host sends a length, then the frame seven bits to a byte: bits 7-1 are frame bits
 ; and bit 0 is 1; a shorter last group is followed by a 1 and zeros.
 ; A read is 14 bits (2 bytes): start, 10, PHY, register. A write is 32 bits (5 bytes),

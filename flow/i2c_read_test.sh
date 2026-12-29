@@ -22,7 +22,7 @@
 #               NACK and the checks MUST notice. If that run passed, the bus loop
 #               would not be load-bearing and the normal run would prove nothing.
 #
-# The multi-byte read program is 39 words and needs a 48-word bank.
+# The multi-byte read program is 34 words and needs a 48-word bank.
 #
 # Run from the repository root after: . flow/env.sh
 set -u
@@ -44,7 +44,7 @@ command -v iverilog.exe >/dev/null 2>&1 || {
 sim() { ( export PATH="$IVERILOG_BIN:$MSYS_RUNTIME:/usr/bin"; "$@" ); }
 
 ASM=tools/assembler/proto_asm.py
-H=8                 # configured half period; the handoff requires H >= 8
+H=8                 # the program's period, of which SCL is low for four and high for three
 
 build_images() {
   DIR="$OUT/img"

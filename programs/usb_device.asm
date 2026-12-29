@@ -1,8 +1,8 @@
 ; USB device, low or full speed: control endpoint 0 and one more endpoint to the host.
 ; Needs the extended core with the line engine set by line_config.usb_low_speed, or
 ; usb_full_speed at 48 or 60 MHz. QUALIFY's period is one bit at low speed and about half
-; a bit at full speed (2 clocks at 48 MHz, 3 at 60). Pin 0 is D+, pin 1 is D-. For full speed the host
-; changes the pin the two QUALIFYs watch: see for_full_speed in tools/host/usb_firmware.py.
+; a bit at full speed (2 clocks at 48 MHz, 3 at 60). Pin 0 is D+, pin 1 is D-. For full speed
+; load usb_device_full_speed.asm: the same but for the pin that the two QUALIFYs watch.
 ;
 ; The chip answers within the USB deadline; the host supplies meaning:
 ;   to host:   token PID, data PID, data, CRC16

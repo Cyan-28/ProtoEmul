@@ -32,7 +32,7 @@ try {
         @{Name='wrong_bit';Failure='wire byte and MSB-first bit order'},
         @{Name='ignore_nack';Failure='transaction reaches STOP without another host token'},
         @{Name='wrong_sample';Failure='host ACK/NACK matches target response'},
-        @{Name='ignore_stretch';Failure='host response follows ACK clock'}
+        @{Name='ignore_stretch';Failure='stretch waits for actual SCL high'}
     )
     if($Mutations){foreach($mutant in $mutants){
         Run $python @('tools/assembler/generate_i2c_write.py','--out-dir',"$relative/$($mutant.Name)",

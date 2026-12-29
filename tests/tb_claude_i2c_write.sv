@@ -24,9 +24,9 @@
 // filtered to the ones that are bus bytes rather than control tokens; the
 // acknowledge oracle is the bit this file itself drove. No GPT model is called.
 module tb_claude_i2c_write;
-    parameter integer DEPTH = 48;            // the write program is 38 words
+    parameter integer DEPTH = 48;            // the write program is 32 words
     parameter integer USE_LATCHES = 0;
-    parameter integer HALF = 8;              // H, the configured half period (>= 8)
+    parameter integer HALF = 8;              // H, the configured period
     localparam integer WORDS  = DEPTH + 4;
     localparam integer IW     = $clog2(WORDS + 1);
     localparam integer RECORD = WORDS + 4;

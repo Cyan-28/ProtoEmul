@@ -15,7 +15,7 @@ Everything runs from one 60 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
 |---|---|---|---|
 | UART | Send, receive | 12 | Program |
 | SPI | Controller in all four modes, simple device | 11 to 31 | Program |
-| I2C | Controller: write, read, register read, bus recovery | 27 to 43 | Program |
+| I2C | Controller: write, read, register read, bus recovery | 27 to 34 | Program |
 | I2C | Target with one address, at 100 and 400 kHz | 48 + 48 | Program |
 | USB, low and full speed | Device: enumeration, and a keyboard | 36 + 23 | Program and line engine |
 | 10BASE-T Ethernet | Send and receive, one at a time: messages of up to 31 bytes, sent as broadcasts | 45 + 28 | Program and line engine |
@@ -161,7 +161,8 @@ No single method was trusted. In rough order of how much each one found:
 - A formal check found that a conditional jump could overwrite the loop counter. No
   simulation had noticed.
 - The I2C programs passed every functional test while changing data 50 ns after the clock fell, where
-  the specification asks for 300 ns. They now wait 350 ns, and that is measured.
+  the specification asks for 300 ns. We fixed that by counting instructions, then made the clock three times faster, and the
+  fault came back. The programs now take every delay from the timer. The tests measure 400 ns or more, at both clocks.
 
 Full lists: [review findings](review-findings.md) and [verification plan](verification-plan.md),
 which starts with what is and is not done.

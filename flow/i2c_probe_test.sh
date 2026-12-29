@@ -24,12 +24,14 @@
 #               SCL-specific control is what makes the stretching claim mean
 #               something. The lead asked for exactly this.
 #
-# STRETCH is 32, not 6. At H=8 a 6-clock hold expires before the controller releases
+# STRETCH is 80, not 6. At H=8 SCL is low for 38 clocks anyway, so a 6-clock hold expires before the controller releases
 # SCL, so it stretches NOTHING: the earlier 6-clock runs reported forty holds and
 # zero clocks held past the release. The bench now measures clocks held while the
 # controller has let go, and fails if that is zero when stretching was requested.
+# It is also longer than a whole 67-clock SCL cycle, so that with the hold hidden from the
+# controller at least one of its clock pulses never reaches the wire.
 #
-# The probe program is 43 words and only builds at depth 48.
+# The probe program is 32 words; this runs it in a 48-word bank.
 #
 # Run from the repository root after: . flow/env.sh
 set -u
@@ -51,7 +53,7 @@ command -v iverilog.exe >/dev/null 2>&1 || {
 sim() { ( export PATH="$IVERILOG_BIN:$MSYS_RUNTIME:/usr/bin"; "$@" ); }
 
 ASM=tools/assembler/proto_asm.py
-H=8                 # configured half period; the handoff requires H >= 8
+H=8                 # the program's period, of which SCL is low for four and high for three
 
 build_images() {
   DIR="$OUT/img"
@@ -175,8 +177,8 @@ fi
 # Both storage technologies, with and without target-driven clock stretching.
 run_combo 0 0
 run_combo 1 0
-run_combo 0 32
-run_combo 1 32
+run_combo 0 80
+run_combo 1 80
 
 echo
 if [ "$FAILED" -eq 0 ]; then

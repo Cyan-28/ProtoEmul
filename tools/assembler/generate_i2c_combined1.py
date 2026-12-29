@@ -11,7 +11,7 @@ MUTATIONS = {
     'restart_stop': ('ODBIT 0, 0', 'PIN 1, 0, 1'),
     'wrong_shift': ('SHR 1', 'SHR 2'),
     'ack_final': ('ORI 1', 'NOP'),
-    'ignore_stretch': ('QUALIFY 1, 1, 1\nSAMPLESHIFT 0', 'NOP\nSAMPLESHIFT 0'),
+    'ignore_stretch': ('QUALIFY 1, 1, 3\nSAMPLESHIFT 0', 'NOP\nSAMPLESHIFT 0'),
 }
 
 
@@ -29,12 +29,12 @@ def generate(folder, mutation=None):
         (uart, 1, 1, 0x442, 11, 10, 16, True),
         (source, 0, 0, 0x443, 13, 1, 8, False)):
         _, packed, used = make_image(text, 48, ch, bank, tag, period, count, width, lsb)
-        assert used == (39 if ch == 0 else 12)
+        assert used == (34 if ch == 0 else 12)
         images.append(packed)
     (folder / '48.mem').write_bytes(''.join(f'{word:04x}\n' for packed in images
         for word in dev_image.vector_words(packed)).encode('ascii'))
     (folder / '48.json').write_text(json.dumps(images, indent=2)+'\n', encoding='utf-8')
-    print(f'Generated combined I2C/UART: depth=48, H=8/13, mutation={mutation}')
+    print(f'Generated combined I2C/UART: depth=48, P=8/13, mutation={mutation}')
 
 
 if __name__ == '__main__':
