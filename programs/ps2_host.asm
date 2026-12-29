@@ -1,5 +1,5 @@
 ; PS/2 host, both directions. Pins 0 = DATA, 1 = CLK, open drain with pull-ups.
-; Period = 100 clocks at 20 MHz (5 us). The keyboard or mouse makes the clock.
+; Period = 5 us: 100 clocks at 20 MHz, 300 at 60. The keyboard or mouse makes the clock.
 ; Every reply is two bytes. A second byte of 0-7 is a received frame: put it above
 ; the first byte and the 11 bits are start, data bit 0 first, odd parity, stop.
 ; A second byte of 0x80 follows a sent byte; the first is then 0 if it was accepted.

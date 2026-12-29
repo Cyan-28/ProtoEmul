@@ -77,7 +77,7 @@ async def ethernet_frame_is_valid(dut):
     def software():
         client.control(0)
         client.line_setup(line_config.ethernet_10base_t(usb.CLOCK_HZ), channel=0)
-        usb.load(client, 0, ethernet.PROGRAM, 1, ethernet.PERIOD)
+        usb.load(client, 0, ethernet.PROGRAM, 1, ethernet.PERIOD, **ethernet.settings(usb.CLOCK_HZ))
         client.put_bytes(0, bytes([len(message)]) + message)
         while client.queues(0)["tx_used"]:
             pass

@@ -3,6 +3,8 @@
 ; Clock idles high; the other device samples on the rising edge, and so do we.
 ; period = half a clock cycle. The accumulator holds the unsent bits above the received
 ; ones: SAMPLESHIFT moves both along. QUALIFY times each half cycle on the real pin.
+; Between bytes CS is high for as little as 5 clocks, 83 ns at 60 MHz. If the device needs
+; longer, add QUALIFY 3, 1, n after the PIN that releases it: n more periods.
 PIN 15, 10, 11
 SAFE
 next: POP

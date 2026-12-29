@@ -32,6 +32,8 @@ can share. 1-Wire, PS/2 and MDIO needed only their settings scaled, because they
 every delay from the timer. JTAG, SWD and WS2812 had counted instructions as delays and failed. They
 now use the timer too. CAN needed settings worked out again, as part of each bit is instructions.
 The lesson for a new program: use `QUALIFY` or `RXFER` for a delay, never `NOP`.
+The I2C programs, which are older, held data with `NOP`s too. They and `ethernet_10base_t_tx.asm`
+now take every delay from the timer, and are tested at 20 and 60 MHz.
 
 A faster clock also speeds up the host link. At 40 and 60 MHz the 8-bit WS2812 program sent
 24 LEDs with no pause.
