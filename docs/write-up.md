@@ -160,7 +160,8 @@ No single method was trusted. In rough order of how much each one found:
 - **An outside judge.** Peers that we wrote could share our misunderstandings. So the wires are also recorded and decoded by
   [sigrok](https://sigrok.org), logic analyser software we had no part in. It reads the right data from UART, SPI, I2C, both USB speeds, CAN, JTAG,
   SWD, 1-Wire, MDIO, PS/2, WS2812, infrared, LIN, DMX512, MIDI and Modbus. `tests/decode.py` compares it with what each test sent. It has no
-  10BASE-T decoder, so Ethernet rests on our own.
+  10BASE-T decoder, so for Ethernet we turn the wire into bytes ourselves and [Wireshark](https://www.wireshark.org) judges the frames:
+  it accepts the addresses, type and checksum of four sent frames, and refuses one with a wrong bit.
 - **Random tests.** Random programs, inputs, packets, resets and swaps are compared with a separate
   model. The USB host code runs against 2,000 random timings.
 - **Formal proofs.** The swap guard, pin driver, loader, timer, storage and packet queue are
@@ -219,7 +220,8 @@ replacing running logic, comes from the author's MSc thesis on a reconfigurable 
   moments can cost it a message.
 - Queues hold 32 bytes. An Ethernet frame
   carries at most 31 bytes from the host; the program fills the rest.
-- The test peers are our own models of the published standards, and Ethernet has had no outside judge. Real devices may differ.
+- The test peers are our own models of the published standards. sigrok and Wireshark check that data can be read, not every timing limit,
+  and the Ethernet line code has only our own check. Real devices may differ.
 - Continuous UART reception at 32 clocks per bit tolerates 2% of speed difference, and
   3% at 115,200 baud.
 - The host link carries a byte about every 5 us at best, roughly 200 kB/s.
