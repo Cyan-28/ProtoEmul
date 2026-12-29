@@ -9,7 +9,7 @@ import re
 import sys
 
 BOX = re.compile(r"bbox\s*=\s*\(([-\d.]+),\s*([-\d.]+)\)\s*-\s*\(([-\d.]+),\s*([-\d.]+)\)(?:\s+on Layer (\S+))?")
-WIDTH, HEIGHT, COLUMNS, ROWS = 1724, 626, 12, 5
+WIDTH, HEIGHT, COLUMNS, ROWS = 1724, 711, 12, 5
 
 
 def show(path):
