@@ -1,0 +1,33 @@
+name: decode
+on: [push, workflow_dispatch]
+jobs:
+  names:
+    runs-on: ubuntu-latest
+    outputs:
+      names: ${{ steps.list.outputs.names }}
+    steps:
+      - uses: actions/checkout@v7
+      - id: list
+        run: echo "names=$(python3 tests/decode.py --list)" >> "$GITHUB_OUTPUT"
+  decode:
+    needs: names
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        name: ${{ fromJSON(needs.names.outputs.names) }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+      - name: Install the simulator and sigrok
+        run: |
+          sudo apt-get update && sudo apt-get install -y iverilog sigrok-cli
+          pip install -r test/requirements.txt
+      - name: Decode
+        run: |
+          python tests/decode.py ${{ matrix.name }} > decoded.txt 2>&1; code=$?
+          # GitHub shows these notes without signing in, unlike logs.
+          echo "::notice title=${{ matrix.name }}::$( (head -n 45 decoded.txt; echo ...; tail -n 12 decoded.txt) | cut -c1-160 | sed 's/%/%25/g' | awk '{printf "%s%%0A", $0}')"
+          exit $code
