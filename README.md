@@ -52,7 +52,7 @@ equipment.
 | Check | Result |
 |---|---|
 | Tiny Tapeout layout, precheck and gate-level test | [Pass](https://github.com/Cyan-28/ProtoEmul/actions/runs/52429078871). Since that build, `44b6f9b`, only documents, tests and proofs have changed |
-| Timing at 60 MHz | Met in every corner: setup 2.94 ns to spare, hold 0.005 ns. The figures are on the same page |
+| Timing at 60 MHz | Met in every corner: setup 2.94 ns to spare, hold 0.005 ns. [Every corner](docs/layout-results.md) |
 | Area | 57% of 8x4 tiles used |
 | Tests at the chip's pins | Pass: every protocol, random programs and swaps, poor USB and Ethernet signals |
 | Other people's decoders | sigrok decodes 16 protocols from recorded pins; Wireshark accepts the Ethernet frames |

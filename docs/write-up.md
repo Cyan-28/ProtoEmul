@@ -158,7 +158,7 @@ More detail: [architecture](architecture.md), [instruction set](instruction-set.
 | Area | 57% of 8x4 tiles |
 | Largest parts, before layout | Program store 36%, queues 20%, two line engines 19% |
 
-The hold margin is small but positive, and hold does not depend on the clock speed, so a slower clock would not
+[Layout results](layout-results.md) has every corner. The hold margin is small but positive, and hold does not depend on the clock speed, so a slower clock would not
 improve it. The program store is latches, not SRAM, so that a jump costs no extra clock. The architecture page has
 [the comparison](architecture.md#why-not-sram).
 
