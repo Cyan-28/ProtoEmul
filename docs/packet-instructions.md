@@ -89,7 +89,7 @@ words (settings 8 and 9) and the control word (setting 10).
 | Program | Size | Tested in simulation |
 |---|---|---|
 | `usb_device.asm` | 36 and 23 of 48 (two halves) | Low speed, 1.5 Mbit/s, at 20, 40 and 60 MHz, and full speed, 12 Mbit/s, at 48 and 60 MHz. At low speed: enumeration by an independent host model at -1.5%, 0 and +1.5% bit rate, with a damaged packet, a lost acknowledgement, a bus reset, an abandoned request, a live program swap and a UART on the other channel. The same program as a USB keyboard: see below |
-| `ethernet_10base_t.asm` | 45 and 28 of 48 (two halves) | Both directions at 40 and 60 MHz: messages of 1 to 31 bytes, in frames padded to anything up to the longest allowed, received with up to 9 ns of random shift on every edge and 200 ppm of clock error; damaged, cut, foreign and oversized messages refused; replies and link pulses sent in between; recovery from spikes and stuck wires |
+| `ethernet_10base_t.asm` | 46 and 32 of 48 (two halves) | Both directions at 40 and 60 MHz: messages of 1 to 31 bytes, in frames padded to anything up to the longest allowed, received with up to 9 ns of random shift on every edge and 200 ppm of clock error; damaged, cut, foreign and oversized messages refused; replies and link pulses sent in between; recovery from spikes and stuck wires |
 | `ethernet_10base_t_tx.asm` | 37 of 48 | Sending only, at 20 to 60 MHz. Frames with valid CRC-32, link pulses, and a live program swap requested during a frame |
 
 `tools/host/usb_keyboard.py` turns the same USB program into a keyboard, with only host

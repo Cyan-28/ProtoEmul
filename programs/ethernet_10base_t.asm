@@ -1,30 +1,32 @@
 ; 10BASE-T in both directions, one at a time: link pulses, receive and transmit.
 ; Needs the extended core at exactly 40 MHz with the line engine set by
 ; line_config.ethernet_10base_t. Pins 0 and 1 are the transmit pair, 2 and 3 the receive pair.
-; The period must make 63 periods last 8 to 24 ms (10160 clocks at 40 MHz).
+; The period is 1 us, 40 clocks. It makes the link pulses 16 ms apart, and the longest wait before sending 63 us.
 ; At 60 MHz use ethernet_10base_t_60mhz.asm, which counts its two short delays for that clock.
 ;
 ; Frames both ways use EtherType 88b5 and carry a message at the start of the payload:
-; a length of 1 to 31, then that many bytes. The host reads and writes it in that form.
+; a length, then that many bytes. The host reads and writes it in that form. It can send and
+; receive 1 to 31 bytes. Every frame it sends ends in 45 bytes of padding,
+; enough for the shortest message.
 ; MATCH0 holds the last two bytes of this device's address, MATCH1 those of broadcast, ffff.
 ; A frame is shown to the host only if its CRC is right and the whole message fitted.
 ; Otherwise nothing is shown. It cannot hear while it sends.
 ;
 ; The first half keeps the link alive and receives; the second sends.
-main:   SAFE
-        RXFER 63                ; used only as a timer, up to the next link pulse
-        JNOT PACKET idle
-        FJMP send
-idle:   SETLOOP 255
-listen: WAITPINT 2 1            ; a signal, or time for a link pulse
+idle:   SETLOOP 255             ; as many waits as there are between link pulses
+listen: STOP
+        SAFE
+        RXFER 63                ; used only as a timer
+        WAITPINT 2 1            ; a signal, or time to look around
         JPIN 2 1 heard
-        LOOP listen             ; a spike too short to follow up only costs one pass
+        JIF PACKET go           ; something to send
+on:     LOOP listen             ; a spike too short to follow up only costs one pass
         PIN 3 1 3               ; link pulse, 100 ns
         NOP
         NOP
         NOP
         PIN 3 0 0
-        JMP main
+        JMP idle
 heard:  LNEXT
         SETLOOP 6
 dest:   LGET
@@ -45,17 +47,18 @@ head:   LGET
         PUSHT
         SETLOOPA
 body:   LGET
+        JIF END bad             ; the frame is shorter than its message claims
         PUSHT
         LOOP body
 rest:   LGET
         JNOT END rest
         JIF GOOD keep
-        DROPRX
+bad:    DROPRX
 keep:   KEEPRX                  ; shows nothing if the message was dropped or never taken
         WAITPIN 2 0             ; the end marker is high
         JNOT PACKET idle
-        FJMP send
-        JMP idle
+go:     FJMP send
+        JMP on                  ; the other half is being replaced
 
 SECOND
 send:   SETLOOP 255
@@ -76,13 +79,17 @@ to:     LPUT 0xff               ; broadcast
         LPUT 0x01
         LPUT 0x88
         LPUT 0xb5
-        SETLOOP 46
-fill:   JNOT TXDATA zero
-        POP
+        POP                     ; length
         LPUTA
-        JMP more
-zero:   LPUT 0x00
-more:   LOOP fill
+        SKNE 0
+        JMP zeros
+        SETLOOPA
+data:   POP
+        LPUTA
+        LOOP data
+zeros:  SETLOOP 45
+pad:    LPUT 0x00
+        LOOP pad
         LENDCRC
         LNEXT                   ; wait until it has gone
         FJMP idle

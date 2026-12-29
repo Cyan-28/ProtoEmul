@@ -18,10 +18,13 @@ import line_config  # noqa: E402
 
 CLOCK_HZ = int(os.environ.get("ETH_CLOCK_HZ", "40000000"))
 CLOCK_PS = 2 * round(5e11 / CLOCK_HZ)
-PERIOD = 200 * CLOCK_HZ // 40_000_000   # shortened from 10160 so that the test sees many link pulses: one in 315 us
+PERIOD = CLOCK_HZ // 1_000_000
 PROGRAM = (ROOT / "programs/ethernet_10base_t.asm").read_text(encoding="utf-8")
 if CLOCK_HZ == 60_000_000:
     PROGRAM = line_config.ethernet_at_60_mhz(PROGRAM)
+# Link pulses every 315 us instead of 16 ms, so that the test sees many of them.
+assert PROGRAM.count("SETLOOP 255             ; as many waits") == 1
+PROGRAM = PROGRAM.replace("SETLOOP 255             ; as many waits", "SETLOOP 5               ; as many waits")
 ADDRESS = bytes.fromhex("020000000001")
 BROADCAST = b"\xff" * 6
 SEED = int(os.environ.get("ETH_SEED", "1227"))
@@ -161,7 +164,13 @@ async def answers_and_keeps_the_link(dut):
         reply = message_of(random.randint(1, 31))
         await write_message(client, reply)
         await Timer(500, unit="us")
-        sent.append(BROADCAST + bytes.fromhex("020000000001") + b"\x88\xb5" + reply.ljust(46, b"\0"))
+        sent.append(BROADCAST + bytes.fromhex("020000000001") + b"\x88\xb5" + reply + bytes(45))
+    # Two in the queue at once each leave in a frame of their own.
+    for size in (4, 20):
+        reply = message_of(size)
+        await write_message(client, reply)
+        sent.append(BROADCAST + bytes.fromhex("020000000001") + b"\x88\xb5" + reply + bytes(45))
+    await Timer(500, unit="us")
     frames = [frame_bytes(b) for b in bursts if len(b) > 1]
     got = [f[8:-4] for f in frames]
     for want, have in zip(sent, got):

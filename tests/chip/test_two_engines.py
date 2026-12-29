@@ -152,6 +152,6 @@ async def both_at_once(dut, sizes):
     assert got == [message.hex() for message in heard], "\n".join(["got", *got, "sent", *(m.hex() for m in heard)])
     frames = [frame_bytes(b) for b in bursts if len(b) > 1]
     source = bytes.fromhex("020000000001") + b"\x88\xb5"
-    assert [f[8:-4] for f in frames] == [b"\xff" * 6 + source + r.ljust(46, b"\0") for r in replies]
+    assert [f[8:-4] for f in frames] == [b"\xff" * 6 + source + r + bytes(45) for r in replies]
     assert all(f[-4:] == binascii.crc32(f[8:-4]).to_bytes(4, "little") for f in frames)
     dut._log.info(f"{state.reads} USB reads beside {len(heard)} Ethernet frames in and {len(frames)} out")
