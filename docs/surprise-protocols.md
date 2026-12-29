@@ -1,7 +1,7 @@
 # Protocols the chip was not designed for
 
-Eight protocols added after the hardware was fixed, with programs and settings only
-(the last, CAN, only in part).
+Protocols added after the hardware was fixed, with programs and settings only (CAN only in
+part). The [I2C target](#i2c-target) came last and has its own section.
 Nothing in `src/` changed for them. Three of the instructions they suggested (`JPIN`, a
 timed pin wait with `STOP`, and `POPS`) were added afterwards, and the PS/2 and infrared
 receivers now use the first two. So were host commands that move four bytes. Each has a chip-pin test in `tests/chip/` against a peer
@@ -80,6 +80,70 @@ A keyboard giving way in the middle of a byte did not occur in the PS/2 test.
 search is possible with one-bit slots but was not tested.
 
 **CAN.** The listener cannot acknowledge.
+
+## I2C target
+
+`programs/i2c_target.asm` makes the chip an I2C device with one 7-bit address, at 100 and
+400 kHz. It fills both halves of a program: 48 and 48 words. It was written later than the
+rest of this page, for a 60 MHz clock. The first half waits for a START and compares the
+address, and the second is the whole of a transaction with us.
+
+| Measured at the pins, UM10204 table 10 | Standard mode | Fast mode | Limit |
+|---|---|---|---|
+| SDA held after SCL falls | 418 to 666 ns | 419 to 581 ns | At least 300 ns, bridged by the device (note 3) |
+| Data and acknowledgement valid after SCL falls, with the slowest rise allowed | 1,483 ns | 748 ns | 3,450 / 900 ns |
+| Set-up before the clock is let go, after a wait for the host | 1,450 ns | 550 ns | 250 / 100 ns |
+| The program lets go of the clock when the host keeps up | 2,116 ns | 1,131 ns | 4,700 / 1,300 ns, or the clock is stretched |
+
+The controller in `test_i2c_target.py` follows the shortest low time by the shortest high time,
+which is 526 kHz in Fast mode and 115 kHz in Standard mode, so it is harsher than a legal bus.
+
+**What the host sees.** Two bytes for each event: a value, then what it is. The events are a
+write or a read beginning, a byte written, and the end. Bytes to be read are queued, and one
+leaves the queue only when the controller asks for it.
+
+**When the host is late** the program holds the clock low: before it acknowledges a byte if the
+receive queue is full, and before a data bit if the send queue is empty. It does not refuse
+instead, because a register read needs the host to see the register number first, and
+that takes tens of microseconds. Nothing limits the wait. If the host stops for good, the bus hangs
+until it resets the channel, which releases both wires. A time limit did not fit.
+
+**Swapping.** SAFE is declared only while the program watches for a START, so other targets' traffic
+does not delay a swap. During a transaction with us the chip refuses to start loading. Once loading
+has started, our address is not acknowledged until the new program is complete, about 2 ms with
+the test's host.
+
+**What the tests cover.** Both modes, with data that moves in the same instant as the clock falls and
+as late as the set-up time allows; refused addresses; register reads; STOP and repeated START
+after every number of bits; a full and an empty queue; three program changes during another
+target's messages. A 50 ns spike was put at 100 places in the clock cycle and after a START, on
+each wire. They notice eleven faults planted in the program: short hold, wrong address, STOP, repeated START or NACK
+ignored, no acknowledgement, short set-up, bytes dropped when full, SAFE inside a transaction, data
+taken for a START, and no clock filter.
+
+**Limits.**
+
+- Two weak places for spikes, of up to about 70 ns each: SDA is looked at once in each bit, and SCL
+  once straight after the first START. A spike there costs that message. The next one works.
+- At most 16 events fit in the receive queue: an address and 15 bytes, if nobody is reading.
+- One address, set by two constants in the program. No general call, 10-bit addresses, device
+  ID or SMBus time limit. Fast mode Plus was not tried.
+- After the last byte of a read the end is reported at the controller's NACK, not at the STOP.
+- RTL simulation at 60 MHz only, on channel 1.
+
+**Effort.** The first version passed the basic transfers at its first run, and stretched a Fast mode clock
+by 25 ns. Four more changes followed: timing (one), and spikes (three). The spike sweep found
+faults that a random test had only hinted at: a filter's leftover timer delayed the next look
+until a START had passed. What was awkward:
+
+- There is no call and return, so the code that takes one bit and watches for START and STOP is in both
+  halves, over 20 words each time.
+- There is one timer and no wait for "either pin changes". Watching two wires is a polling loop, and
+  each filter needs four words.
+- No condition tells whether the receive queue has room, so refusing a byte when it is full
+  was not possible without the packet engine. Holding the clock was.
+- The state is kept in spare bits of `A` that move along with the data, as there is no other
+  register.
 
 ## CAN 2.0 in detail
 
