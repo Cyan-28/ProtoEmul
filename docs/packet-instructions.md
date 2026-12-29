@@ -31,7 +31,25 @@ Plain `POP` and `PUSH` still act immediately and confirm any earlier tentative
 bytes on their side. `PUSHT` never waits: if the queue is full the group is marked
 bad and `GOOD` reads false. `KEEPRX` would still show the bytes that did fit, so test `GOOD`
 first. `GOOD` always reads false with the line engine off. A program without the engine must start a group only when `RXEMPTY`
-is true, and keep it to 32 bytes. Swapping programs undoes whatever is unconfirmed.
+is true, and keep it to 2,040 bytes. Swapping programs undoes whatever is unconfirmed.
+
+Each channel's queues hold 2 KB each way in one SRAM block. The host can count on room for 2,040 bytes to
+send. A byte is ready a few clocks after it is written; programs simply wait, as for any byte.
+
+With "counted" set in the engine's control word, each group the program keeps reaches the host with its
+length in front: two bytes, low byte first. The host can then tell frames apart.
+
+## The channel link
+
+With "link" set in a channel's control word, the bytes it receives go to the other channel's send queue
+instead of to the host. The programs do not change: one stores bytes, the other sends them. The link works
+in either direction or both, moves a byte in a few clocks, and stops while the other queue is full.
+Meanwhile the host's reads of the one queue and writes to the other answer `WOULD_BLOCK`, and its other
+commands work as usual. `SpiClient.link()` and `line_setup(link=True)` set it.
+
+The link holds one byte of its own. Turning it off, or clearing the send queue (`0x32`), discards that byte.
+Replacing a program while a frame is crossing can leave part of the frame in a queue. To start clean, turn
+the link off, replace the programs with their queues flushed, and turn it on again.
 
 ## Line instructions
 
@@ -52,7 +70,8 @@ engine has finished sending, so a program is never replaced during its own packe
 ## Decisions
 
 `SKEQ n` and `SKNE n` skip the next instruction if the accumulator's low byte is, or
-is not, `n`. `SETLOOPA` loads the loop counter from the accumulator. `JIF` and `JNOT`
+is not, `n`. `SETLOOPA` loads the loop counter from the accumulator's low byte.
+`POP`, `POPS`, `SETLOOPW` loads it from a two-byte length in the send queue, up to 2047. `JIF` and `JNOT`
 branch on a condition:
 
 | Condition | True when |
@@ -73,8 +92,11 @@ All of them work with the line engine off, except `END`, `GOOD` and `UNDERRUN`, 
 | `0x40` | Write setting 0-10 of a channel's line engine; see `tools/host/line_config.py` |
 | `0x34`-`0x37` | Queue 1 to 4 bytes. They fill the low end of the argument, first byte highest; the rest must be 0 |
 | `0x38`-`0x3b` | Read 1 to 4 bytes, returned in the same order |
+| `0x3c`-`0x3f` | Queue 1 to 4 bytes as `0x34`-`0x37` do, but hide them from the program |
+| `0x33` | Show the program all hidden bytes at once. An ordinary write does so too |
 | `0x32` | Discard bytes waiting in a channel's send queue |
-| `0x00`, page 2 | Queue levels and line engine flags, including a long both-low condition (USB reset) |
+| `0x00`, page 2 | Queue levels and line engine flags, including a long both-low condition (USB reset). Levels stop at 63 here |
+| `0x00`, page 3 | Full queue levels: received in bits 16 to 31, waiting to be sent in bits 0 to 15 |
 
 Reads and writes of several bytes do all or nothing: without enough space or data the
 answer is `WOULD_BLOCK` and nothing has moved. If a program change empties the queue during
@@ -82,7 +104,18 @@ one, the result is as if the change came just before or just after it, never a m
 At the 7.5 MHz limit of a 60 MHz clock they carry a byte about every 5 us, against 19 us for the single-byte commands.
 
 Settings can change only while the engine is off. The exceptions are the two match
-words (settings 8 and 9) and the control word (setting 10).
+words (settings 8 and 9) and the control word (setting 10). Its bits are: 0, engine on; 1, counted;
+2, clear the both-low flag; 3, link. The last three work with the engine off too.
+
+## Status wires
+
+Three outputs for each channel let the host wait for a wire instead of asking over SPI:
+
+| Pins | High when |
+|---|---|
+| `uo[2]`, `uo[3]` | Channel 0, 1 has a received byte for the host to read |
+| `uo[4]`, `uo[5]` | Channel 0, 1 has nothing left in its send queue |
+| `uo[6]`, `uo[7]` | Channel 0, 1 has stopped with a fault or a failed program change |
 
 ## Examples
 
@@ -90,6 +123,8 @@ words (settings 8 and 9) and the control word (setting 10).
 |---|---|---|
 | `usb_device.asm` | 36 and 23 of 48 (two halves) | Low speed, 1.5 Mbit/s, at 20, 40 and 60 MHz, and full speed, 12 Mbit/s, at 48 and 60 MHz. At low speed: enumeration by an independent host model at -1.5%, 0 and +1.5% bit rate, with a damaged packet, a lost acknowledgement, a bus reset, an abandoned request, a live program swap and a UART on the other channel. The same program as a USB keyboard: see below |
 | `ethernet_10base_t.asm` | 46 and 28 of 48 (two halves) | Both directions at 40 and 60 MHz: messages of 1 to 31 bytes, in frames padded to anything up to the longest allowed, received with up to 9 ns of random shift on every edge and 200 ppm of clock error; damaged, cut, foreign and oversized messages refused; replies and link pulses sent in between; recovery from spikes and stuck wires |
+| `ethernet_frames.asm` | 38 and 19 of 48 (two halves) | Whole Ethernet frames to and from the host at 60 MHz. With `tools/host/network.py` the chip answers ARP and ping, up to the longest frame, and ignores damaged, foreign and malformed packets |
+| `ethernet_repeater.asm` | 29 and 17 of 48 (two halves) | On both channels with the link on: two Ethernet networks joined by the chip alone. A ping crosses and returns; frames of 60 to 1,514 bytes, several in a row, and both sides sending at once; damaged frames go nowhere |
 | `ethernet_10base_t_tx.asm` | 37 of 48 | Sending only, at 20 to 60 MHz. Frames with valid CRC-32, link pulses, and a live program swap requested during a frame |
 
 `tools/host/usb_keyboard.py` turns the same USB program into a keyboard, with only host
@@ -130,6 +165,7 @@ another `QUALIFY` could finish without waiting.
   being replaced it answers every read with NAK, so the PC waits and tries again.
 - If a PC misses the acknowledgement of a SETUP and repeats it, one or two copies fit in the
   queue beside the first. After that the chip stays silent until the host software reads them.
-- Queues hold 32 bytes. Longer packets need the program to supply or discard the rest, as the Ethernet example does.
+- A queue holds 2 KB. A longer packet must be read, or written, while it passes.
+- The Ethernet repeater hears nothing on a port while it sends there, so frames that cross in that time are lost.
 - The Ethernet program sends every frame to the broadcast address, with a fixed source address and EtherType `88b5`,
   which is reserved for experiments.
