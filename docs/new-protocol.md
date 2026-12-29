@@ -12,6 +12,7 @@ repository with a real test. The chip's hardware was finished before it was writ
 | Mark after break: line high | At least 12 us | 5 bits, 20 us |
 | Slot | Start bit 0, 8 data bits, least significant first, two stop bits 1 | The same |
 | Frame | A start code and up to 512 slots, with the line high for up to 1 s between slots | The host's choice |
+| From one break to the next | At least 1.2 ms | Left to the host: at least 24 slots, or a pause |
 
 ## 2. Divide the work
 
@@ -30,6 +31,7 @@ repository with a real test. The chip's hardware was finished before it was writ
 ; DMX512-A sender: the host queues a start code and up to 512 slots; the chip adds the break and the framing.
 ; Settings: delay = period = one bit (4 us: 240 clocks at 60 MHz), width 16, LSB first.
 ; A frame ends when the queue has been empty for 63 bits (252 us).
+; The host must leave 1.2 ms from one break to the next: at least 24 slots, or a pause.
     PIN 1, 1, 1
 frame:
     SAFE                    ; between frames the program may be replaced

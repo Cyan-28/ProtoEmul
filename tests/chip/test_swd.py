@@ -3,11 +3,15 @@
 The target samples on rising SWCLK edges and changes SWDIO 60 ns after them. It starts
 in JTAG mode, and refuses anything but a DPIDR read after a line reset.
 """
+import os
+
 from surprise import (Timer, bridge, boot, cocotb, get, healthy, load, mutate, program, put, reverse)
 
 SWDIO, SWCLK = 4, 5
 DPIDR = 0x2BA01477
 OK, WAIT, FAULT, NOBODY = 4, 2, 1, 7
+
+DELAY = int(os.environ.get("SWD_DELAY", "60"))     # ns; tests/decode.py uses less
 
 
 class Target:
@@ -126,7 +130,7 @@ class Target:
         cocotb.start_soon(self.later(level))
 
     async def later(self, level):
-        await Timer(60, unit="ns")
+        await Timer(DELAY, unit="ns")
         self.pads.drive(SWDIO, level)
 
 

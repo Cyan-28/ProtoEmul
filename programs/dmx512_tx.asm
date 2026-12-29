@@ -1,6 +1,7 @@
 ; DMX512-A sender: the host queues a start code and up to 512 slots; the chip adds the break and the framing.
 ; Settings: delay = period = one bit (4 us: 240 clocks at 60 MHz), width 16, LSB first.
 ; A frame ends when the queue has been empty for 63 bits (252 us).
+; The host must leave 1.2 ms from one break to the next: at least 24 slots, or a pause.
     PIN 1, 1, 1
 frame:
     SAFE                    ; between frames the program may be replaced
