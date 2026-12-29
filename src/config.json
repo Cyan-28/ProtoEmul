@@ -5,7 +5,7 @@
   "CLOCK_PERIOD": 16.5,
 
   "//": "Density 66 gave a 60 MHz trial layout more timing room than 60 did.",
-  "PL_TARGET_DENSITY_PCT": 72,
+  "PL_TARGET_DENSITY_PCT": 69,
 
   "//": "Program storage is deliberately latch-based; this waives three reviewed source lines only.",
   "LINTER_VLTS": ["dir::cmos5l_intentional_storage.vlt"],
@@ -13,9 +13,11 @@
   "//": "No repair after global routing: it changed little here, and is experimental.",
   "//": "Leave PNR_CORNERS unset: several corners there fail with STA-0103 in LibreLane 3.1.0.",
   "//": "The resizer steps already use every STA corner by default.",
-  "RUN_POST_GRT_DESIGN_REPAIR": false,
-  "DESIGN_REPAIR_MAX_SLEW_PCT": 20,
-  "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 10,
+  "RUN_POST_GRT_DESIGN_REPAIR": true,
+  "DESIGN_REPAIR_MAX_SLEW_PCT": 35,
+  "DESIGN_REPAIR_MAX_WIRE_LENGTH": 500,
+  "GRT_DESIGN_REPAIR_MAX_WIRE_LENGTH": 500,
+  "GRT_DESIGN_REPAIR_MAX_SLEW_PCT": 30,
 
   "//": "Four-way selector cells for the program words, which need less wiring. See pe_program_bank.v.",
   "VERILOG_DEFINES": ["PE_WIDE_SELECT", "PE_SRAM_MACRO"],
@@ -26,7 +28,7 @@
   "RUN_LINTER": 1,
   "LINTER_INCLUDE_PDK_MODELS": 1,
   "CLOCK_PORT": "clk",
-  "PNR_SDC_FILE": "dir::project.sdc",
+  "PNR_SDC_FILE": "dir::project_pnr.sdc",
   "SIGNOFF_SDC_FILE": "dir::project.sdc",
 
   "//": "The two queue memories, set up as in github.com/TinyTapeout/ttihp-cmos5l-sram-example, whose notes",
