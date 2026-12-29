@@ -73,6 +73,14 @@ export -f one
   chip swap-stop test_swap_under_load without_keep
   chip i2c-standard test_i2c_speed name=standard
   chip i2c-fast test_i2c_speed name=fast
+  # The I2C target program. The test chooses the 60 MHz clock itself.
+  for speed in fast standard; do
+    for part in transfers cut_short stretching swapped_beside_others; do chip i2c-target-$part-$speed test_i2c_target "$part.name=$speed"; done
+  done
+  for pin in 4 5; do for third in 0 1 2; do chip i2c-target-spikes-$pin-$third test_i2c_target "spikes.pin=$pin.third=$third"; done; done
+  chip i2c-target-faults-1 test_i2c_target 'mistakes.*=(hold|address|no_stop|no_restart)'
+  chip i2c-target-faults-2 test_i2c_target 'mistakes.*=(no_nack|no_ack|setup|overflow)'
+  chip i2c-target-faults-3 test_i2c_target 'mistakes.*=(early_safe|falsestart|unfiltered)'
   for name in long_programs load_races review3_repros i2c_hold timed_waits bursts packets_gate ethernet spi_modes review_repros review2_repros random line_random older_programs nec_ir can onewire jtag swd ps2 mdio; do chip $name test_$name; done
   # The same programs from the 60 MHz clock that full-speed USB and Ethernet share.
   for name in can onewire ws2812 jtag swd ps2 mdio; do at60 $name-60mhz test_$name; done

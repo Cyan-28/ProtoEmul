@@ -16,6 +16,7 @@ Everything runs from one 60 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
 | UART | Send, receive | 12 | Program |
 | SPI | Controller in all four modes, simple device | 11 to 31 | Program |
 | I2C | Controller: write, read, register read, bus recovery | 27 to 43 | Program |
+| I2C | Target with one address, at 100 and 400 kHz | 48 + 48 | Program |
 | USB, low and full speed | Device: enumeration, and a keyboard | 36 + 23 | Program and line engine |
 | 10BASE-T Ethernet | Send and receive, one at a time: messages of up to 31 bytes, sent as broadcasts | 45 + 28 | Program and line engine |
 | JTAG, SWD | Controller, host | 28, 48 | Program |
@@ -178,7 +179,8 @@ replacing running logic, comes from the author's MSc thesis on a reconfigurable 
 - CAN cannot acknowledge. USB has two endpoints.
 - Ethernet has no collision detection or resend, and does not receive while it sends. It carries short messages in
   its own frame type, so it is a link between programs and not a general network port.
-- I2C is controller only.
+- The I2C target has one address and holds the clock for as long as the host is late. A 50 ns spike at two particular
+  moments can cost it a message.
 - Queues hold 32 bytes. An Ethernet frame
   carries at most 31 bytes from the host; the program fills the rest.
 - The test peers are our own models of the published standards. Real devices may differ.

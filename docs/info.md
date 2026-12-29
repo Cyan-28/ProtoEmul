@@ -7,7 +7,7 @@ This file is used to generate the Tiny Tapeout datasheet.
 This chip emulates serial protocols in software. It has two independent channels,
 each with four bidirectional pins and its own small processor. The host uploads a
 program of up to 48 instructions, or two halves of 48, to a channel, and that program decides whether
-the pins behave as a UART, an SPI controller, an SPI device, an I2C controller, a USB
+the pins behave as a UART, an SPI controller, an SPI device, an I2C controller or target, a USB
 device (low or full speed) or a 10BASE-T Ethernet port.
 
 Each channel holds two program images. The host can write a new image into the
