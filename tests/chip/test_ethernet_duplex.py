@@ -140,8 +140,9 @@ async def receives(dut):
         assert await read_message(client) == message, ("not received after", case)
     message = message_of(20)
     await transmit(dut, frame(message))
-    await transmit(dut, frame(message_of(20)))          # the host has not read the first
-    assert await read_message(client) == message, "the unread message must survive"
+    second = message_of(20)
+    await transmit(dut, frame(second))                  # the host has not read the first
+    assert await read_message(client) == message + second, "both unread messages must be kept"
     await healthy(dut, client)
 
 
