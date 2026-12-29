@@ -161,7 +161,8 @@ No single method was trusted. In rough order of how much each one found:
   [sigrok](https://sigrok.org), logic analyser software we had no part in. It reads the right data from UART, SPI, I2C, both USB speeds, CAN, JTAG,
   SWD, 1-Wire, MDIO, PS/2, WS2812, infrared, LIN, DMX512, MIDI and Modbus. `tests/decode.py` compares it with what each test sent. It has no
   10BASE-T decoder, so for Ethernet we turn the wire into bytes ourselves and [Wireshark](https://www.wireshark.org) judges the frames:
-  it accepts the addresses, type and checksum of four sent frames, and refuses one with a wrong bit.
+  it finds the right addresses, type, message and checksum in ten frames the chip sent and six it accepted, and refuses copies with
+  a wrong bit.
 - **Random tests.** Random programs, inputs, packets, resets and swaps are compared with a separate
   model. The USB host code runs against 2,000 random timings.
 - **Formal proofs.** The swap guard, pin driver, loader, timer, storage and packet queue are
