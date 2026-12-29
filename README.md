@@ -51,10 +51,10 @@ equipment.
 
 | Check | Result |
 |---|---|
-| Tiny Tapeout layout, precheck and gate-level test | [Pass](https://github.com/Cyan-28/ProtoEmul/actions/runs/52429078871). Since that build, `44b6f9b`, only documents, tests and proofs have changed |
-| The same netlist with real cell and wire delays | [Pass](https://github.com/Cyan-28/ProtoEmul/actions/runs/52468366322) in the slow, typical and fast corners at 60 MHz: a live swap, full-speed USB, and USB beside Ethernet |
-| Timing at 60 MHz | Met in every corner: setup 2.94 ns to spare, hold 0.005 ns. [Every corner](docs/layout-results.md) |
-| Area | 57% of 8x4 tiles used |
+| Tiny Tapeout layout, precheck and gate-level test | [Pass](https://github.com/Cyan-28/ProtoEmul/actions/runs/52497833334), commit `b05d855`. Only documents have changed since |
+| The same netlist with real cell and wire delays | [Pass](https://github.com/Cyan-28/ProtoEmul/actions/runs/52497833334), in the same build, in the slow, typical and fast corners at 60 MHz: a live swap, full-speed USB, and USB beside Ethernet |
+| Timing at 60 MHz | Met in every corner: setup 3.05 ns to spare, hold 0.23 ns. [Every corner](docs/layout-results.md) |
+| Area | 58% of 8x4 tiles used |
 | Tests at the chip's pins | Pass: every protocol, random programs and swaps, poor USB and Ethernet signals |
 | Other people's decoders | sigrok decodes 16 protocols from recorded pins; Wireshark accepts the Ethernet frames |
 | [Formal proofs](https://github.com/Cyan-28/ProtoEmul/actions/workflows/proofs.yaml) | Swap guard, loader, program store, timer, queues, and one channel at reduced size. The line engines and the whole chip are not proven |
