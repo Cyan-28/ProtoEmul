@@ -25,7 +25,7 @@ Everything runs from one 60 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
 | I2C | Controller: write, read, register read, bus recovery | 27 to 34 | Program |
 | I2C | Target with one address, at 100 and 400 kHz | 48 + 48 | Program |
 | USB, low and full speed | Device: enumeration, and a keyboard | 36 + 23 | Program and line engine |
-| 10BASE-T Ethernet | Send and receive, one at a time: messages of up to 31 bytes, sent as broadcasts | 45 + 28 | Program and line engine |
+| 10BASE-T Ethernet | Send and receive, one at a time: messages of up to 31 bytes, sent as broadcasts | 46 + 28 | Program and line engine |
 | JTAG, SWD | Controller, host | 28, 48 | Program |
 | PS/2 | Host, both directions | 45 | Program |
 | 1-Wire, MDIO | Controller | 29, 34 | Program |

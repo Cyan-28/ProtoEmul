@@ -68,6 +68,7 @@ class NetworkTest(unittest.TestCase):
         chip = Chip()
         port = EthernetPort(chip, 0, MAC)
         chip.arrive(b'\x02\0\0\x01\xc0\xde' + bytes(54))    # the last two bytes match, but it is not ours
+        chip.rx += b'\x07\0' + bytes(7)                      # a fragment
         chip.arrive(MAC + bytes(54))
         chip.arrive(BROADCAST + bytes(1508))
         self.assertEqual([len(port.receive()), len(port.receive()), port.receive()], [60, 1514, None])

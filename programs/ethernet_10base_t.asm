@@ -46,12 +46,13 @@ head:   LGET
         PUSHT
         SETLOOPA
 body:   LGET
+        JIF END bad             ; the frame is shorter than its message claims
         PUSHT
         LOOP body
 rest:   LGET
         JNOT END rest
         JIF GOOD keep
-        DROPRX
+bad:    DROPRX
 keep:   KEEPRX                  ; shows nothing if the message was dropped or never taken
         WAITPIN 2 0             ; the end marker is high
         JNOT PACKET idle

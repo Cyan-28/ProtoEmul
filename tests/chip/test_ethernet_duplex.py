@@ -129,7 +129,7 @@ async def receives(dut):
         dict(body=frame(message, bytes.fromhex("020000000003"))),
         dict(body=frame(message, kind=b"\x08\x00")),
         dict(body=frame(message, kind=b"\x86\xb5")),
-        dict(body=frame(b"\0")), dict(body=frame(b"\xff" * 40)),
+        dict(body=frame(b"\0")), dict(body=frame(b"\x40" + bytes(45))), dict(body=frame(b"\xff" * 40)),
         dict(body=good, flip=64 + 8 * 20), dict(body=good, flip=64 + 8 * 62), dict(body=good, bits=300),
         dict(body=good, bits=64 + 8 * 40), dict(body=good, bits=20), dict(body=good, bits=64),
     ]
