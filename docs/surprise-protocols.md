@@ -1,7 +1,8 @@
 # Protocols the chip was not designed for
 
 Protocols added after the hardware was fixed, with programs and settings only (CAN only in
-part). The [I2C target](#i2c-target) came last and has its own section.
+part). The [I2C target](#i2c-target) and [LIN](#lin-from-the-documents-alone) came last and have their own sections.
+DMX512 is the worked example in [Adding a protocol](new-protocol.md).
 Nothing in `src/` changed for them. Three of the instructions they suggested (`JPIN`, a
 timed pin wait with `STOP`, and `POPS`) were added afterwards, and the PS/2 and infrared
 receivers now use the first two. So were host commands that move four bytes. Each has a chip-pin test in `tests/chip/` against a peer
@@ -144,6 +145,25 @@ until a START had passed. What was awkward:
   was not possible without the packet engine. Holding the clock was.
 - The state is kept in spare bits of `A` that move along with the data, as there is no other
   register.
+
+## LIN, from the documents alone
+
+Everything else on this page was written by sessions that knew the hardware. To see whether these documents are enough,
+a fresh AI session was asked to add LIN 2.x, the low-cost car bus. It had the documents, the assembler, the host software,
+the older programs and the test bench, and was told not to open the hardware source. By its own account it did not.
+
+It succeeded. `lin_responder.asm` (39 + 45 words) answers one identifier and receives another, and
+`lin_commander.asm` (44 + 19 words) runs the bus. The responder took four versions. The commander passed at its first run. `tools/host/lin.py`
+works out parity and checksums. The bus model in `test_lin.py` was written from the LIN 2.2A specification by the same session, but
+shares no code with the helper. The tests notice 15 of 15 faults planted in the programs.
+
+The session also listed what the documents got wrong or left out: operand limits, where received bits land in
+`A`, that `XFER` cannot drive an open-drain wire, when `GOOD` is meaningful, and how to use the bench. Those are now corrected,
+and the page on [adding a protocol](new-protocol.md) exists because of it.
+
+**Limits.** Most tests run at 200 kbit/s, ten times the real rate, to save time. One runs at 20 kbit/s. There is no automatic baud rate
+detection and no sleep or wake-up. A frame takes longer than the longest swap deadline, so ask with `keep=True`.
+Simulation only, and one session is one trial, not a measurement.
 
 ## CAN 2.0 in detail
 

@@ -1,6 +1,6 @@
 # UART host check and board discovery handoff
 
-25 September 2026. GPT supplied the paced [host echo checker](../../tools/host/README.md).
+25 September 2026. GPT supplied the paced [host echo checker](../../docs/development-notes/host-helpers.md).
 Production RTL and Claude's constraints/verification files are unchanged.
 
 ## Board evidence

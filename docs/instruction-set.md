@@ -31,6 +31,8 @@ checked against the assembler by `tools/assembler/test_instruction_set_doc.py`.
 
 Inputs pass through two synchronizing flip-flops, so a program sees a pin two clocks late.
 
+To write a program for a new protocol, start with the [worked example](new-protocol.md).
+
 ## Timed transfers
 
 These start the timer and shift register, then the program carries on. `n` is the number of
@@ -44,6 +46,19 @@ timer events; 0 uses the count loaded with the program.
 | `WAIT` | Wait for the transfer to finish | `WAIT` | `8000` |
 | `STOP` | End a running transfer early. The pins stay as they are; `READRX` gives the bits so far. A transfer started straight after it waits one clock | `STOP` | `040a` |
 | `READRX` | Wait for the transfer to finish, then `A` = the received bits | `READRX` | `b000` |
+
+**Count.** `XFER` and `RXFER` take 1 to 63, or 0 for the loaded count. `PXFER` takes even numbers. A
+transfer with a count, period or first delay of 0 stops the program with a fault.
+
+**Time.** The first event comes the loaded first delay after the instruction, and each later one a period
+after that. So `RXFER n` and `WAIT` together last the first delay, `n - 1` periods and a few clocks.
+
+**Driving.** `XFER` drives pin 0 both high and low, and switches the drive on at each event even if the pin
+was released (`PXFER` does so with pins 0 and 1). Do not use it on an open-drain wire: send those bits
+with `ODBIT` in a loop.
+
+**Received bits.** With MSB first, the last bit received is bit 0 of `A`. With LSB first, bits enter at the
+top of the loaded width, so the last is the highest: 10 bits at width 16 are in bits 6 to 15, and need `SHR 6`.
 
 ## Accumulator and branches
 
@@ -66,6 +81,9 @@ timer events; 0 uses the count loaded with the program.
 
 The eight conditions are listed in [Packet instructions](packet-instructions.md#decisions).
 
+There is no addition or exclusive-or. The host must work out checksums and parity, apart from
+the packet CRC that the line engine provides.
+
 ## Queues and swapping
 
 | Instruction | Effect | Example | Word |
@@ -85,6 +103,10 @@ The eight conditions are listed in [Packet instructions](packet-instructions.md#
 A `SAFE` declaration lasts until the program next affects anything outside itself, so a
 program that is waiting for work can still be replaced. How the hardware uses it is
 described in the [architecture notes](architecture.md).
+
+If a program can go longer than 65,535 clocks (1.09 ms at 60 MHz) between `SAFE` points, a swap
+deadline can expire before it reaches one. Ask with `keep=True`, so that the old program
+carries on if that happens, and ask again.
 
 ## Long programs
 

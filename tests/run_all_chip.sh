@@ -88,6 +88,8 @@ export -f one
   at60 nec_ir-60mhz-wrong test_nec_ir mistakes_are_noticed
   at60 nec_ir-60mhz-cut test_nec_ir cut_off_frame
   at40 ws2812-40mhz test_ws2812 -
+  chip dmx-frames test_dmx sends_frames
+  for fault in break mark stop; do chip dmx-fault-$fault test_dmx fault=$fault; done
   # LIN runs from 60 MHz. These use ten times its fastest bit rate to save time, and the last the real 20 kbit/s.
   chip lin-rules test_lin rules
   chip lin-receive-short test_lin 'length=[1-4]$'

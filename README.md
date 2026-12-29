@@ -17,7 +17,7 @@ This was recorded and checked by [tests/chip/demo_live_swap.py](tests/chip/demo_
 ## What it does
 
 - **Runs any of [these protocols](docs/write-up.md#what-it-does) as programs:** UART, SPI, I2C, USB at low and full
-  speed, 10BASE-T Ethernet, JTAG, SWD, PS/2, 1-Wire, MDIO, WS2812, infrared and part of CAN.
+  speed, 10BASE-T Ethernet, JTAG, SWD, PS/2, 1-Wire, MDIO, WS2812, infrared, LIN, DMX512 and part of CAN.
 - **Keeps protocols out of the hardware.** Each channel has a small processor, a timer, a shift register and a packet
   line engine for line codes, bit stuffing, clock recovery and CRCs. The engine was built with USB and Ethernet in
   mind, but it is set with numbers, such as a polynomial, and contains no packet types or protocol states.
@@ -78,8 +78,8 @@ Windows with MSYS2, and reports tools it cannot find as skipped.
 These tests replace the latch program store with flip-flops, so they say nothing about the latches. That rests on
 the proofs and the gate-level test.
 
-To write a program for a new protocol, start with the [instruction set](docs/instruction-set.md), then
-[protocols added after the hardware was fixed](docs/surprise-protocols.md) for worked examples and pitfalls.
+To write a program for a new protocol, start with [Adding a protocol](docs/new-protocol.md), a worked example.
+[Protocols added after the hardware was fixed](docs/surprise-protocols.md) has more, with their pitfalls.
 [tools/host](tools/host/README.md) loads it.
 
 ## Where things are
@@ -97,6 +97,7 @@ To write a program for a new protocol, start with the [instruction set](docs/ins
 
 - [Write-up](docs/write-up.md): **start here**
 - [Architecture](docs/architecture.md)
+- [Adding a protocol](docs/new-protocol.md)
 - [Instruction set](docs/instruction-set.md) and [packet instructions](docs/packet-instructions.md)
 - [Protocols added after the hardware was fixed](docs/surprise-protocols.md)
 - [Verification plan](docs/verification-plan.md), and what the [first two](docs/review-findings.md) and

@@ -23,6 +23,8 @@ Everything runs from one 60 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
 | PS/2 | Host, both directions | 45 | Program |
 | 1-Wire, MDIO | Controller | 29, 34 | Program |
 | WS2812 LEDs, NEC infrared | Send; send and receive | 26 to 45 | Program |
+| LIN 2.x | Responder, commander | 39 + 45, 44 + 19 | Program, with the host doing parity and checksums |
+| DMX512 | Send | 19 | Program |
 | CAN 2.0A | Send and listen, but no acknowledge | 36, 20 | Program, with the host doing CRC and bit stuffing |
 
 All of this is tested in simulation. Nothing has been tried on real hardware.
@@ -40,6 +42,11 @@ The exercise also showed what was awkward. Four small additions followed, which 
 rather than tied to one protocol: branch on a pin, wait for a pin with a time limit (which cured those two receivers), shift a
 queued byte into the accumulator, and move four bytes per host command. The measurements,
 the limits and the ideas we rejected are in [protocols it was not designed for](surprise-protocols.md).
+
+Later we asked a harder question: can someone who did not build the chip do it? A fresh AI session, given the
+documents but told not to open the hardware source, wrote a LIN responder and a LIN commander that work in simulation. It also found
+gaps in the documents, which are now filled. See [the LIN trial](surprise-protocols.md#lin-from-the-documents-alone) and
+[how to add a protocol](new-protocol.md).
 
 As a rough guide to a new protocol:
 

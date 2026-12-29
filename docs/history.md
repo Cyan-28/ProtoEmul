@@ -37,7 +37,7 @@ Milestone handoffs, each with hashes, interfaces and test results:
   [UART RX demo](development-notes/gpt-uart-rx-handoff.md),
   [FPGA echo top](development-notes/gpt-fpga-echo-handoff.md),
   [FPGA fit review](development-notes/gpt-review-fpga-fit-2026-09-25.md),
-  [UART host checker](../tools/host/README.md)
+  [UART host checker](development-notes/host-helpers.md)
 - **Benchmark and reviews.** [storage benchmark](development-notes/gpt-benchmark-handoff.md),
   [review of independent evidence](development-notes/gpt-review-claude-2026-09-24.md)
 

@@ -29,7 +29,9 @@ A program can take or store bytes tentatively, then confirm or undo the group.
 
 Plain `POP` and `PUSH` still act immediately and confirm any earlier tentative
 bytes on their side. `PUSHT` never waits: if the queue is full the group is marked
-bad and `GOOD` reads false. Swapping programs undoes whatever is unconfirmed.
+bad and `GOOD` reads false. `KEEPRX` would still show the bytes that did fit, so test `GOOD`
+first. `GOOD` always reads false with the line engine off. A program without the engine must start a group only when `RXEMPTY`
+is true, and keep it to 32 bytes. Swapping programs undoes whatever is unconfirmed.
 
 ## Line instructions
 
@@ -62,6 +64,8 @@ branch on a condition:
 | `UNDERRUN` | The last packet sent was cut short |
 | `MATCH0` / `MATCH1` | The accumulator's low 16 bits equal a word the host set |
 
+All of them work with the line engine off, except `END`, `GOOD` and `UNDERRUN`, which describe its packets.
+
 ## Host commands
 
 | Command | Effect |
@@ -78,7 +82,7 @@ one, the result is as if the change came just before or just after it, never a m
 At the 7.5 MHz limit of a 60 MHz clock they carry a byte about every 5 us, against 19 us for the single-byte commands.
 
 Settings can change only while the engine is off. The exceptions are the two match
-words and the control word.
+words (settings 8 and 9) and the control word (setting 10).
 
 ## Examples
 
