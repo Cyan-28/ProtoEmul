@@ -88,6 +88,15 @@ export -f one
   at60 nec_ir-60mhz-wrong test_nec_ir mistakes_are_noticed
   at60 nec_ir-60mhz-cut test_nec_ir cut_off_frame
   at40 ws2812-40mhz test_ws2812 -
+  # LIN runs from 60 MHz. These use ten times its fastest bit rate to save time, and the last the real 20 kbit/s.
+  chip lin-rules test_lin rules
+  chip lin-receive-short test_lin 'length=[1-4]$'
+  chip lin-receive-long test_lin 'length=[5-8]$'
+  for name in lengths=short lengths=long ignores error=-0.02 error=0.02 sign=-1 sign=1 pause=0 pause=70 host_late collision \
+    kind=foreign kind=receive kind=answer commander_sends commander_receives commander_swap; do
+    chip lin-$name test_lin $name\$
+  done
+  echo 'lin-real-rate LIN_RATE=20000 $PYTHON tests/chip/run.py out/lin-real-rate test_lin one_of_each'
 } | xargs -P "$JOBS" -d '\n' -I{} bash -c 'one "$1"' _ {}
 if [ -f out/failed ]; then echo "FAILED: $(tr '\n' ' ' < out/failed)"; exit 1; fi
 echo "PASS all"
