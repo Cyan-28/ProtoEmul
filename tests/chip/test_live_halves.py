@@ -1,5 +1,5 @@
 """test_review3_random with two more things: swaps that may be cancelled, and programs of two halves
-whose second half is loaded, reloaded and thrown away while FJMP runs. Compared with the model on every clock."""
+whose second half is loaded, reloaded and thrown away while FJMP, FCALL, CALL and RET run. Compared with the model on every clock."""
 import os
 import random
 
@@ -21,6 +21,10 @@ class Channel(LiveChannel):
         super().__init__()
         self.second = False
         self.spare = None             # (tag, image) while the inactive bank is complete
+
+    def initialize(self):
+        super().initialize()
+        self.back, self.back_first = 0, True    # where RET goes, and whether the call was in the first half
 
     def halves(self):
         return self.spare is not None and self.spare[0] == self.tag
@@ -47,19 +51,25 @@ class Channel(LiveChannel):
         program, pc = self.program if self.image else [], self.pc
         jump = program[pc] if pc < len(program) else ("TRAP",)
         crosses = self.second or self.halves()
-        if jump[0] == "FJMP":         # never waits, like JMP; 100 more marks that it ran
-            self.program = list(program)
-            self.program[pc] = ("JMP", jump[1] + 100) if crosses else ("NOP",)
+        moves = jump[0] in ("FJMP", "FCALL", "CALL", "RET")
+        if moves:                     # none of them waits, like JMP; 100 or 200 more marks that it ran
+            patched = self.program = list(program)
+            far = jump[0] != "CALL" and (self.second and self.back_first if jump[0] == "RET" else crosses)
+            target = self.back if jump[0] == "RET" else jump[1]
+            self.program[pc] = ("JMP", target + (100 if far else 200)) if far or jump[0] in ("CALL", "RET") else ("NOP",)
         super().step(cycle, pins)
-        if jump[0] == "FJMP" and self.image and self.program is not program:
+        if moves and self.program is patched:      # not if a swap has just brought in another program
             self.program = program
             if self.pc >= 100:
-                self.pc -= 100
-                self.second = not self.second
-                self.program = (self.spare[1] if self.second else self.image).operations()
-                met["FJMP crosses"] += 1
+                if jump[0] in ("CALL", "FCALL"):
+                    self.back, self.back_first = pc + 1, not self.second
+                if self.pc < 200:
+                    self.second = not self.second
+                    self.program = (self.spare[1] if self.second else self.image).operations()
+                self.pc -= 100 if self.pc < 200 else 200
+                met[f"{jump[0]} {'crosses' if far else 'stays'}"] += 1
             elif self.pc != pc:
-                met["FJMP carries on"] += 1
+                met[f"{jump[0]} carries on"] += 1
 
     def status(self, page):
         return super().status(page) | (self.second << 20 if page == 0 else 0)
@@ -120,14 +130,15 @@ class Bench(LiveBench):
 
 
 def two_halves(rng, tag):
-    """Random halves with several FJMPs each. The second half's own settings must not matter."""
+    """Random halves with several jumps, calls and returns each. The second half's own settings must not matter."""
     images = []
-    for _ in range(2):
+    for half in range(2):
         image = base.random_program(rng, tag)
         rows = image.source.split("\n")
-        for _ in range(rng.randrange(1, 5)):
+        for _ in range(rng.randrange(2, 7)):
             at = rng.randrange(len(rows) - 1)
-            rows[at] = f"L{at}: FJMP {rng.randrange(8)}"
+            kind = rng.choice(("FJMP", "FJMP", "CALL", "RET") if half else ("FJMP", "FCALL", "FCALL", "CALL", "RET"))
+            rows[at] = f"L{at}: {kind}" + (f" {rng.randrange(8)}" if kind != "RET" else "")
         images.append(type(image)("\n".join(rows), tag, image.period, image.first_delay, image.width, image.lsb_first, 8))
     return images
 

@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Protocol chip bench</title>
+<meta name="claude:search" content="A simulation of a two-channel protocol chip that runs in the page. Load or edit small assembly programs, watch the pins on a scope with decoded bytes, and replace one channel's program while the other keeps sending.">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff,#14161a);--ink:light-dark(#17191c,#eceef0);--soft:light-dark(#5b6066,#a4aab1);--line:light-dark(#d4d8dc,#363b42);--field:light-dark(#f4f5f6,#1d2025);--c0:light-dark(#1666c5,#6eaef7);--c1:light-dark(#c24c0e,#f79a63);--bad:light-dark(#b3141c,#ff8a8a)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif;overflow-x:clip}
+main{max-width:1240px;margin:auto;padding:24px max(16px,3vw) 48px}
+h1{font-size:30px;line-height:1.1;margin:0 0 6px}h2{font-size:19px;margin:0}
+p{margin:0 0 12px;max-width:70ch}.soft{color:var(--soft);font-size:14px}
+canvas{display:block;width:100%;height:372px;background:var(--field);border:1px solid var(--line);border-radius:6px;touch-action:pan-y;cursor:grab}
+.row{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;margin:12px 0}
+.row label{display:flex;align-items:center;gap:6px}
+#news{min-height:3em;margin:12px 0 0}
+#pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:32px;margin-top:20px}
+section{border-top:4px solid var(--c)}section>*{margin-top:12px}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:6px;min-height:44px;padding:6px 12px}
+button{cursor:pointer}button:disabled{opacity:.5;cursor:default}
+button.main{background:var(--c);border-color:var(--c);color:light-dark(#fff,#14161a);font-weight:600}
+:focus-visible{outline:3px solid var(--c0);outline-offset:2px}
+input[type=checkbox]{min-height:0;width:20px;height:20px}
+textarea{width:100%;height:300px;resize:vertical;font:14px/1.45 ui-monospace,Consolas,monospace;white-space:pre;overflow:auto;background:var(--field)}
+fieldset{border:0;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(100px,1fr));gap:8px;margin-inline:0}
+fieldset label{font-size:14px;color:var(--soft)}fieldset input,fieldset select{width:100%;color:var(--ink)}
+.grow{flex:1 1 180px}
+output{display:block;font:14px/1.45 ui-monospace,Consolas,monospace;overflow-wrap:anywhere;background:var(--field);border-radius:6px;padding:8px 12px;min-height:38px;max-height:104px;overflow:auto}
+.bad{color:var(--bad)}
+</style>
+</head>
+<body>
+<main>
+<h1>Swap one protocol while the other keeps sending</h1>
+<p>This page runs the chip's own Verilog, clock by clock. Each channel runs a small program that makes a protocol on its four pins. Choose another program for channel 1, load it, and look at channel 0's line around the swap.</p>
+<canvas id="scope" role="img" aria-label="Levels of the eight protocol pins over time, with decoded bytes"></canvas>
+<div class="row">
+<button id="follow">Hold the picture</button>
+<label for="span">Width <select id="span"><option value="1800">30 µs</option><option value="6000">100 µs</option><option value="18000" selected>300 µs</option><option value="60000">1 ms</option></select></label>
+<label for="speed">Speed <select id="speed"><option value="0">Paused</option><option value="6000" selected>Slow motion</option><option value="1e9">As fast as this computer can</option></select></label>
+<button id="again">Reset the chip</button>
+<span class="soft" id="clock"></span>
+</div>
+<p id="news" role="status">Starting the chip…</p>
+<div id="pair"></div>
+<p class="soft" style="margin-top:28px">The chip's clock is 60 MHz. Slow motion runs it 10,000 times slower, and loading always runs at full speed. Pins nobody drives are drawn thin and read as 1. Drag the picture to look back. Simulation shows logic, not the electrical behaviour of real pins. Built with Yosys CXXRTL and Zig.</p>
+</main>
+<script type="module">
+/*CHIP*/
+const EXAMPLES = /*EXAMPLES*/[];
+const WASM = "/*WASM*/";
+/*PAGE*/
+</script>
+</body>
+</html>

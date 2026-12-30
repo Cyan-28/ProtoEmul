@@ -1,0 +1,17 @@
+[
+  {"name": "UART sender", "file": "programs/uart_tx_8n1_proto.asm", "about": "Sends each queued byte on pin 0 at 1 Mbit/s.",
+   "settings": {"first_delay": 60, "period": 60, "count": 10, "width": 16, "lsb_first": true},
+   "send": "Hello from the chip. ", "stream": true, "read": ["uart", 0], "wires": []},
+  {"name": "UART receiver", "file": "programs/uart_rx_stream_8n1_proto.asm", "about": "Reads 1 Mbit/s from pin 0, which is wired to pin 0 of the other channel. It starts at the first pause in the line.",
+   "settings": {"first_delay": 30, "period": 60, "count": 10, "width": 16, "lsb_first": true},
+   "send": "", "read": ["uart", 0, "idle"], "wires": [[0, 4]]},
+  {"name": "SPI controller", "file": "programs/spi_master_mode0_proto.asm", "about": "Pins: MOSI, clock, MISO, chip select. Pins 0 and 2 are joined, so it reads back what it sends.",
+   "settings": {"first_delay": 30, "period": 30, "count": 16, "width": 8, "lsb_first": false},
+   "send": "a5 31 0f", "numbers": true, "read": ["spi", 0], "wires": [["own", 0, 2]]},
+  {"name": "WS2812 LED strip", "file": "programs/ws2812_24bit.asm", "about": "Sends colours to LEDs on pin 0. The first number says how many bytes follow: green, red, blue.",
+   "settings": {"first_delay": 18, "period": 10, "count": 10, "width": 8, "lsb_first": false},
+   "send": "06 20 f0 40 90 20 f0", "numbers": true, "read": ["ws2812", 0], "wires": []},
+  {"name": "Your own", "file": "demo/first_program.asm", "about": "Six lines to change.",
+   "settings": {"first_delay": 60, "period": 60, "count": 10, "width": 16, "lsb_first": true},
+   "send": "", "wires": []}
+]

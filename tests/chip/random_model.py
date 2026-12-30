@@ -73,7 +73,7 @@ class Channel:
     def initialize(self):
         self.pc = self.a = self.loop = self.received = self.qualified = 0
         self.fault = self.overflow = self.safe = False
-        self.spare = 0
+        self.kept = 0
         self.back = 0                       # where RET goes
         self.transfer = None
 
@@ -193,9 +193,9 @@ class Channel:
         elif op == "ORI":
             self.a |= args[0]
         elif op == "COPY":
-            self.spare = self.a
+            self.kept = self.a
         elif op == "SWAP":
-            self.a, self.spare = self.spare, self.a
+            self.a, self.kept = self.kept, self.a
         elif op == "XORI":
             self.a ^= args[0]
         elif op == "ADDI":

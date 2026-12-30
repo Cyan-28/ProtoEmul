@@ -1,5 +1,5 @@
-; Prototype only. Tail: delay=period=bit clocks, width=16, LSB-first, count=10.
-; Build the complete frame using generic integer and transfer operations.
+; UART sender, 8 data bits, no parity, 1 stop bit. Pin 0 = data out.
+; Settings: first delay = period = clocks in a bit, count 10, width 16, lowest bit first.
     PIN 1, 1, 1
     SAFE
 next:

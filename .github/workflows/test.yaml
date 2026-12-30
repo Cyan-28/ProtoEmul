@@ -47,6 +47,13 @@ jobs:
             test/results.xml
             test/output/*
 
+  # docs/try-it.html: its chip, its assembler and a live swap
+  page:
+    runs-on: ubuntu-26.04
+    steps:
+      - uses: actions/checkout@v7
+      - run: python3 tests/check_demo.py
+
   # Chip, protocol, line engine, host and assembler tests, shared between four machines
   chip:
     runs-on: ubuntu-26.04
