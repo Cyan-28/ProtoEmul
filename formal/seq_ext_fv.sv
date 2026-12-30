@@ -48,7 +48,8 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
         .line_next_ready_i(next_ok), .line_get_ready_i(get_ok), .line_get_byte_i(got_byte),
         .line_get_data_i(get_data), .line_get_end_i(got_end), .line_good_i(good), .line_underrun_i(underrun),
         .match_i(match), .check_new_o(check_new), .check_take_o(check_take), .check_drop_i(check_drop),
-        .check_stuffed_i(check_stuffed), .check_good_i(check_good), .check_crc_i(check_crc), .halves_match_i(halves), .second_o(second));
+        .check_stuffed_i(check_stuffed), .check_good_i(check_good), .check_crc_i(check_crc), .halves_match_i(halves), .second_o(second),
+        .return_o(return_to), .return_far_o(return_far));
 
     // ---- reference model ----
     reg [6:0] m_pc = 0;
@@ -56,9 +57,15 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
     reg [10:0] m_loop = 0;
     reg m_fault = 0;
     reg m_second = 0;                       // running the half in the other bank
+    reg [6:0] m_return = 0;                 // one level of call; may be just past the end
+    reg m_from_first = 1;
+    wire m_back = m_second && m_from_first; // RET crosses, and only from the second half
+    reg calls;
+    wire [AW-1:0] return_to;
+    wire return_far;
     reg [23:0] m_seen = 0;                  // clocks this QUALIFY has already seen a match
     reg legal, ready, taken, skip;
-    reg [5:0] to;
+    reg [6:0] to;
     reg [31:0] n_acc;
     reg [10:0] n_loop;
     // Strobe order: pop pop_t push push_t stop keep rewind keeprx droprx put end next get
@@ -69,7 +76,7 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
     always @* begin
         conditions = {m_acc[15:0] == match[31:16], m_acc[15:0] == match[15:0], underrun, any,
                       rx_empty, packet, good && !lost, got_end};
-        legal = 0; ready = 1; taken = 0; skip = 0; to = ins[5:0];
+        legal = 0; ready = 1; taken = 0; skip = 0; calls = 0; to = ins[5:0];
         n_acc = m_acc; n_loop = m_loop; does = 0;
         casez (ins)
             16'h0000: legal = 1;                                                      // NOP
@@ -127,6 +134,9 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             16'b1111_1010_00??_????: begin legal = ins[5:0] < WORDS; taken = m_second || halves; end    // FJMP
             16'hfc??: begin legal = ins[5:0] < WORDS;                                 // JIF, JNOT on a check
                             taken = (ins[7] ? check_good : check_stuffed) == ins[6]; end
+            16'b1111_1011_00??_????: begin legal = ins[5:0] < WORDS; taken = m_second || halves; calls = taken; end // FCALL
+            16'b1111_1101_00??_????: begin legal = ins[5:0] < WORDS; taken = 1; calls = 1; end                 // CALL
+            16'hfe00: begin legal = 1; taken = 1; to = m_return; end                  // RET
             default: legal = 0;
         endcase
         if (m_pc >= WORDS) legal = 0;
@@ -135,13 +145,14 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
     wire go = live && allowed && legal && ready;
     wire [12:0] strobes = {pop, pop && pop_t, push, push && push_t, stop, tx_keep, tx_rewind, rx_keep, rx_drop, put, fin, next, get};
     always @(posedge clk or negedge reset_n)
-        if (!reset_n) begin m_pc <= 0; m_acc <= 0; m_loop <= 0; m_fault <= 0; m_second <= 0; end
-        else if (init) begin m_pc <= 0; m_acc <= 0; m_loop <= 0; m_fault <= 0; m_second <= 0; end
+        if (!reset_n) begin m_pc <= 0; m_acc <= 0; m_loop <= 0; m_fault <= 0; m_second <= 0; m_return <= 0; m_from_first <= 1; end
+        else if (init) begin m_pc <= 0; m_acc <= 0; m_loop <= 0; m_fault <= 0; m_second <= 0; m_return <= 0; m_from_first <= 1; end
         else if (live && allowed && !legal) m_fault <= 1;
         else if (go) begin
             m_pc <= taken ? to : m_pc + (skip ? 2 : 1);
             m_acc <= n_acc; m_loop <= n_loop;
-            if (ins[15:6] == 10'h3e8 && taken) m_second <= !m_second;
+            if (((ins[15:6] == 10'h3e8 || ins[15:6] == 10'h3ec) && taken) || (ins == 16'hfe00 && m_back)) m_second <= !m_second;
+            if (calls) begin m_return <= m_pc + 1; m_from_first <= !m_second; end
         end
 
     // A QUALIFY waits for its own N complete periods, whatever ran before it.
@@ -162,6 +173,7 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             same_acc: assert (acc == m_acc);
             same_fault: assert (fault == m_fault);
             same_half: assert (second == m_second);
+            same_return: assert (return_to == m_return[AW-1:0] && return_far == m_back);
             same_retire: assert (retire == go);
             // Queue requests are offers, resolved elsewhere. The rest are accepted actions.
             offers: assert (strobes[12:9] == ((live && legal) ? does[12:9] : 4'b0));
@@ -183,6 +195,9 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             c_qualify: cover (go && qualify && ins[9:3] == 2 && period == 2);
             c_qualify_pair: cover (go && qualify && $past(qualify && live, 2) && $past(go, 2));
             c_there_and_back: cover (go && ins[15:6] == 10'h3e8 && m_second && !halves);
+            c_call: cover (go && ins == 16'hfe00 && !m_second && m_return == 2 && $past(go && calls, 2) && $past(m_acc, 2) != m_acc);
+            c_far_call: cover (go && ins == 16'hfe00 && m_back && !halves);
+            c_call_off_end: cover (m_fault && m_pc == WORDS && $past(go && ins == 16'hfe00, 2));
             c_no_half: cover (go && ins[15:6] == 10'h3e8 && !taken);
             c_off_end: cover (m_fault && m_pc == WORDS);
         end

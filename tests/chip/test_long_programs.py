@@ -46,7 +46,7 @@ async def halves(dut, channel):
             return client.get_byte(channel)
 
         def images(text, tag, bank):
-            return make_images(text, 48, channel, bank, tag, 10)
+            return make_images(text, 64, channel, bank, tag, 10)
 
         def refused(result, source):
             try:

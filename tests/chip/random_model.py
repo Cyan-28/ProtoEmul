@@ -7,7 +7,7 @@ only encodes the separate stream sent to the chip.
 from dataclasses import dataclass, field
 
 
-DEPTH = 48
+DEPTH = 64
 CAPACITY = 32
 MASK32 = 0xFFFFFFFF
 
@@ -73,6 +73,7 @@ class Channel:
     def initialize(self):
         self.pc = self.a = self.loop = self.received = self.qualified = 0
         self.fault = self.overflow = self.safe = False
+        self.back = 0                       # where RET goes
         self.transfer = None
 
     def activate(self, image, bank, flush):
@@ -196,6 +197,10 @@ class Channel:
             self.a >>= args[0]
         elif op == "JMP":
             following = args[0]
+        elif op == "CALL":
+            self.back, following = following, args[0]
+        elif op == "RET":
+            following = self.back
         elif op == "JBIT":
             index, level, target = args
             if (self.a >> index) & 1 == level:

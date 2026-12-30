@@ -103,7 +103,7 @@ class Differential:
             return (Result.BAD_COMMAND, 0) if arg > 2 else (Result.OK, c.status(arg))
         if op == Op.CONTROL:
             return (Result.OK if arg in (0, 1, 3) else Result.BAD_COMMAND), 0
-        if op not in Op._value2member_map_ or (op == Op.WORD and arg >> 16 >= 52):
+        if op not in Op._value2member_map_ or (op == Op.WORD and arg >> 16 >= DEPTH + 4):
             return Result.BAD_COMMAND, 0
         if not c.released:
             return Result.CHANNEL_RESET, 0
@@ -121,7 +121,7 @@ class Differential:
                 _, metadata, words = c.loading
                 tag, crc = metadata >> 16, metadata & 0xFFFF
                 payload = b"".join(w.to_bytes(2, "big") for w in (0xA100 | (ch << 1) | bank, len(words), tag, *words))
-                allowed = len(words) == 52 and crc_hqx(payload, 0xFFFF) == crc
+                allowed = len(words) == DEPTH + 4 and crc_hqx(payload, 0xFFFF) == crc
             return (Result.OK if allowed else Result.REJECTED), 0
         if op in (Op.COMMIT, Op.COMMIT_ENABLE):
             if not arg & 0xFFFF or arg >> 19:
@@ -232,9 +232,9 @@ odd:    SHL 1
         DROPRX
         SETLOOP {count}
 loop:   ODBIT 3 {rng.randrange(4)}
-        SHR 1
+        CALL halve
         JNOT TXDATA empty
-        NOP
+        CALL nothing
 empty:  LOOP loop
         WAITPIN {pin} {level}
         QUALIFY {pin} {level} 1
@@ -250,6 +250,9 @@ empty:  LOOP loop
         TRYPUSH
         JMP again
 invalid: ILLEGAL
+halve:  SHR 1
+        RET
+nothing: RET
     """, tag, rng.randrange(2, 6), rng.randrange(2, 7), 8, bool(rng.randrange(2)), 8, raw)
 
 
@@ -303,7 +306,7 @@ async def differential_scenario(dut, seed):
     await bench.send(Op.TX, ch, 7)
     await bench.send(Op.CONTROL, ch, 1)
     await bench.send(Op.BEGIN, ch, 1, 1)
-    await bench.send(Op.WORD, ch, (52 << 16), 1)
+    await bench.send(Op.WORD, ch, ((DEPTH + 4) << 16), 1)
     await bench.send(Op.FINISH, ch, 0, 1)
     await bench.send(Op.STATUS, ch)
     monitor.cancel()

@@ -161,11 +161,12 @@ module pe_programmable_proto #(
         // While it transmits, the line engine takes this channel's pins 0 and 1.
         assign pin_data_o[g*4 +: 4]=line_oe ? {bank_data[3:2],line_neg,line_pos} : bank_data;
         assign pin_oe_o[g*4 +: 4]=bank_oe | {2'b0,{2{line_oe}}};
-        wire goes_away;
+        wire goes_away,return_far;
+        wire [AW-1:0] return_to;
         wire [16:0] kind;
         pe_prefetch #(.AW(AW),.PROGRAM_WORDS(DEPTH),.EXTENDED(EXTENDED)) prefetch (
             .clk_i(clk_i),.reset_n_i(live[g]),.initialize_i(initialize_o[g]),
-            .retire_i(retire_o[g]),.away_i(goes_away),.instruction_o(instruction[g]),.kind_o(kind),
+            .retire_i(retire_o[g]),.away_i(goes_away),.return_i(return_to),.return_far_i(return_far),.instruction_o(instruction[g]),.kind_o(kind),
             .ahead_o(ahead[g]),.ahead_bank_1_o(ahead_bank_1[g]),.ahead_data_i(ahead_data[g]),
             .away_o(away[g]),.away_far_o(away_far[g]),.away_data_i(away_data[g])
         );
@@ -190,7 +191,7 @@ module pe_programmable_proto #(
             .line_get_byte_i(get_byte),.line_get_data_i(get_data),
             .line_get_end_i(get_end),.line_good_i(line_good),.line_underrun_i(line_underrun),.match_i(match),
             .check_new_o(check_new),.check_take_o(check_take),.check_drop_i(check_drop),.check_stuffed_i(check_stuffed),.check_good_i(check_good),.check_crc_i(check_crc),
-            .halves_match_i(halves_match[g]),.second_o(second_o[g])
+            .halves_match_i(halves_match[g]),.second_o(second_o[g]),.return_o(return_to),.return_far_o(return_far)
         );
         pe_channel #(.CHANNEL_ID(g),.IMAGE_WORDS(DEPTH+4),.DIV_WIDTH(16),.WATCHDOG_WIDTH(16),.INPUT_SYNC(1),.ALLOW_RX_ONLY(1),.ALLOW_PAIRED(1),.FIFO_DEPTH(FIFO_DEPTH),.TENTATIVE(EXTENDED),.ONE_REQUEST(1),.STEADY_CONFIG(1)) channel (
             .clk_i(clk_i),.reset_n_i(live[g]),.load_command_i(command_i && command_channel_i==g),

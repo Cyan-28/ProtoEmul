@@ -1,7 +1,7 @@
 # Instruction set
 
-Each channel runs one program of up to 48 instructions, or
-[two halves of 48](#long-programs). Every instruction is one 16-bit
+Each channel runs one program of up to 64 instructions, or
+[two halves of 64](#long-programs). Every instruction is one 16-bit
 word and takes one clock unless it has to wait. An unknown word, a set reserved bit, a
 branch outside the program memory, or running off its end stops the program with a fault.
 The other channel is not affected.
@@ -80,10 +80,16 @@ top of the loaded width, so the last is the highest: 10 bits at width 16 are in 
 | `READCHECK` | `A` = the check's CRC so far, 16 bits | `READCHECK` | `040e` |
 | `JIF c, t` / `JNOT c, t` | Go to `t` if condition `c` is true / false | `JIF GOOD, 12` | `f4cc` |
 | `FJMP t` | Go to `t` in the program's other half, if that half is loaded; otherwise carry on | `FJMP 5` | `fa05` |
+| `CALL t` | Go to `t` and remember the next instruction | `CALL 7` | `fd07` |
+| `FCALL t` | From the first half: call `t` in the second half, if that half is loaded; otherwise carry on | `FCALL 5` | `fb05` |
+| `RET` | Go back to the instruction after the last `CALL` or `FCALL`, in the half that it came from | `RET` | `fe00` |
 | `NOP` | Nothing | `NOP` | `0000` |
 | `TRAP` | Stop with a fault. Unused memory is filled with it | `TRAP` | `f000` |
 
 The ten conditions are listed in [Packet instructions](packet-instructions.md#decisions).
+
+One return address is kept, so a routine that calls another loses its own way back. `A`, the loop counter and the pins are
+shared with the caller. A `RET` with no call before it goes to the start of the program.
 
 There is no addition, and exclusive-or only as part of a CRC. Programs have the packet CRC of the line engine
 and the [check over single bits](packet-instructions.md#a-check-over-single-bits), which also does parity.
@@ -115,13 +121,16 @@ carries on if that happens, and ask again.
 
 ## Long programs
 
-A program that needs more than 48 words can put the rest in the channel's other bank, the one
-normally used to load a replacement. A line saying `SECOND` starts that half, and only `FJMP`
-crosses between the two. The settings loaded with the first half apply to both.
+A program that needs more than 64 words can put the rest in the channel's other bank, the one
+normally used to load a replacement. A line saying `SECOND` starts that half, and only `FJMP`, `FCALL` and the `RET` of an `FCALL`
+cross between the two. The settings loaded with the first half apply to both.
 
 - `FJMP` crosses only if both banks hold complete images with the same tag. Otherwise it does
   nothing, and the program carries on with the next instruction. A program can use that
-  to wait (`FJMP` followed by a `JMP` back to it) or to do something simpler meanwhile.
+  to wait (`FJMP` followed by a `JMP` back to it) or to do something simpler meanwhile. `FCALL` is the same.
+- A routine that both halves need goes in the second: the first half uses `FCALL` and the second `CALL`. The second half cannot call
+  the first, because its way back might have been replaced meanwhile. After an `FCALL`, do not leave the second half with `FJMP` and
+  then `RET`: that goes to the remembered place in the first half only if it is reached from the second.
 - The host loads and starts the first half, then loads the second.
   `SpiClient.start(make_images(...))` does both.
 - While the second half runs, load commands for that bank are answered `RETRY_LOAD` and
@@ -174,7 +183,7 @@ To assemble a program into an image the host can load:
 
 ```
 python tools/assembler/proto_asm.py programs/uart_tx_8n1_proto.asm --out-dir out \
-    --depth 48 --channel 0 --bank 1 --tag 1 --period 521
+    --depth 64 --channel 0 --bank 1 --tag 1 --period 521
 ```
 
 At 60 MHz a period of 521 clocks gives 115,200 baud.

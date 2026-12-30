@@ -8,13 +8,15 @@
 // same number of clocks. formal/prefetch.sby proves that instruction_o is always the word at
 // the program counter.
 module pe_prefetch #(
-    parameter integer AW = 6, PROGRAM_WORDS = 48, EXTENDED = 1
+    parameter integer AW = 6, PROGRAM_WORDS = 64, EXTENDED = 1
 ) (
     input wire clk_i, input wire reset_n_i,
     input wire initialize_i,          // start again at word 0. The clock after it reads that word,
                                       // so nothing may retire then: activation checks the image.
     input wire retire_i,              // the present instruction finishes in this clock
     input wire away_i,                // and goes to its other word: a jump taken, or a skip
+    input wire [AW-1:0] return_i,     // where RET goes, and whether that is in the other half;
+    input wire return_far_i,          // both steady from the clock after the CALL
     output wire [15:0] instruction_o,
     output wire [16:0] kind_o,        // pe_decode of instruction_o, from a register
     // The following word. Each program bank has its own copy of the address, to halve the load.
@@ -38,9 +40,11 @@ module pe_prefetch #(
     wire jbit = instruction_q[14] && !instruction_q[13];
     wire [5:0] target = {jbit ? instruction_q[11] : instruction_q[5], instruction_q[4:0]};
     wire [AW-1:0] after_next = ahead_q + 1'b1;
-    assign away_o = instruction_q[15] ? target[AW-1:0] : after_next;
-    // FJMP, told apart from the other jumps.
-    assign away_far_o = instruction_q[15] && instruction_q[13] && instruction_q[11] && instruction_q[9];
+    // RET, told apart from the other jumps; then FJMP and FCALL.
+    wire returns = instruction_q[13] && instruction_q[11] && instruction_q[10] && instruction_q[9];
+    assign away_o = !instruction_q[15] ? after_next : returns ? return_i : target[AW-1:0];
+    assign away_far_o = instruction_q[15] && instruction_q[13] && instruction_q[11] && instruction_q[9] &&
+        (!instruction_q[10] || return_far_i);
     assign instruction_o = instruction_q;
     assign kind_o = kind_q;
     assign ahead_o = ahead_q;

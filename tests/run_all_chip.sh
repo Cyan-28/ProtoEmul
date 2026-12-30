@@ -108,6 +108,7 @@ export -f one
   chip link-ethernet-to-serial test_link ethernet_to
   for name in ping sizes_and at_once; do chip repeater-$name test_repeater $name; done
   chip status-pins test_status_pins
+  for name in channel=0 channel=1 every_word odd_returns; do chip calls-$name test_calls $name; done
   for rate in 125 500; do
     chip can-node-sends-$rate test_can_node sends.*rate=$rate
     for error in 0.005 -0.005; do for company in False True; do

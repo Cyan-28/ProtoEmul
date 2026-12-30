@@ -1,6 +1,6 @@
 // pe_program_bank_slice gives exactly what the real bank gives, for any fixed read address.
 // The clock and every write input are free, so transparency is covered as well.
-module bank_slice_fv #(parameter integer DEPTH = 48, USE_LATCHES = 1) ();
+module bank_slice_fv #(parameter integer DEPTH = 64, USE_LATCHES = 1) ();
     localparam AW = (DEPTH > 32) ? 6 : 5;
     (* gclk *) reg gclk;
     (* anyseq *) wire clk, enable;

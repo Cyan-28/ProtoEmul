@@ -34,13 +34,13 @@ async def boot(dut, program, period, **tail):
     @resume
     async def exchange(frame):
         return await chip.spi(dut, pins, frame)
-    client = SpiClient(exchange, depth=48)
+    client = SpiClient(exchange, depth=64)
 
     @bridge
     def start():
         client.control(1)
         text = (ROOT / f"programs/{program}_proto.asm").read_text(encoding="utf-8")
-        client.upload(make_image(text, 48, 1, 1, 1, period, **tail)[0])
+        client.upload(make_image(text, 64, 1, 1, 1, period, **tail)[0])
         client.commit(1, 60000, enable=True)
         client.wait_active(1, 1, 1)
     await start()

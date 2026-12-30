@@ -23,7 +23,7 @@ def code(text):
 class ReadyMade(unittest.TestCase):
     def check(self, name, made):
         self.assertEqual(code(program(name)), code(made))
-        self.assertEqual(assemble_halves(program(name), 48), assemble_halves(made, 48))
+        self.assertEqual(assemble_halves(program(name), 64), assemble_halves(made, 64))
 
     def test_full_speed_usb(self):
         self.check("usb_device_full_speed", for_full_speed(program("usb_device")))

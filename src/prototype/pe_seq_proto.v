@@ -46,14 +46,19 @@ module pe_seq_proto #(
     // The check over single bits, in pe_bit_check.
     output wire check_new_o, check_take_o,
     input wire check_drop_i, check_stuffed_i, check_good_i, input wire [15:0] check_crc_i,
-    // A long program keeps its second half in the inactive bank. FJMP crosses over.
-    input wire halves_match_i, output wire second_o
+    // A long program keeps its second half in the inactive bank. FJMP and FCALL cross over.
+    input wire halves_match_i, output wire second_o,
+    // Where RET would go, for pe_prefetch.
+    output wire [AW-1:0] return_o, output wire return_far_o
 );
     reg [AW:0] pc_q;               // one spare bit: just past the end is a fault
     wire [AW:0] pc_next;
     reg [31:0] accumulator_q;
     reg [10:0] loop_remaining_q;      // up to 2047, what a queue can hold
     reg fault_q, second_q;
+    // One level of call and return. Reset leaves RET going to the first word of the first half.
+    reg [AW:0] return_q;           // may be just past the end, like pc_q
+    reg return_first_q;            // the call came from the first half
     assign second_o=second_q;
     reg [15:0] qualify_ticks_q;
     reg [6:0] qualify_periods_q;
@@ -94,9 +99,16 @@ module pe_seq_proto #(
     wire jump_pin=ext && instruction_i[15:9]==7'b1111100;
     wire jump_check=ext && instruction_i[15:8]==8'hfc;
     wire check_condition=instruction_i[7] ? check_good_i : check_stuffed_i;
-    // FJMP does nothing if the other half is not loaded, or is being replaced.
-    wire jump_far=ext && instruction_i[15:6]==10'h3e8;
-    wire crossing=jump_far && (second_q || halves_match_i);
+    // FJMP and FCALL do nothing if the other half is not loaded, or is being replaced.
+    wire call_far=ext && instruction_i[15:6]==10'h3ec;
+    wire jump_far=(ext && instruction_i[15:6]==10'h3e8) || call_far;
+    wire call_near=ext && instruction_i[15:6]==10'h3f4;
+    wire returns=ext && instruction_i==16'hfe00;
+    // RET crosses only from the second half to the first, which is always there. The other way the
+    // second half might have been replaced since.
+    assign return_far_o=second_q && return_first_q;
+    assign return_o=return_q[AW-1:0];
+    wire crossing=(jump_far && (second_q || halves_match_i)) || (returns && return_far_o);
     reg condition;
     always @* case(instruction_i[9:7])
         3'd0: condition=line_get_end_i;
@@ -138,7 +150,7 @@ module pe_seq_proto #(
         if(!reset_n_i) period_set_q<=0; else period_set_q<=(period_i!=0);
     wire period_set=(DECODED!=0) ? period_set_q : (period_i!=0);
     wire qualified=(period_set && qualify_periods_q>=instruction_i[9:3]);
-    wire branch_taken=(opcode==4'h9) || crossing ||
+    wire branch_taken=(opcode==4'h9) || crossing || call_near || returns ||
         (opcode==4'hd && accumulator_q[instruction_i[10:6]]==instruction_i[5]) ||
         (instruction_i[15:6]==10'h3c8 && loop_remaining_q>11'd1) || (jump_if && condition==instruction_i[6]) ||
         (jump_check && check_condition==instruction_i[6]) ||
@@ -170,7 +182,8 @@ module pe_seq_proto #(
                                 (is_get && line_get_ready_i) || (is_end && line_end_ready_i))));
     end
     assign away_o=branch_taken || skip;
-    assign pc_next=branch_taken?{1'b0,target[AW-1:0]}:(pc_q+{{(AW-1){1'b0}},skip,!skip});
+    wire [AW:0] following=pc_q+{{(AW-1){1'b0}},skip,!skip};
+    assign pc_next=!branch_taken ? following : returns ? return_q : {1'b0,target[AW-1:0]};
     // SHL and SHR (bit 15) share one right shifter, with the bits turned round for a left shift.
     reg [31:0] shift_in, shifted;
     wire [31:0] moved=shift_in >> instruction_i[4:0];
@@ -179,13 +192,14 @@ module pe_seq_proto #(
     always @* for(j=0;j<32;j=j+1) shifted[j]=instruction_i[15] ? moved[j] : moved[31-j];
     always @(posedge clk_i or negedge reset_n_i) begin
         if(!reset_n_i) begin
-            pc_q<=0; accumulator_q<=0; fault_q<=0; loop_remaining_q<=0; second_q<=0;
+            pc_q<=0; accumulator_q<=0; fault_q<=0; loop_remaining_q<=0; second_q<=0; return_q<=0; return_first_q<=1;
         end else if(initialize_i) begin
-            pc_q<=0; accumulator_q<=0; fault_q<=0; loop_remaining_q<=0; second_q<=0;
+            pc_q<=0; accumulator_q<=0; fault_q<=0; loop_remaining_q<=0; second_q<=0; return_q<=0; return_first_q<=1;
         end
         else if(offer && execution_allowed_i && !legal) fault_q<=1;
         else if(retire_o) begin
             if(crossing) second_q<=!second_q;
+            if(call_near || (call_far && crossing)) begin return_q<=following; return_first_q<=!second_q; end
             pc_q<=pc_next;
             case(opcode)
                 4'h0: if(line_get_o) begin
@@ -274,7 +288,8 @@ module pe_decode #(
         ((op==4'h6 || op==4'he) && word_i[11:5]==0) || (op==4'h9 && word_i[11:6]==0 && in_program) ||
         (op==4'hd && in_program) || (op==4'hf && word_i[11:8]==4'h1 && word_i[7:0]!=0) ||
         (op==4'hf && in_program && (word_i[11:6]==6'h08 ||
-            (ext && (word_i[11:10]==2'b01 || word_i[11:8]==4'hc || word_i[11:6]==6'h28))));
+            (ext && (word_i[11:10]==2'b01 || word_i[11:8]==4'hc || word_i[11:6]==6'h28 ||
+                     word_i[11:6]==6'h2c || word_i[11:6]==6'h34)))) || (ext && word_i==16'hfe00);
     wire legal=at_once || pin || safe || pop || launch || push || idle || inputs || timed || level || line;
     assign kind_o={legal,line,at_once,pin,safe,pop,launch,push,push && word_i[1:0]==0,
                    idle,inputs,timed,level,put,next,get,ends};

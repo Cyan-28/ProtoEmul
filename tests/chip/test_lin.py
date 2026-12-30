@@ -124,7 +124,7 @@ def images(name, tag, bank, mark=False, length=8):
         text = lin.responder_program(text, length)
     if mark:                                      # a pin that tells when this program started
         text = mutate(text, "PIN 15, 0, 0", f"PIN 15, 0, {1 << MARK}")
-    return make_images(text, 48, 0, bank, tag, **lin.settings(chip.CLOCK_HZ, RATE))
+    return make_images(text, 64, 0, bank, tag, **lin.settings(chip.CLOCK_HZ, RATE))
 
 
 @bridge

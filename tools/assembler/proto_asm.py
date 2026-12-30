@@ -70,7 +70,7 @@ def encode(records, half, labels, depth):
                   "LPUTA": 0x0402, "LEND": 0x0403, "LENDCRC": 0x0404, "KEEPTX": 0x0405,
                   "REWIND": 0x0406, "KEEPRX": 0x0407, "DROPRX": 0x0408, "SETLOOPA": 0x0409,
                   "STOP": 0x040A, "SETLOOPW": 0x040B,
-                  "CHECKNEW": 0x040C, "CHECKBIT": 0x040D, "READCHECK": 0x040E, "POPS": 0x3002}
+                  "CHECKNEW": 0x040C, "CHECKBIT": 0x040D, "READCHECK": 0x040E, "POPS": 0x3002, "RET": 0xFE00}
         if name in simple:
             args(0); word = simple[name]
         elif name in ("SAMPLE", "SAMPLESHIFT"):
@@ -112,19 +112,21 @@ def encode(records, half, labels, depth):
         elif name in ("SKEQ", "SKNE", "LPUT"):
             args(1)
             word = {"SKEQ": 0x0100, "SKNE": 0x0200, "LPUT": 0x0300}[name] | number(operands[0], 255)
-        elif name in ("JMP", "JBIT", "LOOP", "JIF", "JNOT", "JPIN", "FJMP"):
+        elif name in ("JMP", "JBIT", "LOOP", "JIF", "JNOT", "JPIN", "FJMP", "CALL", "FCALL"):
             args({"JBIT": 3, "JPIN": 3, "JIF": 2, "JNOT": 2}.get(name, 1))
             target = labels.get(operands[-1])
             if target is None:
                 target = number(operands[-1], depth - 1)
             else:
-                if (target[0] != half) != (name == "FJMP"):
-                    raise ValueError(f"line {line_number}: FJMP goes to the other half, and nothing else does")
+                if (target[0] != half) != (name in ("FJMP", "FCALL")):
+                    raise ValueError(f"line {line_number}: FJMP and FCALL go to the other half, and nothing else does")
                 target = target[1]
             if not 0 <= target < depth:
                 raise ValueError(f"line {line_number}: branch target outside bank")
+            if name == "FCALL" and half:
+                raise ValueError(f"line {line_number}: FCALL is for the first half: RET could not come back to the second")
             word = {"JMP": 0x9000, "JBIT": 0xD000, "LOOP": 0xF200, "JIF": 0xF440, "JNOT": 0xF400, "JPIN": 0xF800,
-                    "FJMP": 0xFA00}[name]
+                    "FJMP": 0xFA00, "FCALL": 0xFB00, "CALL": 0xFD00}[name]
             if name in ("JIF", "JNOT"):
                 if operands[0].upper() in CHECKS:
                     word = (0xFC40 if name == "JIF" else 0xFC00) | CHECKS.index(operands[0].upper()) << 7

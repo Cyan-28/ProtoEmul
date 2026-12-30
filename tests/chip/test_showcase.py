@@ -92,7 +92,7 @@ async def usb_while_ethernet_becomes_can_and_back(dut):
     nodes = [Node(bus, 1e6 / RATE * (1 + error), name) for error, name in ((0.001, "A"), (-0.001, "B"))]
     for node in nodes:
         cocotb.start_soon(node.run())
-    channel1 = Sharing(client.exchange, depth=48)
+    channel1 = Sharing(client.exchange, depth=64)
     state = SimpleNamespace(run=True, ready=False, jobs=[])
 
     async def watch_swaps():

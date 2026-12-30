@@ -28,7 +28,7 @@ def program(name):
 
 
 def words(name):
-    return assemble(program(name), 48)[1]
+    return assemble(program(name), 64)[1]
 
 
 def mutate(text, old, new):
@@ -119,7 +119,7 @@ async def boot(dut):
     @resume
     async def exchange(frame):
         return await chip.spi(dut, host_pins, frame)
-    return pads, SpiClient(exchange, depth=48)
+    return pads, SpiClient(exchange, depth=64)
 
 
 def load(client, channel, text, tag, period, first=False, exact=False, **config):
@@ -134,7 +134,7 @@ def load(client, channel, text, tag, period, first=False, exact=False, **config)
     if first:
         client.control(channel)
     bank = int(not client.status(channel)["bank"])
-    client.upload(make_image(text, 48, channel, bank, tag, period, **config)[0])
+    client.upload(make_image(text, 64, channel, bank, tag, period, **config)[0])
     client.commit(channel, 60000, enable=True)
     client.wait_active(channel, bank, tag, max_polls=200)
 

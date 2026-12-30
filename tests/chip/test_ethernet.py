@@ -102,7 +102,7 @@ async def sends_frames(dut):
         chip.load(client, 0, PROGRAM, 1, PERIOD, **settings(CLOCK_HZ))
         for number, (program, source) in enumerate([(None, 1), (None, 1), (OTHER, 1), (None, 0x77)]):
             if program:
-                client.upload(make_image(program, 48, 0, 0, 2, PERIOD, **settings(CLOCK_HZ))[0])
+                client.upload(make_image(program, 64, 0, 0, 2, PERIOD, **settings(CLOCK_HZ))[0])
             message = bytes([15 - number]) + bytes((17 * number + 29 * i) & 255 for i in range(15 - number))
             for byte in message[:-1]:
                 client.put_byte(0, byte)
