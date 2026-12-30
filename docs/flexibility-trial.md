@@ -36,3 +36,10 @@ Protocols already in this repository are left out, and so are those that need mo
 The random numbers are those of round 6773235 of the public [drand](https://drand.love) beacon (default chain), which had
 not been published when this was committed. `tools/draw_protocols.py` sorts the 20 numbers by
 SHA-256 of the round's `randomness` text, a colon and the number. The first four are drawn.
+
+Round 6773235 gave `ed72c3f5ce6935d3870c3a70d67f4e7abe4850c8343994856edd38b9b49f6a46`, so the four are:
+
+- **19**, TM1637 display driver
+- **9**, Nintendo 64 controller
+- **5**, DShot600 motor control
+- **15**, USB Power Delivery (BMC)
