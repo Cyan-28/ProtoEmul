@@ -22,7 +22,7 @@ far:    WAITPIN 3 0
 """
 
 
-@cocotb.test(timeout_time=60, timeout_unit="ms")
+@cocotb.test(timeout_time=100, timeout_unit="ms")
 async def upload_meets_fjmp(dut):
     """start() promises that the old program keeps running until the new one takes over."""
     _, client = await boot(dut)

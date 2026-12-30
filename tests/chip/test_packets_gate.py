@@ -141,7 +141,7 @@ async def linked_channels_join_serial_to_ethernet(dut):
     message = link.message_of(20)
     await link.type_in(dut, message)
     await link.spi_refused(client, 1, reading=True)
-    await Timer(100, unit="us")
+    await Timer(200, unit="us")     # up to 63 to look for work, 13 between frames and 57 to send
     (sent,) = [link.frame_bytes(b)[8:-4] for b in bursts if len(b) > 1]
     assert sent == link.BROADCAST + link.wire.ADDRESS + b"\x88\xb5" + message + bytes(45), sent.hex()
 
