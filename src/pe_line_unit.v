@@ -23,6 +23,9 @@ module pe_line_unit (
     input wire [3:0] levels_i,        // the channel's pins, synchronized
     input wire [3:0] pins_i,          // the same pins straight from the pads
     output wire pos_o, output wire neg_o, output wire oe_o
+`ifdef FORMAL
+    , output wire [32:0] state_o      // for formal/line_unit_fv.sv to look at
+`endif
 );
     reg [15:0] cfg [0:7];
     reg enabled_q;
@@ -106,6 +109,9 @@ module pe_line_unit (
             if (channel_init_i) spoiled_q <= 0;
         end
     end
+`ifdef FORMAL
+    wire [37:0] tx_state;
+`endif
     pe_line_tx tx (
         .clk_i(clk_i), .reset_n_i(reset_n_i), .enable_i(run_q), .step_i(step), .code_i(code), .stuff_i(stuff),
         .idle_level_i(idle_level), .eop_zero_i(cfg[2][3:0]), .eop_drive_i(cfg[2][7:4]),
@@ -115,6 +121,9 @@ module pe_line_unit (
         .ready_o(tx_ready), .busy_o(tx_busy), .underrun_o(tx_underrun),
         .pos_o(pos_o), .neg_o(neg_o), .oe_o(tx_oe),
         .crc_bit_i(crc_q[0]), .crc_load_o(tx_crc_load), .crc_step_o(tx_crc_step), .crc_feed_o(tx_crc_feed)
+`ifdef FORMAL
+        , .state_o(tx_state)
+`endif
     );
 
     // Receive: deaf while sending, so our own packet is never taken as input.
@@ -123,7 +132,11 @@ module pe_line_unit (
     // reaching a falling-edge register would have only half a clock to get there.
     (* ASYNC_REG = "TRUE" *) reg [1:0] fall_meta_q;
     (* ASYNC_REG = "TRUE" *) reg [1:0] fall_q;
+`ifdef FORMAL                         // the proof lets the pins do anything, so one edge will do for it
+    always @(posedge clk_i) fall_meta_q <= high_pins ? pins_i[3:2] : pins_i[1:0];
+`else
     always @(negedge clk_i) fall_meta_q <= high_pins ? pins_i[3:2] : pins_i[1:0];
+`endif
     always @(posedge clk_i) fall_q <= fall_meta_q;
     reg level_q;                      // ignore the wires while they agree
     wire first = (pos ^ neg) ? pos : level_q;
@@ -183,4 +196,8 @@ module pe_line_unit (
             else if (config_accept_o && control && config_data_i[2]) long_low_o <= 0;
         end
     end
+`ifdef FORMAL
+    assign state_o = {late_q, done_q, ok_q, tx_state[1:0], run_q, tx_take, held_data_q, tx_busy, tx_underrun, held_q, ending_q, ending_crc_q, spoiled_q,
+                      rx_valid, rx_data, rx_done, rx_ok, rx_active};
+`endif
 endmodule

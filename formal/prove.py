@@ -42,6 +42,7 @@ PROOFS = [
     ("Channel link: passes on every byte once, in order, and only into room", "always", "channel_link", ["prove", "cover"]),
     ("Packet sender: the wires carry exactly the bytes and their CRC, for any settings", "always", "line_tx", ["prove", "cover"]),
     ("Packet receiver: every byte and verdict right from the samples on, for any settings", "always", "line_rx", ["prove", "cover"]),
+    ("Packet handshake: a program's bytes are never lost, repeated or joined to another packet", "always", "line_unit", ["prove", "cover"]),
     ("Check over single bits: stuffed bits dropped, CRC and long runs right, for any settings", "always", "bit_check", ["prove", "cover"]),
     ("Pin driver: holds pins, never drives an open-drain pin high", "always", "blocks", ["pb_prove", "pb_cover"]),
     ("Bit timer", "always", "divprove", ["div_pdr", "div_cover"]),
@@ -85,6 +86,13 @@ FAULTS = [
     ("pe_line_rx.v", "!stuff_error_q && !drop && (", "!stuff_error_q && (", "line_rx", "prove"),  # good without its last stuffed bit
     ("pe_line_rx.v", "seen_q >= 7", "seen_q >= 6", "line_rx", "prove"),              # starts on old bits
     ("pe_line_rx.v", "if (value) stuff_error_q <= 1;", "", "line_rx", "prove"),
+    ("pe_line_unit.v", "held_q <= 0; spoiled_q <= !ending_q;", "held_q <= 0; spoiled_q <= 0;", "line_unit", "prove"),   # a tail after a gap
+    ("pe_line_unit.v", "assign put_ready_o = run_q && !ending_q && (", "assign put_ready_o = run_q && (", "line_unit", "prove"),
+    ("pe_line_unit.v", "&& !spoiled_q && !tx_underrun) begin", "&& !tx_underrun) begin", "line_unit", "prove"),     # more of a packet after its gap
+    ("pe_line_unit.v", "ending_q && !held_q && !tx_busy", "ending_q && !held_q", "line_unit", "prove"),             # forgets the end
+    ("pe_line_unit.v", "if (done_q) late_q <= 1;", "", "line_unit", "prove"),            # misses a second packet
+    ("pe_line_unit.v", "&& !busy_o && !rx_active && !rx_done", "&& !busy_o && !rx_done", "line_unit", "prove"),     # joins halfway
+    ("pe_line_unit.v", "run_q && done_q && ok_q && !late_q", "run_q && done_q && ok_q", "line_unit", "prove"),
     ("pe_bit_check.v", "run_q <= 1;", "run_q <= drop_o ? 0 : 1;", "bit_check", "prove"),            # a stuffed bit counts in the next run
     ("pe_pin_bank.v", "assign write_accept_o = !hold_i && write_i;", "assign write_accept_o = write_i;",
      "blocks", "pb_prove"),                                                          # pins move during a swap

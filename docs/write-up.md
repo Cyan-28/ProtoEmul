@@ -218,7 +218,8 @@ No single method was trusted. In rough order of how much each one found:
   So are the swap guard, loader, timer, pin driver and packet queue, and one whole channel, but with
   shorter counters, queues and programs than the chip's. The full instruction set is checked only for 10 clocks from reset.
   In the packet engine, the sender and the receiver are proven for any settings: the wires carry exactly the bytes and their CRC, and every
-  byte and verdict is right once the wires are sampled. The sampling itself, the joins between blocks and the whole chip are not proven. `python formal/prove.py --list` gives every claim.
+  byte and verdict is right once the wires are sampled. So is their handshake with the program: no byte is lost, repeated or joined to another packet
+  without the program being told. The sampling itself and the whole chip are not proven. `python formal/prove.py --list` gives every claim.
 - **Planted bugs.** A test that cannot fail is worth nothing, so faults are planted in the
   hardware, the programs and the peers to see that the tests and proofs object.
 - **Independent review.** Five times, a separate AI session was asked to break the design with
@@ -247,7 +248,7 @@ No single method was trusted. In rough order of how much each one found:
   host software: a ping one byte too long stopped the host. Four are fixed and [three are listed as limits](review-findings-5.md).
 - The proof of the guard did not notice when we made the guard ignore `SAFE`. It covered deadlines, pins and vetoes, but nobody had
   written down the main rule. The loader's proof had a similar hole: it trusted the CRC that it was meant to check. The hardware was
-  right in both cases. Both rules are now proven, and 33 planted faults check the proofs.
+  right in both cases. Both rules are now proven, and 40 planted faults check the proofs.
 - A formal check found that a conditional jump could overwrite the loop counter. No
   simulation had noticed.
 - The I2C programs passed every functional test while changing data 50 ns after the clock fell, where
