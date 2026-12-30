@@ -3,6 +3,9 @@
 From the public GitHub build of commit `c567b2a`, on 29 and 30 December 2026: [run 52632967546](https://github.com/Cyan-28/ProtoEmul/actions/runs/52632967546).
 Layout, precheck and the gate-level tests all passed.
 
+The full design-rule check is part of the precheck, on the finished chip. The same checks are switched off inside the layout step
+(`RUN_KLAYOUT_DRC` and `RUN_MAGIC_DRC` in `src/config.json`), as in Tiny Tapeout's own example with these memories.
+
 The clock is 60 MHz, or 16.67 ns. The layout is held to 16.5 ns.
 
 | Corner | Setup slack | Hold slack | Setup, hold violations | Slew, load violations |
