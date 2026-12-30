@@ -33,6 +33,9 @@ module pe_line_tx #(
     // and add the polynomial if crc_feed_o. crc_bit_i is its lowest bit, read only while a packet goes out.
     input wire crc_bit_i,
     output wire crc_load_o, output wire crc_step_o, output wire crc_feed_o
+`ifdef FORMAL
+    , output wire [37:0] state_o      // for formal/line_tx_fv.sv to look at
+`endif
 );
     localparam [1:0] S_IDLE=0, S_DATA=1, S_CRC=2, S_EOP=3;
     localparam [1:0] MANCHESTER=2;
@@ -125,4 +128,7 @@ module pe_line_tx #(
             end
         end
     end
+`ifdef FORMAL
+    assign state_o = {zero_q, drive_q, crc_left_q, skip_q, ones_q, left_q, shift_q, level_q, second_half_q, tick_q && state_q != S_IDLE, state_q};
+`endif
 endmodule

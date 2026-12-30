@@ -12,7 +12,7 @@ here, as of 29 December 2026. The plan itself follows unchanged, except for sect
   words), packet queue (4 bytes), and one assembled channel (one-word program, 2-byte queues, 3-bit timers). The bit
   timer, pin driver, input path and activation controller are proven too.
 - *Checked for 10 clocks from reset only:* the full instruction set.
-- *Do the proofs notice bugs?* `python formal/prove.py --faults` plants 19 faults in the hardware, and a proof fails for each.
+- *Do the proofs notice bugs?* `python formal/prove.py --faults` plants 33 faults in the hardware, and a proof fails for each.
   Before 29 December the guard's proof did not say that a swap needs a `SAFE`, and the loader's did not check how the CRC
   is worked out. Both do now.
 - *Simulation:* swap of one channel with unchanged pin timing on the other, a real Python client on
@@ -30,7 +30,7 @@ here, as of 29 December 2026. The plan itself follows unchanged, except for sect
 
 - No property P1 to P10 is proven for the whole chip. In particular there is no proof that the two
   complete channels are isolated, only proofs of the storage and simulation of the rest.
-- The packet line engine has no formal proof, only simulation.
+- The packet sender and receiver are proven for any settings, but one at a time: not their handshake with the program, and not the timing of the receiver's samples or its Manchester clock recovery. Those rest on simulation.
 - Most safe-flag and swap-offset cases in sections 3 and 4 were run for some programs, not all.
 - The simulations of the source use flip-flops in place of the latch store. Only the gate-level tests
   use the latches: without delays, and with them in four tests at each corner. Setup and hold rest on layout analysis.

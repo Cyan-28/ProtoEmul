@@ -25,6 +25,9 @@ module pe_line_rx #(
     // The CRC register, as in pe_line_tx. crc_i is read only inside a packet.
     input wire [31:0] crc_i,
     output wire crc_load_o, output wire crc_step_o, output wire crc_feed_o
+`ifdef FORMAL
+    , output wire [18:0] state_o      // for formal/line_rx_fv.sv to look at
+`endif
 );
     reg last_level_q, bit_level_q, stuff_error_q;
     reg [NCO_WIDTH-1:0] phase_q;
@@ -104,4 +107,7 @@ module pe_line_rx #(
             end
         end
     end
+`ifdef FORMAL
+    assign state_o = {last_level_q, bit_level_q, whole_ok_q, stuff_error_q, seen_q, skip_q, ones_q, count_q, sample};
+`endif
 endmodule
