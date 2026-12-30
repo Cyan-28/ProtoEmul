@@ -336,8 +336,8 @@ module gclk_local_fv #(
         // C4: a write is pending for channel 1 while channel 0 promotes, so the shared
         // payload is in use by one channel while the other changes bank.
         cover (rise && p_m_pending_1 && p_promote_accept[0]);
-        // C5: an out-of-range write is rejected.
-        cover (rise && p_reset_n && p_write_reject && p_write_valid
+        // C5: an out-of-range write is rejected. With 64 words the address has no such value.
+        if (DEPTH < (1 << AW)) cover (rise && p_reset_n && p_write_reject && p_write_valid
                && p_write_addr >= DEPTH);
         // C6: LS8 IS ACTUALLY EXERCISED. A promotion happens on a channel that has
         // written the address it reads, in the bank being promoted to, so the payload

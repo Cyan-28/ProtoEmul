@@ -214,7 +214,16 @@ module seq_fv #(
         1'b0;
 
     // An instruction is legal to EXECUTE only if the PC is inside the bank.
-    wire my_legal = (pc < PROGRAM_WORDS) && word_legal;
+    // pc_o has six bits, so with 64 words the place just past the end reads as 0. Tell it from a real 0.
+    reg over = 0;
+    wire [6:0] wide_pc = {over, pc};
+    always @(posedge clk or negedge reset_n)
+        if (!reset_n) over <= 0;
+        else if (initialize) over <= 0;
+        else if (retire) over <= &pc && opc != 4'h9 && !(is_loop && m_loop > 1) &&
+            !(opc == 4'hd && accumulator[instruction[10:6]] == instruction[5]);
+
+    wire my_legal = (wide_pc < PROGRAM_WORDS) && word_legal;
 
     // An offer is live. Offers deliberately do NOT depend on execution_allowed:
     // the guard must see them to arbitrate old-program effects.
@@ -276,7 +285,7 @@ module seq_fv #(
         // S2  The PC never runs beyond one past the last address. Falling
         //     through the last word is allowed to reach PROGRAM_WORDS, where
         //     nothing is legal, but it must never wrap or run away.
-        assert (pc <= PROGRAM_WORDS);
+        assert (wide_pc <= PROGRAM_WORDS);
 
         // S3  A fault suppresses every offer and any retirement. A trapped
         //     sequencer must not still be driving channel effects.
@@ -342,13 +351,13 @@ module seq_fv #(
         //     configured bank by any instruction word.
         if (h_valid && h_reset_n && reset_n && !h_initialize &&
             h_retire && h_branch_taken)
-            assert (pc < PROGRAM_WORDS);
+            assert (wide_pc < PROGRAM_WORDS);
 
         // ---- TRYPUSH, the streaming variant of PUSH ----------------------
         // T1  TRYPUSH retires unconditionally when offered and permitted. A full
         //     RX FIFO must not stall a stream: that is the whole point of the
         //     instruction, and it is the one place this ISA retires on refusal.
-        if (offer_live && execution_allowed && pc < PROGRAM_WORDS &&
+        if (offer_live && execution_allowed && wide_pc < PROGRAM_WORDS &&
             instruction == 16'hc001)
             assert (retire);
 
@@ -492,7 +501,7 @@ module seq_fv #(
         if (is_odbit) assert ((pin_oe & ~pin_mask) == 4'b0000);
 
         // O5  It offers a pin action whenever it is offered at all.
-        if (offer_live && is_odbit && pc < PROGRAM_WORDS) assert (pin_off);
+        if (offer_live && is_odbit && wide_pc < PROGRAM_WORDS) assert (pin_off);
 
         // O6  It retires only on the pin grant. Unlike TRYPUSH there is no
         //     retire-on-refusal form here.
@@ -545,7 +554,7 @@ module seq_fv #(
         cover (retire && opc == 4'hc);                   // PUSH retires
         cover (retire && h_branch_taken);                // a branch is taken
         cover (fault);                                   // the trap fires
-        cover (pc == PROGRAM_WORDS);                     // fall-through off the end
+        cover (wide_pc == PROGRAM_WORDS);                     // fall-through off the end
         cover (offer_live && !execution_allowed);        // offer with retirement vetoed
         cover (accumulator != 32'd0);                    // the accumulator does something
         cover (retire && instruction == 16'hc000);        // PUSH retires on a grant
