@@ -1,11 +1,13 @@
 # Write-up
 
-A chip that becomes a different serial interface when a different program is loaded. Two things set it apart:
+A chip that becomes a different serial interface when a different program is loaded. Three things set it apart:
 
 - **It changes only when it is safe.** Programs mark the points between transactions. A new program waits in spare memory, and the hardware lets it take over
   only at such a point. The other channel does not move by a single clock.
 - **It runs two packet protocols at once.** A full-speed USB device and a two-way 10 Mbit/s Ethernet link share the chip and
   one 60 MHz clock. In a test, the Ethernet side becomes CAN and then Ethernet again while the USB device keeps answering.
+- **It handles real network traffic.** An ordinary computer can ping it. With another program it joins two Ethernet networks
+  by itself, with its host doing nothing.
 
 Everything here is simulation, proof and finished layout. No chip or board has been built.
 
@@ -35,6 +37,15 @@ Everything runs from one 60 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
 | LIN 2.x | Responder, commander | 39 + 45, 44 + 19 | Program, with the host doing parity and checksums |
 | DMX512 | Send | 19 | Program |
 | CAN 2.0A | Node: receive, acknowledge, send and arbitrate, at 125 and 500 kbit/s | 48 + 48 | Program and single-bit check, with the host preparing what is sent |
+
+### One chip, two networks
+
+![Ethernet frames over time: the chip answers a ping, then passes a ping between two computers](network-demo.svg)
+
+In the first half the chip has an address, and its host writes each reply. In the second it has been reloaded with a repeater program on both
+channels and the *link* turned on, which feeds what one channel receives to the other's send queue. A frame goes on only after its checksum is found good,
+so a damaged one stops at the chip. In simulation computer A gets its reply through the chip in under half a millisecond.
+`tests/chip/demo_network.py` draws this from the pins, and Wireshark opens [what crossed A's cable](network-demo.pcap).
 
 ## Swapping while running
 
@@ -256,12 +267,13 @@ replacing running logic, comes from the author's MSc thesis on a reconfigurable 
 
 ## Try it
 
-With Python, `cocotb` 2.1.0 and Icarus Verilog. The first four take one to five minutes each, and the last about 45 minutes on four processors:
+With Python, `cocotb` 2.1.0 and Icarus Verilog. All but the last take one to five minutes each, and the last about 45 minutes on four processors:
 
 ```sh
 python tests/chip/run.py out/usb test_usb_keyboard      # the chip as a USB keyboard
 python tests/chip/run.py out/can test_can               # CAN arbitration
-USB_CLOCK_HZ=60000000 python tests/chip/run.py out/demo demo_live_swap  # draws the picture above
+USB_CLOCK_HZ=60000000 python tests/chip/run.py out/demo demo_live_swap  # draws the live swap above
+python tests/chip/run.py out/network demo_network       # draws the two networks above
 # A PC reads a full-speed USB device throughout, while the other channel goes from Ethernet to CAN and back:
 USB_SPEED=full USB_CLOCK_HZ=60000000 ETH_CLOCK_HZ=60000000 python tests/chip/run.py out/showcase test_showcase
 bash tests/run_all_chip.sh                              # every chip-level test

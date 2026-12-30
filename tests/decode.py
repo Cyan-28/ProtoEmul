@@ -167,12 +167,32 @@ def wireshark(found, expected, folder):
     return good
 
 
+def pings(capture):
+    """Wireshark must match both pings of tests/chip/demo_network.py with their replies, and refuse a damaged copy."""
+    whole, name = capture.read_bytes(), "ip.checksum.status icmp.type icmp.checksum.status icmp.resp_to".split()
+    results = []
+    for content in (whole, whole[:-1] + bytes([whole[-1] ^ 1])):
+        done = subprocess.run(["tshark", "-r", "-", "-o", "ip.check_checksum:TRUE", "-T", "fields",
+                               "-e", "arp.opcode", *(part for field in name for part in ("-e", field))],
+                              input=content, capture_output=True)
+        results.append([line.split("\t") for line in done.stdout.decode().splitlines()])
+    want = [["1", "", "", "", ""], ["2", "", "", "", ""], ["", "1", "8", "1", ""], ["", "1", "0", "1", "3"],
+            ["1", "", "", "", ""], ["2", "", "", "", ""], ["", "1", "8", "1", ""], ["", "1", "0", "1", "7"]]
+    good = results[0] == want and results[1][:-1] == want[:-1] and results[1][-1][3] == "0"
+    if not good:
+        print(done.stderr.decode()[-500:], *results, "expected", want, sep="\n")
+    print(f"{'PASS' if good else 'FAIL'} ping, to the chip and through it: Wireshark "
+          + ("matched both replies and refused a damaged copy" if good else "disagrees"))
+    return good
+
+
 def ethernet():
-    """The sending program, then the two-way program: its replies, and the frames it accepted."""
+    """The sending program, then the two-way program: its replies, and the frames it accepted. Then the ping demo."""
     at60 = {"ETH_CLOCK_HZ": "60000000"}
     with ThreadPoolExecutor() as pool:
         sender = pool.submit(record, "ethernet", "test_ethernet", "sends_frames", at60)
         duplex = pool.submit(record, "ethernet-duplex", "test_ethernet_duplex", "answers_and_keeps_the_link", at60)
+        demo = pool.submit(record, "ethernet-demo", "demo_network", "-", at60)
     wires, expected = sender.result(), []
     for number, source in enumerate([1, 1, 1, 0x77]):       # as in test_ethernet
         message = bytes([15 - number]) + bytes((17 * number + 29 * i) & 255 for i in range(15 - number))
@@ -188,6 +208,8 @@ def ethernet():
         good &= fine
         print(f"{'PASS' if fine else 'FAIL'} ethernet, {title}: Wireshark "
               + (f"read all {len(part[1])} frames and refused a damaged copy" if fine else "disagrees"))
+    demo.result()
+    good &= pings(ROOT / "docs/network-demo.pcap")          # just written by the demo
     return 0 if good else 1
 
 

@@ -54,6 +54,7 @@ export -f one
   at60 ethernet-receive-60mhz test_ethernet_duplex receives
   at60 ethernet-answer-60mhz test_ethernet_duplex answers
   at60 demo demo_live_swap
+  at60 demo-network demo_network
   at60 showcase test_showcase
   at60 usb-full-poor-60mhz test_usb_stress
   echo 'usb-full-poor USB_SPEED=full $PYTHON tests/chip/run.py out/usb-full-poor test_usb_stress'

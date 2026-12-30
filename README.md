@@ -14,7 +14,13 @@ on IHP's 130 nm CMOS5L process through Tiny Tapeout, in 8x4 tiles (1.2 mm²) wit
 
 ![Pin recording: channel 1 changes from UART to I2C to an LED driver while channel 0 keeps sending](docs/live-swap.svg)
 
-This was recorded and checked by [tests/chip/demo_live_swap.py](tests/chip/demo_live_swap.py).
+One chip, two more jobs. First it answers a computer's ping. Then it is reloaded, and joins two Ethernet networks with no help from its host:
+
+![Ethernet frames over time: the chip answers a ping, then passes a ping between two computers](docs/network-demo.svg)
+
+Both pictures are drawn from the pins in simulation, after a test has checked what they show:
+[demo_live_swap.py](tests/chip/demo_live_swap.py) and [demo_network.py](tests/chip/demo_network.py). Wireshark opens
+[the recorded pings](docs/network-demo.pcap).
 
 ## What it does
 
@@ -59,7 +65,7 @@ equipment.
 | Timing at 60 MHz | Met in every corner: setup 2.95 ns to spare, hold 0.20 ns. [Every corner](docs/layout-results.md) |
 | Area | 77% of 8x4 tiles used: 53% cells, 24% the two queue memories |
 | Tests at the chip's pins | Pass: every protocol, random programs and swaps, poor USB and Ethernet signals |
-| Other people's decoders | sigrok decodes 16 protocols from recorded pins; Wireshark accepts the Ethernet frames |
+| Other people's decoders | sigrok decodes 16 protocols from recorded pins; Wireshark accepts the Ethernet frames and matches the pings with their replies |
 | [Formal proofs](https://github.com/Cyan-28/ProtoEmul/actions/workflows/proofs.yaml) | Swap guard, loader, program store, timer, queues, and one channel at reduced size. The line engines and the whole chip are not proven |
 
 The first gate-level test has no delays. The one with delays runs programs from the chip's real latches, but its simulator does not check
@@ -76,11 +82,12 @@ repository root, on Linux or in Git Bash:
 
 ```sh
 pip install -r test/requirements.txt
-python tests/chip/run.py out/demo demo_live_swap     # record the picture above
+python tests/chip/run.py out/demo demo_live_swap     # record the first picture above
+python tests/chip/run.py out/network demo_network    # and the second
 bash tests/run_all_chip.sh 4                         # every chip, engine and host-code test, 4 at a time
 ```
 
-The demo takes about half a minute, and all the tests about 45 minutes on four processors. On Windows, put Icarus Verilog's folder
+The demos take about two minutes, and all the tests about 45 minutes on four processors. On Windows, put Icarus Verilog's folder
 ahead of Git's on `PATH`; otherwise it can crash on exit after a test has passed.
 
 The formal proofs need the [OSS CAD Suite](https://github.com/YosysHQ/oss-cad-suite-build), and take about four minutes:

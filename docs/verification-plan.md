@@ -20,7 +20,7 @@ here, as of 29 December 2026. The plan itself follows unchanged, except for sect
   the [other protocols](surprise-protocols.md). Random programs, packets, resets and swaps run on the whole chip.
 - *Other people's decoders:* sigrok, logic analyser software written by others, decodes 20 recordings of the pins, and
   `tests/decode.py` compares them with what the tests sent. It covers every protocol here except Ethernet, for which it has no
-  decoder. There our own code turns the wire into bytes, and Wireshark judges ten frames that the chip sent, six that it accepted, and damaged copies. For PS/2 it follows only the keyboard's side, and for DMX512 only the first frame.
+  decoder. There our own code turns the wire into bytes, and Wireshark judges ten frames that the chip sent, six that it accepted, and damaged copies. It also matches the two pings of `tests/chip/demo_network.py`, one to the chip and one through it, with their replies. For PS/2 it follows only the keyboard's side, and for DMX512 only the first frame.
 - *What the swap guard prevents:* measured at 40 moments in an I2C write, with and without it
   (`tests/chip/demo_unguarded_swap.py`).
 - *Do the checks notice bugs?* Faults planted in the hardware, programs and test peers are detected. Four
