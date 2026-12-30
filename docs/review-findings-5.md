@@ -3,32 +3,31 @@
 Reviewed commit: `7a24ffc`, the first with SRAM queues, the channel link and the check over single bits. A fresh AI session was
 asked to break those, the recent area savings, the CAN node and the ping software. It had the documents and the sources, and wrote its own tests.
 
-**It found no fault in the hardware.** It found seven in the CAN program and the host software. Four are repaired. Three are limits of
-the CAN program, which has no free words left in either half.
+**It found no fault in the hardware.** It found seven in the CAN program and the host software. All but one case are repaired, three of them since
+the chip has longer programs.
 
 ```
 python tests/chip/run.py out/review5 test_review5       # about an hour; takes a filter as its third argument
 ```
 
-Every test has a control, a case that passed from the start. Cases named `limit_` show the three limits, and are expected to fail.
+Every test has a control, a case that passed from the start. Cases named `limit_` show the limits, and are expected to fail.
 
 ## Repaired
 
 | Fault | Repair | Test |
 |---|---|---|
-| `can_timing` accepted bit rates that lost frames sent back to back: 600 and 800 kbit/s and 1 Mbit/s, and by calculation 333 kbit/s | It refuses a rate unless the program can tell a frame's end in time and a received bit is within 2%. 50, 125, 250, 400, 500 and 667 kbit/s are tested | `can_back_to_back` |
+| `can_timing` accepted bit rates that lost frames sent back to back: 600 and 800 kbit/s and 1 Mbit/s, and by calculation 333 kbit/s | It refuses a rate unless the program can tell a frame's end in time and a received bit is within 2%. 50, 100, 125, 250, 400 and 500 kbit/s are tested | `can_back_to_back` |
 | A ping one byte over the longest frame stopped the host software, so anyone on the network could | Frames over 1,518 bytes are ignored | `oversized_ping` |
 | With the receive queue full, the host could be given a CAN frame that nobody sent. The program cannot see that the end of a frame did not fit | The host software checks each frame's length, and counts those cut short in `damaged` | `can_unread` |
 | A remote frame sent with a length also carried data, which CAN forbids | It has the length only. The test's model of another node had the same fault, and is repaired too | `can_remote` |
+| After another node's error frame, the program went on counting bits and missed the repeat that follows | Six dominant bits in a row now end a frame at once | `can_frame_repeated` |
+| An error reported after the acknowledgement, or a dominant CRC delimiter, was not noticed, and the host got the frame twice | The frame is passed on only when it is nearly over and nobody has objected | `can_errors` |
+| Two nodes starting almost together could spoil both frames | The program looks at the bus once more just before its start bit, samples earlier while it sends, and repeats what was lost | `can_rival` |
 
-## Limits of the CAN program
+## Limit of the CAN program
 
-- **After an error frame it misses the next frame.** It cannot stop in the middle of a frame when another node reports an error, so it goes on
-  counting bits. It neither acknowledges nor delivers the repeat that follows. If another node acknowledges it, the chip's host never sees that frame.
-- **A frame can arrive twice.** Errors after the last bit of the CRC are not noticed: a wrong last stuffed bit or CRC delimiter, or an
-  error reported after the acknowledgement. The sender repeats such a frame, and the host gets both.
-- **Two nodes starting almost together can spoil both frames.** The chip last looks at the bus up to 0.4 of a bit before its own start bit. In the test a rival 0.5%
-  fast had to start within a window of about 3% of a bit. The rival sends again by itself. The chip's host is told `error` and must send again.
+- **A frame can arrive twice** if another node saw a wrong last stuffed bit, the one after the CRC, that the chip read as right for the frame.
+  The sender repeats such a frame, and the host gets both.
 
 ## What held
 

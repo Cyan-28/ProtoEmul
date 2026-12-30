@@ -75,8 +75,8 @@ The first gate-level test has no delays. The one with delays runs programs from 
 setup and hold; the timing analysis does. The
 [verification plan](docs/verification-plan.md) says what each check covers and what it does not.
 
-Main limits: nothing has been tried on real wires, Ethernet cannot receive while it sends, and the CAN node sends no error
-frames and ignores 29-bit identifiers. The [full list](docs/write-up.md#known-limits) is in the write-up.
+Main limits: nothing has been tried on real wires, Ethernet cannot receive while it sends, and the CAN node sends no
+error frames. The [full list](docs/write-up.md#known-limits) is in the write-up.
 
 ## Try it
 

@@ -9,6 +9,7 @@ from surprise import SCALE, Timer, bridge, boot, cocotb, get, healthy, load, mut
 import can_frame
 
 RXD0, TXD, RXD1 = 0, 4, 5
+LONG = 1 << 31        # marks a 29-bit identifier
 LOOP_DELAY = 200     # ns through a transceiver, out and back
 RATES = {
     125: dict(tx=dict(first_delay=26, period=95), rx=dict(first_delay=156, period=105)),
@@ -84,7 +85,7 @@ class Node:
         self.reply = self.out = None
         if frame:
             identifier, data = frame
-            body = [0] + bits_of(identifier, 11) + [0, 0, 0] + bits_of(len(data), 4)
+            body = [0] + identifier_bits(identifier) + bits_of(len(data), 4)
             for byte in data:
                 body += bits_of(byte, 8)
             self.out = with_stuffing(body + remainder(body)) + [1] * 10
@@ -125,7 +126,7 @@ class Node:
                 self.active = False
             return
         if self.out is not None and self.tx != level:
-            if self.tx and len(self.bits) <= 12:
+            if self.tx and len(self.bits) <= (32 if self.pending[0][0] & LONG else 12):
                 self.lost, self.out = self.lost + 1, None        # carry on as a receiver
             else:
                 self.fail("bit error")
@@ -140,8 +141,9 @@ class Node:
         self.run_length = self.run_length + 1 if self.bits and level == self.last else 1
         self.last = level
         self.bits.append(level)
-        if len(self.bits) == 19:
-            self.need = 34 + (0 if self.bits[12] else 8 * min(8, value_of(self.bits[15:19])))    # a remote frame has no data
+        head = 39 if len(self.bits) > 13 and self.bits[13] else 19
+        if len(self.bits) == head:
+            self.need = head + 15 + (0 if self.bits[head - 7] else 8 * min(8, value_of(self.bits[-4:])))    # a remote frame has no data
         if self.need == len(self.bits) and self.run_length < 5:
             self.finish()
 
@@ -152,14 +154,21 @@ class Node:
         self.good = remainder(body) == crc
         if not self.good:
             self.errors.append("CRC")
-        payload = body[19:]
-        self.frame = (value_of(body[1:12]), [value_of(payload[i:i + 8]) for i in range(0, len(payload), 8)])
+        payload = body[39 if body[13] else 19:]
+        self.frame = (LONG | value_of(body[1:12] + body[14:32]) if body[13] else value_of(body[1:12]), [value_of(payload[i:i + 8]) for i in range(0, len(payload), 8)])
         self.need, self.tail = "end", []
 
     def fail(self, why):
         self.errors.append(why)
         self.active, self.recessive = False, 0
         self.out = None
+
+
+def identifier_bits(identifier):
+    """The bits between the start bit and the length."""
+    if identifier & LONG:
+        return bits_of(identifier >> 18 & 0x7FF, 11) + [1, 1] + bits_of(identifier & 0x3FFFF, 18) + [0, 0, 0]
+    return bits_of(identifier, 11) + [0, 0, 0]
 
 
 def bits_of(value, width):

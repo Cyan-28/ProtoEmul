@@ -36,7 +36,7 @@ Everything runs from one 60 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
 | WS2812 LEDs, NEC infrared | Send; send and receive | 26 to 45 | Program |
 | LIN 2.x | Responder, commander | 39 + 45, 44 + 19 | Program, with the host doing parity and checksums |
 | DMX512 | Send | 19 | Program |
-| CAN 2.0A | Node: receive, acknowledge, send and arbitrate, at 125 and 500 kbit/s | 48 + 48 | Program and single-bit check, with the host preparing what is sent |
+| CAN 2.0A and 2.0B | Node: receive, acknowledge, send, arbitrate and repeat, at 125 and 500 kbit/s | 64 + 64 | Program and single-bit check, with the host preparing what is sent |
 
 ### One chip, two networks
 
@@ -273,8 +273,8 @@ replacing running logic, comes from the author's MSc thesis on a reconfigurable 
 ## Known limits
 
 - Simulation only. No board, no real USB port, no real Ethernet link.
-- The CAN node sends no error frames, ignores 29-bit identifiers, and does not receive a frame that beat its own in arbitration.
-  After another node's error frame it misses the repeat, and a fault at the very end of a frame can deliver it twice. 1 Mbit/s is too fast for it.
+- The CAN node sends no error frames and keeps no error counters.
+  A wrong last stuffed bit can deliver a frame twice. 1 Mbit/s is too fast for it.
   USB has two endpoints.
 - Ethernet has no collision detection or resend, and does not receive while it sends. The host software
   answers ARP and ping, but there is no TCP.

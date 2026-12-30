@@ -158,11 +158,7 @@ async def can_node_answers_and_sends(dut):
     await bridge(ours.poll)()
     assert ours.received == can.FRAMES[:2] == b.received, (ours.received, b.received)
     await bridge(ours.send)(0x123, [0xAA, 0x0F])
-    for _ in range(100):
-        await Timer(round(5 * bit), unit="ns")
-        outcome = await bridge(ours.poll)()
-        if outcome:
-            break
-    assert outcome == "acknowledged" and a.received[-1] == (0x123, [0xAA, 0x0F]), (outcome, a.received)
+    await can.finished(ours, bit, 1)
+    assert ours.sent == [(0x123, [0xAA, 0x0F])] == a.received[-1:], (ours.sent, a.received)
     assert not a.errors and not b.errors, (a.errors, b.errors)
     await bridge(can.healthy)(ours.client, 0)

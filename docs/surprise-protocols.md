@@ -203,15 +203,15 @@ Limits of these two programs:
 `programs/can_node.asm` came later, with one addition to the hardware: the
 [check over single bits](packet-instructions.md#a-check-over-single-bits), which is item 3 of the list at the end of this page.
 It fills both halves of one channel. It receives, removes the stuffing, checks the CRC, acknowledges in time, aligns itself to every edge
-from recessive to dominant, and sends with arbitration. The host part is `tools/host/can_node.py`.
+from recessive to dominant, and sends with arbitration. It takes 11 and 29-bit identifiers, and when
+another node wins it receives and acknowledges that frame, then sends its own. The host part is `tools/host/can_node.py`.
 
 It is tested as the only node that acknowledges, and beside another one. Limits:
 
-- After losing arbitration it does not receive the frame that won.
-- It sends no error frames and keeps no error counters. A damaged frame is left unacknowledged.
-- After another node's error frame it misses the frame that follows, and two rarer cases are in the [latest review](review-findings-5.md#limits-of-the-can-program).
-- Bit rates up to 500 kbit/s, and 667. `can_timing` refuses those that the program cannot keep up with, such as 1 Mbit/s.
-- 11-bit identifiers only. It neither passes on nor acknowledges frames with 29-bit ones.
+- It sends no error frames and keeps no error counters. A damaged frame is left unacknowledged, and its sender repeats it.
+- It sends its own frame again for as long as nobody acknowledges it. The host can stop that by loading the program again.
+- One rare way to get a frame twice is in the [latest review](review-findings-5.md#limit-of-the-can-program).
+- Bit rates of 50, 100, 125, 250, 400 and 500 kbit/s are tested. `can_timing` refuses those that the program cannot keep up with, such as 1 Mbit/s.
 - The host still stuffs the bits and works out the CRC of what it sends.
 
 ### What a full CAN node needed

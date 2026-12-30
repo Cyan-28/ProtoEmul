@@ -111,14 +111,14 @@ export -f one
   for name in channel=0 channel=1 every_word odd_returns; do chip calls-$name test_calls $name; done
   for name in size=32 size=56 size=1472 check_carries only_what channel=0 channel=1 fault=check fault=address fault=length; do chip ping-alone-$name test_ping_alone $name; done
   for rate in 125 500; do
-    chip can-node-sends-$rate test_can_node sends.*rate=$rate
-    for error in 0.005 -0.005; do for company in False True; do
+    chip can-node-arbitrates-$rate test_can_node arbitrates/rate=$rate
+    for error in 0.005 -0.005; do chip can-node-sends-$rate-$error test_can_node sends/rate=$rate/error=$error\$; for company in False True; do
       chip can-node-receives-$rate-$error-$company test_can_node acknowledges/rate=$rate/error=$error/company=$company
     done; done
   done
-  chip can-node-refuses test_can_node only_what
+  for name in only_what repeats_until; do chip can-node-$name test_can_node $name; done
   for error in 0.0 0.005 -0.005; do chip review5-rates-$error test_review5 "can_back.*error=$error\$"; done
-  for name in can_unread can_errors can_remote rate=125.error=0.0.pair rate=125.error=0.005.pair rate=500.error=0.0.pair rate=500.error=0.005.pair limit_errors limit_rival limit_frame oversized repeater_survives can_frame link_restarts; do chip review5-$name test_review5 $name; done
+  for name in can_unread can_errors can_remote rate=125.error=0.0.pair rate=125.error=0.005.pair rate=500.error=0.0.pair rate=500.error=0.005.pair limit_errors limit_rival oversized repeater_survives can_frame link_restarts; do chip review5-$name test_review5 $name; done
   for fault in silent unchecked no_resync; do chip can-node-$fault test_can_node fault=$fault; done
   echo 'ps2-short-queues SHORT_QUEUES=1 $PYTHON tests/chip/run.py out/ps2-short-queues test_ps2 keyboard'
   # The four protocols drawn at random, docs/flexibility-trial.md.

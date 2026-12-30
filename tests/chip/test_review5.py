@@ -1,7 +1,7 @@
 """Review 5 reproducers at the chip's pins, 60 MHz. Each has a control, a case that always passed.
 
-Those named limit_ still fail: they are limits of programs/can_node.asm, whose two halves are full. docs/review-findings-5.md
-describes them, and cocotb counts them as passed for as long as they fail.
+Those named limit_ still fail: they are limits of programs/can_node.asm. docs/review-findings-5.md describes them, and
+cocotb counts them as passed for as long as they fail.
 """
 import os
 
@@ -78,23 +78,23 @@ async def _can_errors_after_the_crc(dut, fault):
 
 
 @cocotb.test(**MS)
-@cocotb.parametrize(fault=["none"])
+@cocotb.parametrize(fault=["none", "delimiter", "eof"])
 async def can_errors_after_the_crc(dut, fault):
     await _can_errors_after_the_crc(dut, fault)
 
 
 @cocotb.test(expect_fail=True, **MS)
-@cocotb.parametrize(fault=["delimiter", "stuff", "eof"])
+@cocotb.parametrize(fault=["stuff"])
 async def limit_errors_after_the_crc(dut, fault):
     """The host gets the frame twice."""
     await _can_errors_after_the_crc(dut, fault)
 
 
 @cocotb.test(**MS)
-@cocotb.parametrize(rate=[50, 125, 250, 400, 500, 2000 / 3], error=[0.0, 0.005, -0.005])
+@cocotb.parametrize(rate=[50, 100, 125, 250, 400, 500], error=[0.0, 0.005, -0.005])
 async def can_back_to_back_at_every_rate(dut, rate, error):
     """Rates that can_timing accepts. 125 and 500 are the controls. It used to accept 600, 800 and 1000, which lose frames."""
-    for wrong in (1000 / 3, 600, 800, 1000):
+    for wrong in (1000 / 3, 600, 2000 / 3, 800, 1000):
         try:
             can_node.CanNode.timing(60_000_000, wrong * 1000)
         except ValueError:
@@ -134,8 +134,8 @@ async def _can_rival_starts_just_before(dut, rate, error, pair):
     pads.listeners.append(lambda t, pin, level: falls.append(t) if pin == node_bench.TXD and not level else None)
 
     async def attempt(begin, with_rival_at=None):
-        """The chip is asked to send at `begin`. Returns the outcome and when its start bit fell."""
-        for log in (a.received, b.received, a.errors, b.errors, falls):
+        """The chip is asked to send at `begin`."""
+        for log in (a.received, b.received, a.errors, b.errors, falls, ours.sent, ours.received):
             log.clear()
         await Timer(round(begin - now()), unit="ns")
         sending = cocotb.start_soon(bridge(ours.send)(*mine))
@@ -146,7 +146,8 @@ async def _can_rival_starts_just_before(dut, rate, error, pair):
         result = None
         for _ in range(100):
             await Timer(round(10 * bit), unit="ns")
-            result = result or await bridge(ours.poll)()
+            await bridge(ours.poll)()
+            result = "sent" if ours.sent else None
             if result and not a.pending and not a.active and not b.active:
                 break
         await Timer(round(25 * bit), unit="ns")
@@ -154,7 +155,7 @@ async def _can_rival_starts_just_before(dut, rate, error, pair):
 
     a.ack = True
     begin = round((now() + 1000) / 100) * 100
-    assert await attempt(begin) == "acknowledged"
+    assert await attempt(begin) == "sent"
     delay = falls[0] - begin                                    # from the request to the start bit
     a.ack, tally, bad = False, {}, []
     span = round(bit / clock)
@@ -162,9 +163,10 @@ async def _can_rival_starts_just_before(dut, rate, error, pair):
         whole = 16 * round(a.quantum, 3)
         boundary = beat.at + whole * (int((delay + 3 * bit) / whole) + 2)
         result = await attempt(boundary + late * clock - delay, boundary)
-        what = result if not (a.errors or b.errors) else "damaged"
+        what = "damaged" if a.errors or b.errors else f"{result}, {'first' if b.received[0] == mine else 'second'}"
+        both = result == "sent" and ours.received == [rival] and sorted(b.received) == sorted([mine, rival])
         tally.setdefault(what, []).append(late)
-        if what not in ("acknowledged", "arbitration lost") or a.pending:
+        if what == "damaged" or not both or a.pending:
             bad.append((late, result, list(a.errors), list(b.errors)))
             a.pending.clear()
             await Timer(round(40 * bit), unit="ns")
@@ -174,15 +176,8 @@ async def _can_rival_starts_just_before(dut, rate, error, pair):
 
 
 @cocotb.test(**MS)
-@cocotb.parametrize(rate=[125, 500], error=[0.0, 0.005], pair=["zigzag", "stuffed"])
+@cocotb.parametrize(rate=[125, 500], error=[0.0, 0.005, -0.005], pair=["zigzag", "stuffed"])
 async def can_rival_starts_just_before(dut, rate, error, pair):
-    await _can_rival_starts_just_before(dut, rate, error, pair)
-
-
-@cocotb.test(expect_fail=True, **MS)
-@cocotb.parametrize(rate=[125, 500], error=[-0.005], pair=["zigzag", "stuffed"])
-async def limit_rival_starts_just_before(dut, rate, error, pair):
-    """Both frames are spoilt when a slightly fast rival starts at just the wrong moment."""
     await _can_rival_starts_just_before(dut, rate, error, pair)
 
 
@@ -193,14 +188,11 @@ async def can_remote_frame_with_a_length(dut, length):
     ours, (a, b), bit = await start(dut, 500)
     a.ack = b.ack = True
     await bridge(ours.send)(0x111, [0] * length, remote=True)
-    result = None
-    for _ in range(60):
-        await Timer(round(10 * bit), unit="ns")
-        result = result or await bridge(ours.poll)()
-    raw_bits = can_node.can_frame.line_bits(0x111, [0] * length, True)
-    assert result == "acknowledged"
+    await node_bench.finished(ours, bit, 1)
+    raw_bits = can_node.line_bits(0x111, [0] * length, True)
+    assert ours.sent == [(0x111, length)] and a.received == [(0x111, [])], (ours.sent, a.received)
     want = can.with_stuffing([0] + can.bits_of(0x111, 11) + [1, 0, 0] + can.bits_of(length, 4)
-                             + can.remainder([0] + can.bits_of(0x111, 11) + [1, 0, 0] + can.bits_of(length, 4))) + [1, 1]
+                             + can.remainder([0] + can.bits_of(0x111, 11) + [1, 0, 0] + can.bits_of(length, 4))) + [1]
     assert raw_bits == want, (len(raw_bits), len(want))
 
 
@@ -275,15 +267,8 @@ async def _can_frame_repeated_after_an_error_frame(dut, cut):
 
 
 @cocotb.test(**MS)
-@cocotb.parametrize(cut=[0])
+@cocotb.parametrize(cut=[0, 12, 25, 60])
 async def can_frame_repeated_after_an_error_frame(dut, cut):
-    await _can_frame_repeated_after_an_error_frame(dut, cut)
-
-
-@cocotb.test(expect_fail=True, **MS)
-@cocotb.parametrize(cut=[12, 25, 60])
-async def limit_frame_repeated_after_an_error_frame(dut, cut):
-    """The repeat is missed."""
     await _can_frame_repeated_after_an_error_frame(dut, cut)
 
 

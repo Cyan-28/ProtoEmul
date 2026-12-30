@@ -3,6 +3,7 @@
 Where only the chip acknowledges, a missing acknowledgement is an error at the sender. Where another node does too,
 a late one breaks the end of the frame.
 """
+from collections import Counter
 import os
 
 os.environ["USB_CLOCK_HZ"] = "60000000"
@@ -10,11 +11,13 @@ import test_can as can  # noqa: E402
 from test_can import Bus, Node, Timer, bridge, boot, cocotb, healthy, mutate  # noqa: E402
 from surprise import chip  # noqa: E402
 import can_node  # noqa: E402
+from proto_asm import make_images  # noqa: E402
 
-TXD, RXD = 0, 1
+TXD, RXD, LONG = 0, 1, can.LONG
 FRAMES = [(0x2A5, [0x00, 0xFF, 0x55, 0x01, 0x80, 0xF8, 0x07, 0x3C]), (0x7EF, []), (0x000, [0x01] + [0xE1] * 7),
           (0x123, [0xAA]), (0x555, [0, 0]), (0x001, [1, 2, 3]), (0x400, [0xFF] * 4), (0x3FF, [0] * 5),
-          (0x6A1, [9, 8, 7, 6, 5, 4]), (0x0F0, [0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70])]
+          (0x6A1, [9, 8, 7, 6, 5, 4]), (0x0F0, [0x10, 0x20, 0x30, 0x40, 0x50, 0x60, 0x70]),
+          (LONG | 0x12345678, [0xDE, 0xAD]), (LONG, []), (LONG | 0x1FFFFFFF, [0xFF] * 8), (LONG | 0x0AAAAAAA, [0] * 8), (LONG | 0x15555555, [1])]
 
 
 class NodeBus(Bus):
@@ -33,6 +36,7 @@ async def start(dut, rate, error=0.0, text=None):
     for node in nodes:
         cocotb.start_soon(node.run())
     ours = can_node.CanNode(client, 0)
+    ours.pads = pads
 
     @bridge
     def prepare():
@@ -64,51 +68,104 @@ async def acknowledges(dut, rate, error, company):
     assert not a.errors and not b.errors, (a.errors, b.errors)
     assert a.sent == len(FRAMES) and b.received == FRAMES
     await bridge(ours.poll)()
-    assert ours.received == FRAMES, ours.received
+    assert ours.received == FRAMES, [(hex(i), d) for i, d in ours.received]
+    await bridge(healthy)(ours.client, 0)
+
+
+async def finished(ours, bit, count, bits=6000):
+    """Wait until the chip has sent this many frames in all."""
+    for _ in range(bits // 20):
+        await Timer(round(20 * bit), unit="ns")
+        await bridge(ours.poll)()
+        if len(ours.sent) >= count:
+            return
+    raise AssertionError(f"sent {len(ours.sent)} of {count}")
+
+
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+@cocotb.parametrize(rate=[125, 500], error=[0.005, -0.005])
+async def sends(dut, rate, error):
+    """All frames queued at once go out in order, with bits of the right length."""
+    ours, (a, b), bit = await start(dut, rate, error)
+    a.ack = True
+    for frame in FRAMES:
+        await bridge(ours.send)(*frame)
+    await finished(ours, bit, len(FRAMES))
+    assert ours.sent == FRAMES and not ours.received and not ours.waiting, (ours.sent, ours.received)
+    assert a.received == b.received == FRAMES and not a.errors and not b.errors, (a.errors, b.errors)
+    edges = [at for at, pin, _ in ours.pads.log if pin == TXD]
+    drift, widths = 0.0, Counter()
+    for begin, end in zip(edges, edges[1:]):
+        if end - begin < 6 * bit:
+            count = round((end - begin) / bit)
+            widths[count, round((end - begin - count * 1e6 / rate) * 0.06)] += 1
+            drift = max(drift, abs((end - begin) / bit - count) / count)
+    dut._log.info(f"SENT BITS within {100 * drift:.2f}%, by (bits, clocks too long): {sorted(widths.items())}")
+    assert drift < 0.006, drift
     await bridge(healthy)(ours.client, 0)
 
 
 @cocotb.test(timeout_time=100, timeout_unit="ms")
 @cocotb.parametrize(rate=[125, 500])
-async def sends_and_arbitrates(dut, rate):
+async def arbitrates(dut, rate):
+    """Both have a frame waiting when a third ends. The loser receives the winner's, acknowledges it, and sends its own next."""
     ours, (a, b), bit = await start(dut, rate, 0.001)
-
-    async def outcome():
-        for _ in range(400):
-            await Timer(round(5 * bit), unit="ns")
-            result = await bridge(ours.poll)()
-            if result:
-                return result
-        raise AssertionError("no outcome")
-    a.ack = True
-    for frame in FRAMES[:4]:
-        await bridge(ours.send)(*frame)
-        assert await outcome() == "acknowledged", (a.errors, b.errors)
-    assert a.received == b.received == FRAMES[:4]
-    a.received.clear(), b.received.clear()
-    b.ack = True        # for the frame that beats the chip's, which the chip does not receive
-    # While the chip receives a frame, both it and A get one to send. They start together after it.
-    for ident, rival, want in ((0x155, 0x154, "arbitration lost"), (0x155, 0x156, "acknowledged")):
-        b.pending.append((0x100, [1, 2, 3]))
+    long = 0x155 << 18 | LONG
+    first = (0x100, [1, 2, 3])
+    for mine, rival in ((0x155, 0x154), (0x155, 0x156), (0x7FF, 0x7FE), (0x400, 0x000), (long | 5, long | 4), (long | 0x3FFFF, long | 0x3FFFE),
+                        (long | 5, long | 6), (long, 0x155), (0x155, long), (long, 0x154), (LONG | 0x1FFFFFFF, LONG)):
+        a.received.clear(), b.received.clear(), ours.received.clear(), ours.sent.clear()
+        a.ack = b.ack = False                   # the chip alone must acknowledge: a and b complain if it does not
+        b.pending.append(first)
         await Timer(round(30 * bit), unit="ns")
-        a.pending.append((rival, [0xAB]))
-        await bridge(ours.send)(ident, [9])
-        assert await outcome() == want
+        a.pending.append((rival, [0xAB, 0xCD]))
+        b.ack = True                            # by now it is sending
+        await bridge(ours.send)(mine, [9])
+        await finished(ours, bit, 1)
         await idle((a, b), bit)
         await bridge(ours.poll)()
-    assert ours.received[0] == (0x100, [1, 2, 3]) and (0x156, [0xAB]) in ours.received, ours.received
-    assert (0x154, [0xAB]) in b.received and (0x155, [9]) in b.received and (0x156, [0xAB]) in b.received
-    # Nobody acknowledges.
-    a.ack = b.ack = False
-    await bridge(ours.send)(0x321, [])
-    assert await outcome() == "no acknowledgement"
-    assert not a.errors and not b.errors, (a.errors, b.errors)
+        assert ours.sent == [(mine, [9])] and ours.received == [first, (rival, [0xAB, 0xCD])], (hex(mine), ours.sent, ours.received)
+        order = [frame[0] for frame in b.received]
+        wins = {(0x155, 0x156), (long | 5, long | 6), (0x155, long)}
+        assert order == ([mine, rival] if (mine, rival) in wins else [rival, mine]), [hex(i) for i in order]
+        assert not a.errors and not b.errors, (hex(mine), hex(rival), a.errors, b.errors)
+    await bridge(healthy)(ours.client, 0)
+
+
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+async def repeats_until_acknowledged(dut):
+    ours, (a, b), bit = await start(dut, 500)
+    await bridge(ours.send)(0x321, [7])
+    await Timer(round(400 * bit), unit="ns")
+    await bridge(ours.poll)()
+    assert not ours.sent and ours.waiting == 1 and len(a.received) >= 4, (ours.sent, a.received)
+    a.ack = True
+    await finished(ours, bit, 1)
+    await Timer(round(200 * bit), unit="ns")
+    seen = len(a.received)
+    await Timer(round(200 * bit), unit="ns")
+    assert len(a.received) == seen and set(map(str, a.received)) == {str((0x321, [7]))} and not ours.waiting
+    # Giving up: a swap at a safe point, between two tries, throws the queue away.
+    a.ack = False
+    await bridge(ours.send)(0x322, [])
+    await Timer(round(200 * bit), unit="ns")
+
+    @bridge
+    def give_up():
+        ours.client.start(make_images(can_node.program(), 64, 0, 1 - ours.client.basic_status(0)["bank"], 9,
+                                      **ours.timing(60_000_000, 500_000)), flush=1)
+    await give_up()
+    a.received.clear()
+    a.ack = True
+    await bridge(ours.send)(0x323, [1])
+    await finished(ours, bit, 2)
+    assert a.received == [(0x323, [1])] and not a.errors, (a.received, a.errors)
     await bridge(healthy)(ours.client, 0)
 
 
 @cocotb.test(timeout_time=100, timeout_unit="ms")
 async def acknowledges_only_what_is_right(dut):
-    """Damaged frames, 29-bit identifiers and remote frames. Raw line bits, so that anything can be sent."""
+    """Damaged frames and remote frames. Raw line bits, so that anything can be sent."""
     ours, (a, b), bit = await start(dut, 500)
     acknowledged = []
 
@@ -142,16 +199,23 @@ async def acknowledges_only_what_is_right(dut):
     cases.append(can.with_stuffing(good + crc[:-1] + [1 - crc[-1]]) + [1])          # the last bit of the CRC
     cases.append([0] * 7 + [1] * 12)                            # an error frame
     extended = [0] + can.bits_of(0x2A5, 11) + [1, 1] + can.bits_of(0x12345, 18) + [0, 0, 0] + can.bits_of(1, 4) + can.bits_of(0x77, 8)
-    cases.append(line(extended))
+    for at in (14, 30, 33, 36, 45):
+        wrong = list(extended)
+        wrong[at] ^= 1
+        cases.append(can.with_stuffing(wrong + can.remainder(extended)) + [1])
+    cases.append(line(good)[:-1] + [0])                         # a dominant CRC delimiter
     for case in cases:
         await raw(case)
         await raw(line(good))                                   # and the next good one is received
-    assert acknowledged == [True] + [False, True] * len(cases), acknowledged
+    assert acknowledged == [True] + [False, True] * len(cases), "".join("FT"[a] for a in acknowledged)
     await raw(line(body(0x111, [], remote=1, length=5)))        # a remote frame
     await raw(line(body(0x112, [1, 2, 3, 4, 5, 6, 7, 8], length=13)))      # lengths over 8 mean 8
-    assert acknowledged[-2:] == [True, True]
+    await raw(line(extended))
+    await raw(line(extended[:32] + [1, 0, 0] + can.bits_of(8, 4)))          # a remote frame with a 29-bit identifier
+    assert acknowledged[-4:] == [True] * 4
     await bridge(ours.poll)()
-    assert ours.received == [(0x2A5, [0x55, 0x12])] * (len(cases) + 1) + [(0x111, 5), (0x112, [1, 2, 3, 4, 5, 6, 7, 8])]
+    assert ours.received == [(0x2A5, [0x55, 0x12])] * (len(cases) + 1) + [(0x111, 5), (0x112, [1, 2, 3, 4, 5, 6, 7, 8]),
+        (LONG | 0x2A5 << 18 | 0x12345, [0x77]), (LONG | 0x2A5 << 18 | 0x12345, 8)]
     await bridge(healthy)(ours.client, 0)
 
 
@@ -161,7 +225,7 @@ async def mistakes_are_noticed(dut, fault):
     """Each wrong program must fail in the way its fault predicts."""
     good = can_node.program()
     text = {"silent": lambda: mutate(good, "PIN 1, 0, 1", "PIN 1, 1, 1"),
-            "unchecked": lambda: mutate(good, "JNOT CHECKED bad ", "JIF CHECKED bad  "),
+            "unchecked": lambda: mutate(good, "JNOT CHECKED bad", "JIF CHECKED bad"),
             "no_resync": lambda: mutate(good, "WAITPINT 1, 0", "WAIT")}[fault]()
     ours, (a, b), bit = await start(dut, 500, 0.012 if fault == "no_resync" else 0.0, text)
     a.pending += FRAMES[:3]
