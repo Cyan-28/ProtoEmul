@@ -34,8 +34,8 @@ class EthernetPort:
             # A frame appears all at once, so the rest of it is there too.
             size = int.from_bytes(self.client.get_bytes(self.channel, 2), 'little')
             frame = self.client.get_bytes(self.channel, size)
-            if size < 64:
-                continue                # shorter than Ethernet allows: a collision, or nonsense
+            if not 64 <= size <= 1518:
+                continue                # not a length Ethernet allows: a collision, or nonsense
             if binascii.crc32(frame[:-4]).to_bytes(4, 'little') != frame[-4:]:
                 raise RuntimeError('a frame was damaged between the wire and the host')
             if frame[:6] in (self.mac, BROADCAST):      # the program compared two bytes only

@@ -115,6 +115,8 @@ export -f one
     done; done
   done
   chip can-node-refuses test_can_node only_what
+  for error in 0.0 0.005 -0.005; do chip review5-rates-$error test_review5 "can_back.*error=$error\$"; done
+  for name in can_unread can_errors can_remote rate=125.error=0.0.pair rate=125.error=0.005.pair rate=500.error=0.0.pair rate=500.error=0.005.pair limit_errors limit_rival limit_frame oversized repeater_survives can_frame link_restarts; do chip review5-$name test_review5 $name; done
   for fault in silent unchecked no_resync; do chip can-node-$fault test_can_node fault=$fault; done
   echo 'ps2-short-queues SHORT_QUEUES=1 $PYTHON tests/chip/run.py out/ps2-short-queues test_ps2 keyboard'
   for name in midi modbus; do chip uart-$name test_uart_family $name; done

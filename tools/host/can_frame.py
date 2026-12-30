@@ -24,10 +24,13 @@ def number(value, width):
 
 
 def line_bits(identifier, data, remote=False, length=None):
-    """The bits from the start bit up to the ACK slot, whose index is the length returned less one."""
+    """The bits from the start bit up to the ACK slot, whose index is the length returned less one.
+
+    A remote frame has the length of its data, but not the data.
+    """
     length = len(data) if length is None else length
     body = [0] + number(identifier, 11) + [int(remote), 0, 0] + number(length, 4)
-    for byte in data:
+    for byte in [] if remote else data:
         body += number(byte, 8)
     return stuff(body + number(crc15(body), 15)) + [1, 1]
 

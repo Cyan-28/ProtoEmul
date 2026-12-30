@@ -209,6 +209,8 @@ It is tested as the only node that acknowledges, and beside another one. Limits:
 
 - After losing arbitration it does not receive the frame that won.
 - It sends no error frames and keeps no error counters. A damaged frame is left unacknowledged.
+- After another node's error frame it misses the frame that follows, and two rarer cases are in the [latest review](review-findings-5.md#limits-of-the-can-program).
+- Bit rates up to 500 kbit/s, and 667. `can_timing` refuses those that the program cannot keep up with, such as 1 Mbit/s.
 - 11-bit identifiers only. It neither passes on nor acknowledges frames with 29-bit ones.
 - The host still stuffs the bits and works out the CRC of what it sends.
 

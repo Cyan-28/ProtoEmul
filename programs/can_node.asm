@@ -10,6 +10,7 @@
 ;   3 bytes of can_tx.asm. tools/host/can_node.py does both.
 ; A node that loses arbitration does not receive the frame that won, or acknowledge it. The others do.
 ; Frames with 29-bit identifiers are ignored: neither passed on nor acknowledged.
+; It does not notice other nodes' error frames, and so misses the frame after one. See docs/review-findings-5.md.
         PIN 3, 1, 1
 idle:   SAFE
         QUALIFY 1, 1, 73        ; over ten recessive bits, and less than the eleven before a frame

@@ -141,7 +141,7 @@ class Node:
         self.last = level
         self.bits.append(level)
         if len(self.bits) == 19:
-            self.need = 34 + 8 * min(8, value_of(self.bits[15:19]))
+            self.need = 34 + (0 if self.bits[12] else 8 * min(8, value_of(self.bits[15:19])))    # a remote frame has no data
         if self.need == len(self.bits) and self.run_length < 5:
             self.finish()
 

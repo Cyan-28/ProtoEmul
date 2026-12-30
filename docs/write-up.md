@@ -202,7 +202,7 @@ No single method was trusted. In rough order of how much each one found:
   The line engine and the whole chip are not proven. `python formal/prove.py --list` gives every claim.
 - **Planted bugs.** A test that cannot fail is worth nothing, so faults are planted in the
   hardware, the programs and the peers to see that the tests and proofs object.
-- **Independent review.** Four times, a separate AI session was asked to break the design with
+- **Independent review.** Five times, a separate AI session was asked to break the design with
   tests of its own. The section below has the worst of what they found.
 - **The finished netlist.** The Tiny Tapeout flow runs UART, SPI and a live swap on the gates, and
   full-speed USB beside Ethernet in both directions, joined channels and a CAN node, all at 60 MHz. These cells have no delays, so this checks function only.
@@ -224,6 +224,8 @@ No single method was trusted. In rough order of how much each one found:
 - A last bug hunt, by another fresh session, found two faults in Ethernet reception. A good packet was reported as bad if the program
   looked one bit time late, and the end of a quiet line could be taken for the end of the next packet. Our Ethernet program was
   written in a way that avoided both, so every test had passed. Two lines of hardware fixed them, and the layout was done again.
+- The review of the newest parts, the SRAM queues, the channel link and the CAN check, found no hardware fault. It did find seven in the CAN program and the
+  host software: a ping one byte too long stopped the host. Four are fixed and [three are listed as limits](review-findings-5.md).
 - The proof of the guard did not notice when we made the guard ignore `SAFE`. It covered deadlines, pins and vetoes, but nobody had
   written down the main rule. The loader's proof had a similar hole: it trusted the CRC that it was meant to check. The hardware was
   right in both cases. Both rules are now proven, and 19 planted faults check the proofs.
@@ -233,7 +235,7 @@ No single method was trusted. In rough order of how much each one found:
   the specification asks for 300 ns. We fixed that by counting instructions, then made the clock three times faster, and the
   fault came back. The programs now take every delay from the timer. The tests measure 400 ns or more, at both clocks.
 
-Full lists: [review findings](review-findings.md) and [verification plan](verification-plan.md),
+Full lists: review findings [one and two](review-findings.md), [three](review-findings-3.md) and [five](review-findings-5.md), and the [verification plan](verification-plan.md),
 which starts with what is and is not done.
 
 ## How AI was used
@@ -254,6 +256,7 @@ replacing running logic, comes from the author's MSc thesis on a reconfigurable 
 
 - Simulation only. No board, no real USB port, no real Ethernet link.
 - The CAN node sends no error frames, ignores 29-bit identifiers, and does not receive a frame that beat its own in arbitration.
+  After another node's error frame it misses the repeat, and a fault at the very end of a frame can deliver it twice. 1 Mbit/s is too fast for it.
   USB has two endpoints.
 - Ethernet has no collision detection or resend, and does not receive while it sends. The host software
   answers ARP and ping, but there is no TCP.

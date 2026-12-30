@@ -124,7 +124,7 @@ To write a program for a new protocol, start with [Adding a protocol](docs/new-p
 - [Instruction set](docs/instruction-set.md) and [packet instructions](docs/packet-instructions.md)
 - [Protocols added after the hardware was fixed](docs/surprise-protocols.md)
 - [Verification plan](docs/verification-plan.md), and what the [first two](docs/review-findings.md) and
-  [third](docs/review-findings-3.md) reviews found
+  [third](docs/review-findings-3.md) reviews and the [latest](docs/review-findings-5.md) found
 - [Host software](tools/host/README.md)
 - [How the design got here](docs/history.md): older working notes
 

@@ -49,13 +49,20 @@ def can():
 
 
 def can_timing(clock_hz, bit_rate):
-    """The timer settings of can_node.asm. A sent bit is exact; a received one starts again at edges."""
+    """The timer settings of can_node.asm. A sent bit is exact; a received one starts again at edges.
+
+    The program knows the end of a frame by 73 periods of silence. That must be over 10 bits, as fewer can follow a
+    frame, and well under the 11 that part two frames, or it misses the second.
+    """
     bit = round(clock_hz / bit_rate)
     if not 60 <= bit <= 4000:
         raise ValueError("can_node.asm needs 60 to 4000 clocks a bit, and the rate in bits per second")
     choices = [(abs(first + 5 * period + 5 - bit), first, period) for period in range(2, bit // 3)
-               for first in [(bit - 13 - 3 * period) // 2] if first > 1 and 2 * first + 3 * period + 13 == bit]
-    error, first, period = min(choices)
+               for first in [(bit - 13 - 3 * period) // 2] if first > 1 and 2 * first + 3 * period + 13 == bit
+               and 10 * bit < 73 * period <= 10.7 * bit]
+    error, first, period = min(choices, default=(bit, 0, 0))
+    if error > bit / 50:
+        raise ValueError(f"can_node.asm cannot keep time at {bit} clocks a bit")
     return dict(first_delay=first, period=period)
 
 

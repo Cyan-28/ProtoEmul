@@ -16,11 +16,20 @@ def parse(group):
     return head >> 7 & 0x7FF, length if head >> 6 & 1 else list(group[3:3 + length])
 
 
+def whole(group):
+    """The program does not notice when the queue fills up in the middle of a frame, but then the length is wrong."""
+    if len(group) < 4:
+        return False
+    remote, length = group[2] & 0x40, min(8, group[2] & 15)
+    return len(group) == 4 + (0 if remote else length)
+
+
 class CanNode:
     """setup() comes before loading program() with the settings from timing()."""
     def __init__(self, client, channel):
         self.client, self.channel = client, channel
         self.received, self.sending = [], None
+        self.damaged = 0        # frames cut short because the chip's queue was full
 
     @staticmethod
     def timing(clock_hz, bit_rate):
@@ -46,8 +55,11 @@ class CanNode:
         while self.client.levels(self.channel)["rx_count"]:
             size = int.from_bytes(self.client.get_bytes(self.channel, 2), "little")
             group = self.client.get_bytes(self.channel, size)
-            if group[0] <= 3:
-                self.received.append(parse(group))
+            if not group or group[0] <= 3:
+                if whole(group):
+                    self.received.append(parse(group))
+                else:
+                    self.damaged += 1
             else:
                 bits, sent = self.sending
                 left = sent - (size - 4) - 1        # between them, the count and three bytes at the end
