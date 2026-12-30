@@ -162,8 +162,8 @@ More detail: [architecture](architecture.md), [instruction set](instruction-set.
 | | |
 |---|---|
 | Clock | 60 MHz, the slowest that gives whole clocks for both a full-speed USB bit and a 10BASE-T half-bit |
-| Time to spare, worst corner | Setup 3.05 ns, hold 0.23 ns |
-| Area | 58% of 8x4 tiles |
+| Time to spare, worst corner | Setup 2.95 ns, hold 0.20 ns |
+| Area | 77% of 8x4 tiles, of which the queue memories 24% |
 | Largest parts, before layout | Of the logic: program store 38%, two line engines 19%, queue control 14%. Two SRAM macros besides |
 
 [Layout results](layout-results.md) has every corner. The queues are SRAM, but the program store is latches, so that a jump costs no extra clock. The architecture page has
@@ -194,9 +194,10 @@ No single method was trusted. In rough order of how much each one found:
 - **Independent review.** Four times, a separate AI session was asked to break the design with
   tests of its own. The section below has the worst of what they found.
 - **The finished netlist.** The Tiny Tapeout flow runs UART, SPI and a live swap on the gates, and
-  full-speed USB beside Ethernet in both directions, both at 60 MHz. These cells have no delays, so this checks function only.
-- **The finished netlist, with delays.** The live swap, full-speed USB, and USB beside Ethernet also run at 60 MHz with the delay of every cell and wire
-  taken from the layout, [in all three corners](https://github.com/Cyan-28/ProtoEmul/actions/runs/52497833334). This is the only test in which programs run from
+  full-speed USB beside Ethernet in both directions, joined channels and a CAN node, all at 60 MHz. These cells have no delays, so this checks function only.
+- **The finished netlist, with delays.** The live swap, full-speed USB, USB beside Ethernet, a serial line joined to
+  Ethernet, and a CAN node also run at 60 MHz with the delay of every cell and wire
+  taken from the layout, [in all three corners](https://github.com/Cyan-28/ProtoEmul/actions/runs/52632967546). This is the only test in which programs run from
   the chip's latches with real timing, so it tries out what the timing analysis is told to assume about them. The simulator has no setup and
   hold checks; those rest on the timing analysis. As a control, the live swap still passes in the slow corner at 11 ns a clock and [fails at 8 ns](https://github.com/Cyan-28/ProtoEmul/actions/runs/52472569022).
 
