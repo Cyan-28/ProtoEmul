@@ -30,7 +30,7 @@ def packed(text):
     return [[i["words"], i["expected_crc"]] for i in images]
 
 
-texts = [p.read_text(encoding="utf-8") for p in sorted((ROOT / "programs").glob("*.asm"))] + ODD
+texts = [build_demo.filled(p.read_text(encoding="utf-8")) for p in sorted((ROOT / "programs").glob("*.asm"))] + ODD
 expected = {"chip": build_demo.fingerprint(), "programs": [[t, packed(t)] for t in texts]}
 out = ROOT / "build/demo"
 out.mkdir(parents=True, exist_ok=True)

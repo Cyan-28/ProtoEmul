@@ -13,6 +13,8 @@ import subprocess
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "tools/host"))
+import line_config
 OUT = ROOT / "build/demo"
 TOP = "tt_um_hsyad_protocol_emulator"
 
@@ -46,6 +48,13 @@ def compile_chip():
     (OUT / "fingerprint").write_text(fingerprint())
 
 
+def filled(text):
+    """The ping programs with the addresses that demo/chip.js gives the chip."""
+    values = {f"MAC{n}": v for n, v in enumerate((2, 0, 0, 0, 0xC0, 0xDE))} | {f"IP{n}": v for n, v in enumerate((192, 168, 1, 77))}
+    rows = [row.partition(";") for row in text.split("\n")]
+    return "\n".join(re.sub(r"\b(MAC[0-5]|IP[0-3])\b", lambda m: str(values[m[0]]), code) + mark + words for code, mark, words in rows)
+
+
 def main():
     OUT.mkdir(parents=True, exist_ok=True)
     if "--page" not in sys.argv:
@@ -53,10 +62,11 @@ def main():
     demo = ROOT / "demo"
     examples = json.loads((demo / "examples.json").read_text(encoding="utf-8"))
     for example in examples:
-        example["text"] = (ROOT / example.pop("file")).read_text(encoding="utf-8")
+        example["text"] = filled((ROOT / example.pop("file")).read_text(encoding="utf-8"))
     page = (demo / "page.html").read_text(encoding="utf-8")
     parts = {"/*CHIP*/": re.sub(r"^export ", "", (demo / "chip.js").read_text(encoding="utf-8"), flags=re.M),
              "/*EXAMPLES*/[]": json.dumps(examples, ensure_ascii=False).replace("<", "\\u003c"),
+             "/*ETHERNET*/[]": json.dumps(line_config.ethernet_10base_t(60_000_000)),
              "/*WASM*/": base64.b64encode((OUT / "chip.wasm").read_bytes()).decode(),
              "/*PAGE*/": (demo / "page.js").read_text(encoding="utf-8")}
     for mark, text in parts.items():

@@ -1,7 +1,7 @@
 const $ = (id) => document.getElementById(id);
 const chip = await Chip.load(Uint8Array.from(atob(WASM), (c) => c.charCodeAt(0)));
 const HISTORY = 3e6, scope = $("scope"), channels = [0, 1].map(() => ({ log: [], busy: false, pause: 0 }));
-let held = null, swaps = [], scanned = 0, waiting = null, rate = 0, mark = [performance.now(), 0];
+let network = false, question = null, number = 0, held = null, swaps = [], scanned = 0, waiting = null, rate = 0, mark = [performance.now(), 0];
 
 const parse = (box) => box.dataset.numbers
   ? box.value.trim().split(/[\s,]+/).filter(Boolean).map((t) => { if (!/^[\da-f]{1,2}$/i.test(t)) throw new Error(`${t} is not a hexadecimal byte`); return parseInt(t, 16); })
@@ -184,9 +184,64 @@ function notice() {                                       // once a pump: swaps,
       state.next = null;
     }
     state.reader?.read(chip.edges, chip.now);
+    if (ch && question) answered();
     if (state.reader?.found.length > 4000) state.reader.found.splice(0, 2000);
   }
   if (chip.edges.length > 60000 || (chip.edges.length && chip.edges[0][0] < chip.now - 2 * HISTORY)) chip.edges.splice(0, before(chip.edges, chip.now - HISTORY) || 20000);
+}
+
+const INTRO = ["Choose another program for channel 1, load it, and look at channel 0's line around the swap.",
+  "A simulated computer is wired to channel 0's pins 2 and 3 by 10 Mbit/s Ethernet, and hears channel 1's pins 0 and 1. Send it a ping: the two programs answer with no help from the chip's host. You can still swap a program."];
+
+async function scene(next) {
+  if (channels.some((c) => c.busy) || question) return;
+  network = Boolean(next);
+  for (const n of [0, 1]) $("scene" + n).ariaPressed = String(n === next);
+  $("network").hidden = !network;
+  $("intro").textContent = INTRO[next];
+  say(network ? "Loading both ping programs\u2026" : "Loading a UART sender and a receiver\u2026");
+  held = null; swaps = []; waiting = null;
+  const first = network ? EXAMPLES.findIndex((e) => e.network) : 0;
+  for (const ch of [0, 1]) {
+    Object.assign(channels[ch], { busy: true, example: null, reader: null, past: null, next: null, log: [] });
+    for (const [i, e] of EXAMPLES.entries()) $("pick" + ch).options[i].disabled = Boolean(e.network) && !network;
+    choose(ch, first + ch);
+  }
+  try {
+    chip.wire([]);
+    chip.hold(network ? 0b1100 : 0, 0b1000);
+    for (const ch of [0, 1]) { await chip.stop(ch); await chip.engine(ch, network && ETHERNET, ch === 0); }
+    for (const c of channels) c.busy = false;
+    await load(1, true);                                  // first, so that it hears the first character
+    await load(0, true);
+  } catch (problem) { return say(problem.message, true); }
+  finally { for (const c of channels) c.busy = false; }
+  if (network) ask(pingRequest(++number, letters));
+  else say("Channel 0 sends text to channel 1 over one wire. Now give channel 1 another program: choose one and press Load.");
+}
+
+const letters = [...new TextEncoder().encode("abcdefghijklmnopqrstuvwabcdefghi")];         // what Windows sends
+
+function ask(frame) {
+  if (question || channels.some((c) => c.busy)) return;
+  const cells = onTheWire(frame);
+  held = null;
+  question = { frame, sent: chip.now, ends: chip.now + 3 * cells.length, commands: chip.sequence, had: channels[1].reader?.found.length ?? 0 };
+  chip.play(cells);
+}
+
+function answered() {                                     // called while a question is out
+  const { frame, sent, ends, commands, had } = question, reply = channels[1].reader?.kind === "ethernet" && channels[1].reader.found[had];
+  if (!reply && chip.now < ends + 12000) return;
+  const asked = readFrame(frame), span = Number($("span").value), used = chip.sequence - commands;
+  question = null;
+  held = Math.max((reply ? reply[1] : ends) + 600, sent - 600 + Math.min(span, 18000));
+  if (!reply) return say(`${asked.text}: no answer came within 200 \u00b5s.`, true);
+  const got = reply[4] && readFrame(reply[4]);
+  const right = got?.good && got.kind === `${asked.kind} reply` && (asked.kind === "arp" || got.number === asked.number && String(got.data) === String(asked.data));
+  const wait = ((reply[0] - ends + 21) / 60).toFixed(1);  // from the last bit, before the end marker
+  if (!right) return say(`${asked.text}: the answer was wrong.`, true);
+  say(`${asked.kind === "arp" ? `${asked.text} ${got.text}.` : `Ping ${asked.number} was answered with the same ${asked.data.length} bytes, and every check in the reply is right.`} The answer began ${wait} \u00b5s after the question ended. The chip's host sent ${used || "no"} command${used === 1 ? "" : "s"} meanwhile.`);
 }
 
 let last = performance.now(), owed = 0;
@@ -194,7 +249,7 @@ async function frame() {
   const now = performance.now(), passed = Math.min(100, now - last), speed = Number($("speed").value);
   last = now;
   for (const ch of [0, 1]) if (speed || channels[ch].busy) feed(ch);
-  const hurry = channels.some((c) => c.busy) || (held !== null && chip.now < held);
+  const hurry = channels.some((c) => c.busy) || question || (held !== null && chip.now < held);
   const stop = now + 24;
   owed = hurry ? 1e9 : Math.min(speed * passed / 1000 + (owed < 1e6 ? owed : 0), 1e9);
   while (owed >= 1 && performance.now() < stop) {         // short steps, so that a swap is seen when it happens
@@ -202,7 +257,7 @@ async function frame() {
     await chip.pump(Math.floor(step));
     owed = Math.max(0, owed - (chip.now - begun));
     notice();
-    if (hurry && !channels.some((c) => c.busy) && !(held !== null && chip.now < held)) { owed = 0; break; }
+    if (hurry && !question && !channels.some((c) => c.busy) && !(held !== null && chip.now < held)) { owed = 0; break; }
   }
   if (now - mark[0] > 700) { rate = (chip.now - mark[1]) / (now - mark[0]) * 1000; mark = [now, chip.now]; }
   draw();
@@ -226,10 +281,9 @@ scope.onpointermove = (event) => {
 };
 scope.onpointerup = scope.onpointercancel = () => { drag = null; };
 $("again").onclick = () => location.reload();
+for (const n of [0, 1]) $("scene" + n).onclick = () => scene(n);
+$("ping").onclick = () => ask(pingRequest(++number, letters));
+$("arp").onclick = () => ask(arpRequest());
 
-choose(0, 0);
-choose(1, 1);
 requestAnimationFrame(frame);
-await load(1, true);                                      // first, so that it hears the first character
-await load(0, true);
-say("Channel 0 sends text to channel 1 over one wire. Now give channel 1 another program: choose one and press Load.");
+scene(0);

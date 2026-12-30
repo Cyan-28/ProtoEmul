@@ -13,7 +13,7 @@ on IHP's 130 nm CMOS5L process through Tiny Tapeout, in 8x4 tiles (1.2 mm²) wit
 **[Read the write-up](docs/write-up.md)** for how it works, how it was checked and what it cannot do.
 
 **Try the chip in a browser:** download [docs/try-it.html](docs/try-it.html) and open it. The page runs this chip's own Verilog,
-translated by Yosys. Edit a program, load it into one channel, and watch the other keep sending.
+translated by Yosys. Edit a program, load it into one channel, and watch the other keep sending. Or ping it, and watch the chip answer alone.
 
 ![Pin recording: channel 1 changes from UART to I2C to an LED driver while channel 0 keeps sending](docs/live-swap.svg)
 

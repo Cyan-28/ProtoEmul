@@ -142,6 +142,16 @@ export class Chip {
       this.core.join(pin, (groups.find((g) => g.includes(pin)) ?? []).reduce((mask, p) => mask | 1 << p, 0));
   }
 
+  /** Hold pins at levels from outside, as another device would. */
+  hold(pins, levels) { this.core.force(pins, levels); }
+
+  /** Play levels on the held pins, 50 ns each. The last one stays. */
+  play(cells) {
+    if (cells.length > 1 << 15) throw new Error("too long");
+    new Uint8Array(this.core.memory.buffer).set(cells, this.core.cells());
+    this.core.play(cells.length);
+  }
+
   /** One host command. Whoever calls pump() sends it. */
   command(op, channel, argument = 0, bank = 0) {
     return new Promise((done, failed) => this.jobs.push({ op, channel, argument, bank, done, failed }));
@@ -211,6 +221,19 @@ export class Chip {
       bank = 1 - bank;
     }
     return halves;
+  }
+
+  /** Set a stopped channel's packet engine up for 10BASE-T, or switch it off with no words. The receiver counts
+   *  its bytes, passes them to the other channel, and knows its own addresses. */
+  async engine(channel, words, receiver) {
+    const set = (index, value) => this.must(0x40, channel, index << 16 | value);
+    await set(10, 0);
+    if (!words) return;
+    for (const [index, value] of words.entries()) await set(index, value);
+    await set(10, receiver ? 0b1011 : 1);
+    if (!receiver) return;
+    await set(8, NEIGHBOUR.mac[4] << 8 | NEIGHBOUR.mac[5]);
+    await set(9, NEIGHBOUR.ip[2] << 8 | NEIGHBOUR.ip[3]);
   }
 
   /** Queue bytes for the program, waiting while its queue is full. */
@@ -285,6 +308,26 @@ export const decoders = {
     }
     return out;
   },
+  ethernet(edges, pin, _, begin) {             // 10BASE-T, the first pin of the pair; a fifth item holds the frame
+    const out = [];
+    let first = null, line = [];
+    for (const [time, level] of pinEdges(edges.map(([at, value]) => [at, (value >> pin & 3) === 1 ? 1 : 0]), 0, begin)) {   // the difference of the pair
+      const [last = 0, was = 0] = line.at(-1) ?? [];
+      if (first !== null && !was && time - last > 12) first = null;             // that was only a link pulse
+      if (first === null) { if (level) { first = time; line = [[time, 1]]; } continue; }
+      if (level || time - last < 12) { line.push([time, level]); continue; }
+      const count = Math.floor((last - first) / 6) + 1, bytes = [];              // a long high level ends the frame
+      for (let bit = 0, at = 0; bit < count; bit++) {
+        while (at + 1 < line.length && line[at + 1][0] <= first + 6 * bit + 1.5) at++;
+        bytes[bit >> 3] = (bytes[bit >> 3] ?? 0) | line[at][1] << (bit & 7);
+      }
+      const frame = bytes.slice(8, -4), told = bytes.slice(-4).reduceRight((sum, byte) => sum * 256 + byte, 0);
+      const whole = count % 8 === 0 && bytes.length >= 72 && bytes[7] === 0xd5 && crc32(frame) === told, what = whole && readFrame(frame);
+      out.push([first, time, whole ? what.text + (what.good ? "" : " (wrong)") : "damaged frame", 0, whole ? frame : null]);
+      first = null;
+    }
+    return out;
+  },
   ws2812(edges, pin, _, begin) {
     const out = [];
     let bits = 0, value = 0, from = 0, rise = null, fall = 0;
@@ -302,6 +345,60 @@ export const decoders = {
     return out;
   },
 };
+
+// ---- A computer on 10BASE-T Ethernet, with the chip as its neighbour. Written from the RFCs.
+
+export const PC = { mac: [0x3c, 0x7c, 0x3f, 0x10, 0x2a, 0x51], ip: [192, 168, 1, 10] };
+export const NEIGHBOUR = { mac: [2, 0, 0, 0, 0xc0, 0xde], ip: [192, 168, 1, 77] };   // tools/build_demo.py uses the same
+const word = (value) => [value >> 8 & 255, value & 255], pad = (frame) => [...frame, ...Array(Math.max(0, 60 - frame.length)).fill(0)];
+
+function sum(bytes) {
+  let total = 0;
+  for (let i = 0; i < bytes.length; i += 2) total += bytes[i] * 256 + (bytes[i + 1] ?? 0);
+  while (total > 65535) total = (total & 65535) + (total >> 16);
+  return total;
+}
+
+export function crc32(bytes) {
+  let crc = ~0;
+  for (const byte of bytes) { crc ^= byte; for (let i = 0; i < 8; i++) crc = crc >>> 1 ^ (crc & 1 ? 0xedb88320 : 0); }
+  return ~crc >>> 0;
+}
+
+export const arpRequest = (ip = NEIGHBOUR.ip) =>
+  pad([...Array(6).fill(255), ...PC.mac, 8, 6, 0, 1, 8, 0, 6, 4, 0, 1, ...PC.mac, ...PC.ip, 0, 0, 0, 0, 0, 0, ...ip]);
+
+export function pingRequest(number, data) {
+  const message = [8, 0, 0, 0, 0, 1, ...word(number), ...data];
+  message.splice(2, 2, ...word(65535 - sum(message)));
+  const head = [0x45, 0, ...word(20 + message.length), ...word(number), 0, 0, 128, 1, 0, 0, ...PC.ip, ...NEIGHBOUR.ip];
+  head.splice(10, 2, ...word(65535 - sum(head)));
+  return pad([...NEIGHBOUR.mac, ...PC.mac, 8, 0, ...head, ...message]);
+}
+
+/** Levels of the chip's receive pair, pins 2 and 3 of channel 0, for a frame: Manchester code with its preamble and CRC. */
+export function onTheWire(frame) {
+  const crc = crc32(frame), high = 4, low = 8;
+  const bytes = [...Array(7).fill(0x55), 0xd5, ...frame, crc & 255, crc >>> 8 & 255, crc >>> 16 & 255, crc >>> 24];
+  return [...bytes.flatMap((byte) => [0, 1, 2, 3, 4, 5, 6, 7].flatMap((bit) => byte >> bit & 1 ? [low, high] : [high, low])),
+    ...Array(6).fill(high), low];
+}
+
+/** What a frame is, and whether everything in it is right. */
+export function readFrame(frame) {
+  const is = (at, bytes) => bytes.every((byte, i) => frame[at + i] === byte), type = frame[12] * 256 + frame[13];
+  const between = (from, to) => is(0, to.mac) && is(6, from.mac);
+  if (type === 0x806) {
+    if (frame[21] === 1) return { kind: "arp", text: `Who has ${frame.slice(38, 42).join(".")}?`, good: true };
+    return { kind: "arp reply", text: `${frame.slice(28, 32).join(".")} is at ${frame.slice(22, 28).map(hex).join(":")}`,
+      good: between(NEIGHBOUR, PC) && is(14, [0, 1, 8, 0, 6, 4, 0, 2, ...NEIGHBOUR.mac, ...NEIGHBOUR.ip, ...PC.mac, ...PC.ip]) };
+  }
+  const size = frame[16] * 256 + frame[17], message = frame.slice(34, 14 + size), number = message[6] * 256 + message[7], ask = message[0] === 8;
+  const [from, to] = ask ? [PC, NEIGHBOUR] : [NEIGHBOUR, PC];
+  return { kind: ask ? "ping" : "ping reply", number, data: message.slice(8), text: `Ping ${number}${ask ? "" : " answered"}`,
+    good: type === 0x800 && between(from, to) && is(26, [...from.ip, ...to.ip]) && frame[23] === 1 && (ask || message[0] === 0) &&
+      message[1] === 0 && sum(frame.slice(14, 34)) === 65535 && sum(message) === 65535 && frame.length === Math.max(60, 14 + size) };
+}
 
 /** The index of the last change before `time`, or 0. */
 export function before(edges, time) {

@@ -11,6 +11,12 @@
   {"name": "WS2812 LED strip", "file": "programs/ws2812_24bit.asm", "about": "Sends colours to LEDs on pin 0. The first number says how many bytes follow: green, red, blue.",
    "settings": {"first_delay": 18, "period": 10, "count": 10, "width": 8, "lsb_first": false},
    "send": "06 20 f0 40 90 20 f0", "numbers": true, "read": ["ws2812", 0], "wires": []},
+  {"name": "Ping receiver", "file": "programs/ping_receive.asm", "network": true, "about": "Hears the network on pins 2 and 3, checks each request and passes the answer to channel 1.",
+   "settings": {"first_delay": 60, "period": 60, "count": 10, "width": 16, "lsb_first": true},
+   "send": "", "numbers": true, "read": ["ethernet", 2], "wires": []},
+  {"name": "Ping sender", "file": "programs/ping_send.asm", "network": true, "about": "Sends what channel 0 passes on, on pins 0 and 1, with a new CRC.",
+   "settings": {"first_delay": 60, "period": 60, "count": 10, "width": 16, "lsb_first": true},
+   "send": "", "numbers": true, "read": ["ethernet", 0], "wires": []},
   {"name": "Your own", "file": "demo/first_program.asm", "about": "Six lines to change.",
    "settings": {"first_delay": 60, "period": 60, "count": 10, "width": 16, "lsb_first": true},
    "send": "", "wires": []}

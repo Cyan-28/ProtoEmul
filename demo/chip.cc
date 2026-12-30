@@ -10,6 +10,8 @@ static uint32_t log_[LOG * 2];           // clock, then levels | driven << 8 | o
 static uint32_t used, now, last;
 static uint8_t joined[8] = {1, 2, 4, 8, 16, 32, 64, 128};   // the pins on the same wire as each pin
 static uint8_t host = 1, outside = 0, forced = 0;           // SPI pins; levels put on wires from outside
+static uint8_t cells_[1 << 15];                              // levels for the forced pins, three clocks each
+static uint32_t playing, played;
 static uint8_t frame_[17], answer_[17];
 
 static uint8_t wires() {
@@ -25,6 +27,7 @@ static uint8_t wires() {
 static uint32_t banks() { return chip.p_core_2e_core_2e_store_2e_program__store_2e_active__bank__q.curr.data[0]; }
 
 static void tick() {
+    if (played < playing) outside = cells_[played++ / 3];
     chip.p_ui__in.set<uint8_t>(host);
     chip.p_uio__in.set<uint8_t>(wires());
     chip.p_clk.set<bool>(false);
@@ -42,7 +45,7 @@ static void tick() {
 EXPORT(power_up) void power_up() {
     chip.reset();
     chip.p_ena.set<bool>(true);
-    host = 1; forced = 0; now = used = 0; last = ~0u;
+    host = 1; forced = 0; now = used = playing = played = 0; last = ~0u;
     chip.p_rst__n.set<bool>(false);
     for (int i = 0; i < 5; i++) tick();
     chip.p_rst__n.set<bool>(true);
@@ -51,6 +54,8 @@ EXPORT(power_up) void power_up() {
 EXPORT(run) void run(uint32_t clocks) { while (clocks--) tick(); }
 EXPORT(join) void join(uint32_t pin, uint32_t pins) { joined[pin & 7] = pins | 1u << (pin & 7); }
 EXPORT(force) void force(uint32_t pins, uint32_t levels) { forced = pins; outside = levels; }
+EXPORT(cells) uint8_t *cells() { return cells_; }
+EXPORT(play) void play(uint32_t count) { played = 0; playing = 3 * count; }     // the last cell stays
 EXPORT(frame) uint8_t *frame() { return frame_; }
 EXPORT(answer) uint8_t *answer() { return answer_; }
 // One 17-byte SPI exchange, with `half` clocks for each half of SCK.
