@@ -19,7 +19,7 @@ from spi_host import Op, Result  # noqa: E402
 
 CLOCK_PS = 50_000
 DEFAULT_SEED = 0x51A7
-ILLEGAL = (0x0880, 0x0410, 0x2001, 0x3003, 0x7043, 0x8001, 0x9040, 0xB120, 0xB400,
+ILLEGAL = (0x0880, 0x0411, 0x2001, 0x3003, 0x7043, 0x8001, 0x9040, 0xB120, 0xB400,
            0xC003, 0xE040, 0xF100, 0xF280, 0xFA40, 0xFE01)
 
 
@@ -254,6 +254,7 @@ empty:  LOOP loop
         JMP again
 invalid: ILLEGAL
 halve:  SHR 1
+        COPY
         ADDI {rng.choice((-1024, -1, 1, 1023))}
         RET
 nothing: XORI {rng.randrange(2048)}

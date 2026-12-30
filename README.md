@@ -102,7 +102,8 @@ On the chip, programs are stored in latches. The simulations use flip-flops ther
 gate-level test that check the latches.
 
 To write a program for a new protocol, start with [Adding a protocol](docs/new-protocol.md), a worked example.
-[Protocols added after the hardware was fixed](docs/surprise-protocols.md) has more, with their pitfalls.
+[Protocols added after the hardware was fixed](docs/surprise-protocols.md) has more, with their pitfalls. Four more were
+[drawn at random](docs/flexibility-trial.md) and written from the documents alone: three work, and one works in part.
 [tools/host](tools/host/README.md) loads it.
 
 ## Where things are
@@ -122,7 +123,7 @@ To write a program for a new protocol, start with [Adding a protocol](docs/new-p
 - [Architecture](docs/architecture.md)
 - [Adding a protocol](docs/new-protocol.md)
 - [Instruction set](docs/instruction-set.md) and [packet instructions](docs/packet-instructions.md)
-- [Protocols added after the hardware was fixed](docs/surprise-protocols.md)
+- [Protocols added after the hardware was fixed](docs/surprise-protocols.md), and [four drawn at random](docs/flexibility-trial.md)
 - [Verification plan](docs/verification-plan.md), and what the [first two](docs/review-findings.md) and
   [third](docs/review-findings-3.md) reviews and the [latest](docs/review-findings-5.md) found
 - [Host software](tools/host/README.md)

@@ -100,6 +100,7 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             16'h040d: begin legal = 1; if (check_drop) n_acc = m_acc >> 1; end        // CHECKBIT
             16'h040e: begin legal = 1; n_acc = check_crc; end                         // READCHECK
             16'h040f: begin legal = 1; n_acc = m_spare; end                           // SWAP
+            16'h0410: legal = 1;                                                      // COPY
             16'h1???: begin legal = 1; ready = pin_ok; end                            // PIN
             16'h2000: begin legal = 1; ready = safe_ok; end                           // SAFE
             16'h3000: begin legal = 1; ready = pop_ok; does = 13'h1000; n_acc = pop_data; end     // POP
@@ -155,7 +156,7 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
         else if (go) begin
             m_pc <= taken ? to : m_pc + (skip ? 2 : 1);
             m_acc <= n_acc; m_loop <= n_loop;
-            if (ins == 16'h040f) m_spare <= m_acc;
+            if (ins == 16'h040f || ins == 16'h0410) m_spare <= m_acc;
             if (((ins[15:6] == 10'h3e8 || ins[15:6] == 10'h3ec) && taken) || (ins == 16'hfe00 && m_back)) m_second <= !m_second;
             if (calls) begin m_return <= m_pc + 1; m_from_first <= !m_second; end
         end

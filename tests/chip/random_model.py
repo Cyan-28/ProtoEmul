@@ -192,6 +192,8 @@ class Channel:
             self.a = args[0]
         elif op == "ORI":
             self.a |= args[0]
+        elif op == "COPY":
+            self.spare = self.a
         elif op == "SWAP":
             self.a, self.spare = self.spare, self.a
         elif op == "XORI":

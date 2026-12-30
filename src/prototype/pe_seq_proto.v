@@ -91,6 +91,7 @@ module pe_seq_proto #(
     wire skip_ne=ext && instruction_i[15:8]==8'h02;
     wire put_imm=ext && instruction_i[15:8]==8'h03;
     wire misc=ext && instruction_i[15:4]==12'h040;
+    wire copy=ext && instruction_i==16'h0410;
     wire [3:0] sub=instruction_i[3:0];
     localparam [3:0] LNEXT=0, LGET=1, LPUTA=2, LEND=3, LENDCRC=4,
                      KEEPTX=5, REWIND=6, KEEPRX=7, DROPRX=8, SETLOOPA=9, STOP=10, SETLOOPW=11,
@@ -214,6 +215,7 @@ module pe_seq_proto #(
                       else if(misc && sub==CHECKBIT) begin if(check_drop_i) accumulator_q<=accumulator_q>>1; end
                       else if(misc && sub==READCHECK) accumulator_q<={16'b0,check_crc_i};
                       else if(misc && sub==SWAP) begin accumulator_q<=spare_q; spare_q<=accumulator_q; end
+                      else if(copy) spare_q<=accumulator_q;
                 4'h3: accumulator_q<=pop_shift ? {accumulator_q[23:0],pop_data_i} : {24'b0,pop_data_i};
                 4'h4: accumulator_q<={20'b0,instruction_i[11:0]};
                 4'h5: accumulator_q<=accumulator_q | {20'b0,instruction_i[11:0]};
@@ -288,7 +290,7 @@ module pe_decode #(
     wire timed=ext && word_i[15:3]==13'h1623;
     wire level=(word_i[15:3]==13'h1620) || (word_i[15:10]==6'b101101 && word_i[9:3]!=0);
     wire at_once=(word_i==0) || (ext && (word_i[15:8]==8'h01 || word_i[15:8]==8'h02)) ||
-        (misc && word_i[3:0]>=4'd5) || (op==4'h4) || (op==4'h5) ||
+        (misc && word_i[3:0]>=4'd5) || (ext && word_i==16'h0410) || (op==4'h4) || (op==4'h5) ||
         ((op==4'h6 || op==4'he) && word_i[11:5]==0) || (ext && (op==4'h6 || op==4'he) && word_i[11]) || (op==4'h9 && word_i[11:6]==0 && in_program) ||
         (op==4'hd && in_program) || (op==4'hf && word_i[11:8]==4'h1 && word_i[7:0]!=0) ||
         (op==4'hf && in_program && (word_i[11:6]==6'h08 ||
