@@ -187,6 +187,8 @@ module pe_seq_proto #(
     // SHL and SHR (bit 15) share one right shifter, with the bits turned round for a left shift.
     reg [31:0] shift_in, shifted;
     wire [31:0] moved=shift_in >> instruction_i[4:0];
+    // ADDI, a signed constant. XORI is in the same place of the other shift's opcode.
+    wire [31:0] sum=accumulator_q+{{21{instruction_i[10]}},instruction_i[10:0]};
     integer i,j;     // two blocks, or a simulator may miss that moved changed
     always @* for(i=0;i<32;i=i+1) shift_in[i]=instruction_i[15] ? accumulator_q[i] : accumulator_q[31-i];
     always @* for(j=0;j<32;j=j+1) shifted[j]=instruction_i[15] ? moved[j] : moved[31-j];
@@ -214,7 +216,8 @@ module pe_seq_proto #(
                 4'h3: accumulator_q<=pop_shift ? {accumulator_q[23:0],pop_data_i} : {24'b0,pop_data_i};
                 4'h4: accumulator_q<={20'b0,instruction_i[11:0]};
                 4'h5: accumulator_q<=accumulator_q | {20'b0,instruction_i[11:0]};
-                4'h6, 4'he: accumulator_q<=shifted;
+                4'h6: accumulator_q<=instruction_i[11] ? sum : shifted;
+                4'he: accumulator_q<=instruction_i[11] ? accumulator_q ^ {21'b0,instruction_i[10:0]} : shifted;
                 4'hb: if(instruction_i==16'hb000) accumulator_q<=receive_data_i;
                       else if(sample_pin) accumulator_q<={31'b0,input_levels_i[instruction_i[1:0]]};
                       else if(sample_shift) accumulator_q<={accumulator_q[30:0],input_levels_i[instruction_i[1:0]]};
@@ -285,7 +288,7 @@ module pe_decode #(
     wire level=(word_i[15:3]==13'h1620) || (word_i[15:10]==6'b101101 && word_i[9:3]!=0);
     wire at_once=(word_i==0) || (ext && (word_i[15:8]==8'h01 || word_i[15:8]==8'h02)) ||
         (misc && word_i[3:0]>=4'd5 && word_i[3:0]<=4'd14) || (op==4'h4) || (op==4'h5) ||
-        ((op==4'h6 || op==4'he) && word_i[11:5]==0) || (op==4'h9 && word_i[11:6]==0 && in_program) ||
+        ((op==4'h6 || op==4'he) && word_i[11:5]==0) || (ext && (op==4'h6 || op==4'he) && word_i[11]) || (op==4'h9 && word_i[11:6]==0 && in_program) ||
         (op==4'hd && in_program) || (op==4'hf && word_i[11:8]==4'h1 && word_i[7:0]!=0) ||
         (op==4'hf && in_program && (word_i[11:6]==6'h08 ||
             (ext && (word_i[11:10]==2'b01 || word_i[11:8]==4'hc || word_i[11:6]==6'h28 ||

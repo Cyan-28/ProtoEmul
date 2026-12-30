@@ -251,8 +251,10 @@ empty:  LOOP loop
         JMP again
 invalid: ILLEGAL
 halve:  SHR 1
+        ADDI {rng.choice((-1024, -1, 1, 1023))}
         RET
-nothing: RET
+nothing: XORI {rng.randrange(2048)}
+        RET
     """, tag, rng.randrange(2, 6), rng.randrange(2, 7), 8, bool(rng.randrange(2)), 8, raw)
 
 

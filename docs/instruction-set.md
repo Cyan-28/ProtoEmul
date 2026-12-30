@@ -67,6 +67,8 @@ top of the loaded width, so the last is the highest: 10 bits at width 16 are in 
 | `MOVI n` | `A` = a 12-bit constant | `MOVI 0xa5` | `40a5` |
 | `ORI n` | `A` = `A` or a 12-bit constant | `ORI 0x401` | `5401` |
 | `SHL n` / `SHR n` | Shift `A` left / right by 0 to 31, filling with 0 | `SHR 2` | `e002` |
+| `XORI n` | Turn over the bits of `A` that are 1 in an 11-bit constant | `XORI 0x81` | `e881` |
+| `ADDI n` | Add a constant from -1024 to 1023 to all 32 bits of `A` | `ADDI -1` | `6fff` |
 | `JMP t` | Go to `t` | `JMP 7` | `9007` |
 | `JBIT n, v, t` | Go to `t` if bit `n` of `A` is `v` | `JBIT 0, 1, 40` | `d828` |
 | `JPIN p, v, t` | Go to `t` if the pin is at the level; `A` is left alone | `JPIN 2, 1, 7` | `f947` |
@@ -91,7 +93,7 @@ The ten conditions are listed in [Packet instructions](packet-instructions.md#de
 One return address is kept, so a routine that calls another loses its own way back. `A`, the loop counter and the pins are
 shared with the caller. A `RET` with no call before it goes to the start of the program.
 
-There is no addition, and exclusive-or only as part of a CRC. Programs have the packet CRC of the line engine
+`ADDI` and `XORI` take constants. Two numbers from outside can only be combined in a CRC. Programs have the packet CRC of the line engine
 and the [check over single bits](packet-instructions.md#a-check-over-single-bits), which also does parity.
 The host must work out other checksums.
 

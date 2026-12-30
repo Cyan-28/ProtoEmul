@@ -191,6 +191,10 @@ class Channel:
             self.a = args[0]
         elif op == "ORI":
             self.a |= args[0]
+        elif op == "XORI":
+            self.a ^= args[0]
+        elif op == "ADDI":
+            self.a = (self.a + args[0]) & MASK32
         elif op == "SHL":
             self.a = (self.a << args[0]) & MASK32
         elif op == "SHR":

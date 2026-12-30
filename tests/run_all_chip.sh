@@ -109,6 +109,7 @@ export -f one
   for name in ping sizes_and at_once; do chip repeater-$name test_repeater $name; done
   chip status-pins test_status_pins
   for name in channel=0 channel=1 every_word odd_returns; do chip calls-$name test_calls $name; done
+  for name in size=32 size=56 size=1472 check_carries only_what channel=0 channel=1 fault=check fault=address fault=length; do chip ping-alone-$name test_ping_alone $name; done
   for rate in 125 500; do
     chip can-node-sends-$rate test_can_node sends.*rate=$rate
     for error in 0.005 -0.005; do for company in False True; do

@@ -89,11 +89,23 @@ def encode(records, half, labels, depth):
             if count & 1:
                 raise ValueError(f"line {line_number}: PXFER count must be even (zero uses config)")
             word = 0x7040 | count
+        elif name == "XORI":
+            args(1)
+            word = 0xE800 | number(operands[0], 2047)
         elif name in ("MOVI", "ORI", "SHL", "SHR", "XFER", "RXFER"):
             args(1)
             opcode, limit = {"MOVI": (4, 4095), "ORI": (5, 4095), "SHL": (6, 31),
                              "SHR": (14, 31), "XFER": (7, 63), "RXFER": (10, 63)}[name]
             word = (opcode << 12) | number(operands[0], limit)
+        elif name == "ADDI":
+            args(1)
+            try:
+                value = int(operands[0], 0)
+            except ValueError:
+                raise ValueError(f"line {line_number}: invalid integer {operands[0]}") from None
+            if not -1024 <= value <= 1023:
+                raise ValueError(f"line {line_number}: ADDI takes -1024..1023")
+            word = 0x6800 | (value & 0x7FF)
         elif name in ("WAITPIN", "WAITPINT", "QUALIFY"):
             args(3 if name == "QUALIFY" else 2)
             pin, level = number(operands[0], 3), number(operands[1], 1)

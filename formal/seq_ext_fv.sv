@@ -108,6 +108,9 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             16'h5???: begin legal = 1; n_acc = m_acc | ins[11:0]; end                 // ORI
             16'b0110_0000_000?_????: begin legal = 1; n_acc = m_acc << ins[4:0]; end  // SHL
             16'b1110_0000_000?_????: begin legal = 1; n_acc = m_acc >> ins[4:0]; end  // SHR
+            16'b1110_1???_????_????: begin legal = 1; n_acc = m_acc ^ ins[10:0]; end  // XORI
+            16'b0110_1???_????_????: begin legal = 1;                                 // ADDI, -1024 to 1023
+                            n_acc = ins[10] ? m_acc - (32'd2048 - ins[10:0]) : m_acc + ins[10:0]; end
             16'b0111_0000_00??_????, 16'b0111_0000_01??_???0,                         // XFER, PXFER
             16'b1010_0000_00??_????: begin legal = 1; ready = launch_ok; end          // RXFER
             16'h8000: begin legal = 1; ready = !running; end                          // WAIT
@@ -195,6 +198,7 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             c_qualify: cover (go && qualify && ins[9:3] == 2 && period == 2);
             c_qualify_pair: cover (go && qualify && $past(qualify && live, 2) && $past(go, 2));
             c_there_and_back: cover (go && ins[15:6] == 10'h3e8 && m_second && !halves);
+            c_subtract: cover (go && ins == 16'h6fff && m_acc == 32'h100);
             c_call: cover (go && ins == 16'hfe00 && !m_second && m_return == 2 && $past(go && calls, 2) && $past(m_acc, 2) != m_acc);
             c_far_call: cover (go && ins == 16'hfe00 && m_back && !halves);
             c_call_off_end: cover (m_fault && m_pc == WORDS && $past(go && ins == 16'hfe00, 2));
