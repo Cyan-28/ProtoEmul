@@ -180,6 +180,19 @@ More detail: [architecture](architecture.md), [instruction set](instruction-set.
 [Layout results](layout-results.md) has every corner. The queues are SRAM, but the program store is latches, so that a jump costs no extra clock. The architecture page has
 [the comparison](architecture.md#why-programs-are-not-in-sram).
 
+### Two timing rules of our own
+
+The timing analysis is told two things that it cannot work out for itself, both about the program latches. A wrong rule
+of this kind would hide a real fault, so neither rests on trust.
+
+| Rule | Why it is true | How it is checked |
+|---|---|---|
+| A word just written has one extra clock to reach the instruction register | Only the bank that is not running can be written, and it cannot start running until a whole clock after the write | Formal proof that no bank becomes active in that time, and another for programs that use both banks |
+| The word need not be held past the edge that closes its latch | The store refuses a new word while one is being written, so the old one stays still for another clock | Formal proof that no second write is accepted |
+
+These paths are still analysed, with a clock more allowed. The proofs cover the control logic with flip-flops in place of latches. The
+latches themselves run in the real-delay tests below. [The architecture page](architecture.md#timing-exceptions) has the details.
+
 ## How it was checked
 
 No single method was trusted. In rough order of how much each one found:
