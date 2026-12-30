@@ -8,7 +8,7 @@ The other channel is not affected.
 
 Each program has:
 
-- a 32-bit accumulator, `A`, and one 11-bit loop counter
+- a 32-bit accumulator, `A`, a spare register to keep a value in, and one 11-bit loop counter
 - four pins, numbered 0 to 3, each driven high, driven low or released
 - a queue of 2 KB from the host (send) and one to the host (receive)
 - a timer and 32-bit shift register that move bits without the program's help
@@ -67,6 +67,7 @@ top of the loaded width, so the last is the highest: 10 bits at width 16 are in 
 | `MOVI n` | `A` = a 12-bit constant | `MOVI 0xa5` | `40a5` |
 | `ORI n` | `A` = `A` or a 12-bit constant | `ORI 0x401` | `5401` |
 | `SHL n` / `SHR n` | Shift `A` left / right by 0 to 31, filling with 0 | `SHR 2` | `e002` |
+| `SWAP` | Exchange `A` with a spare 32-bit register that nothing else uses | `SWAP` | `040f` |
 | `XORI n` | Turn over the bits of `A` that are 1 in an 11-bit constant | `XORI 0x81` | `e881` |
 | `ADDI n` | Add a constant from -1024 to 1023 to all 32 bits of `A` | `ADDI -1` | `6fff` |
 | `JMP t` | Go to `t` | `JMP 7` | `9007` |

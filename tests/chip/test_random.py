@@ -19,8 +19,8 @@ from spi_host import Op, Result  # noqa: E402
 
 CLOCK_PS = 50_000
 DEFAULT_SEED = 0x51A7
-ILLEGAL = (0x0800 | 0x0080, 0x7043, 0x9030, 0xD830, 0xF470, 0xB400,
-           0x2001, 0x3002, 0xB114, 0x040A, 0xC003, 0xF100)
+ILLEGAL = (0x0880, 0x0410, 0x2001, 0x3003, 0x7043, 0x8001, 0x9040, 0xB120, 0xB400,
+           0xC003, 0xE040, 0xF100, 0xF280, 0xFA40, 0xFE01)
 
 
 class SpiPins:
@@ -232,6 +232,9 @@ odd:    SHL 1
         DROPRX
         SETLOOP {count}
 loop:   ODBIT 3 {rng.randrange(4)}
+        SWAP
+        CALL halve
+        SWAP
         CALL halve
         JNOT TXDATA empty
         CALL nothing

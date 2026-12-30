@@ -70,7 +70,7 @@ def encode(records, half, labels, depth):
                   "LPUTA": 0x0402, "LEND": 0x0403, "LENDCRC": 0x0404, "KEEPTX": 0x0405,
                   "REWIND": 0x0406, "KEEPRX": 0x0407, "DROPRX": 0x0408, "SETLOOPA": 0x0409,
                   "STOP": 0x040A, "SETLOOPW": 0x040B,
-                  "CHECKNEW": 0x040C, "CHECKBIT": 0x040D, "READCHECK": 0x040E, "POPS": 0x3002, "RET": 0xFE00}
+                  "CHECKNEW": 0x040C, "CHECKBIT": 0x040D, "READCHECK": 0x040E, "SWAP": 0x040F, "POPS": 0x3002, "RET": 0xFE00}
         if name in simple:
             args(0); word = simple[name]
         elif name in ("SAMPLE", "SAMPLESHIFT"):

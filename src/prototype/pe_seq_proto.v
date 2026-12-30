@@ -53,7 +53,7 @@ module pe_seq_proto #(
 );
     reg [AW:0] pc_q;               // one spare bit: just past the end is a fault
     wire [AW:0] pc_next;
-    reg [31:0] accumulator_q;
+    reg [31:0] accumulator_q, spare_q;
     reg [10:0] loop_remaining_q;      // up to 2047, what a queue can hold
     reg fault_q, second_q;
     // One level of call and return. Reset leaves RET going to the first word of the first half.
@@ -94,7 +94,7 @@ module pe_seq_proto #(
     wire [3:0] sub=instruction_i[3:0];
     localparam [3:0] LNEXT=0, LGET=1, LPUTA=2, LEND=3, LENDCRC=4,
                      KEEPTX=5, REWIND=6, KEEPRX=7, DROPRX=8, SETLOOPA=9, STOP=10, SETLOOPW=11,
-                     CHECKNEW=12, CHECKBIT=13, READCHECK=14;
+                     CHECKNEW=12, CHECKBIT=13, READCHECK=14, SWAP=15;
     wire jump_if=ext && instruction_i[15:10]==6'b111101;
     wire jump_pin=ext && instruction_i[15:9]==7'b1111100;
     wire jump_check=ext && instruction_i[15:8]==8'hfc;
@@ -194,9 +194,9 @@ module pe_seq_proto #(
     always @* for(j=0;j<32;j=j+1) shifted[j]=instruction_i[15] ? moved[j] : moved[31-j];
     always @(posedge clk_i or negedge reset_n_i) begin
         if(!reset_n_i) begin
-            pc_q<=0; accumulator_q<=0; fault_q<=0; loop_remaining_q<=0; second_q<=0; return_q<=0; return_first_q<=1;
+            pc_q<=0; accumulator_q<=0; fault_q<=0; loop_remaining_q<=0; second_q<=0; spare_q<=0; return_q<=0; return_first_q<=1;
         end else if(initialize_i) begin
-            pc_q<=0; accumulator_q<=0; fault_q<=0; loop_remaining_q<=0; second_q<=0; return_q<=0; return_first_q<=1;
+            pc_q<=0; accumulator_q<=0; fault_q<=0; loop_remaining_q<=0; second_q<=0; spare_q<=0; return_q<=0; return_first_q<=1;
         end
         else if(offer && execution_allowed_i && !legal) fault_q<=1;
         else if(retire_o) begin
@@ -213,6 +213,7 @@ module pe_seq_proto #(
                       // A stuffed bit goes as if it had never been shifted in.
                       else if(misc && sub==CHECKBIT) begin if(check_drop_i) accumulator_q<=accumulator_q>>1; end
                       else if(misc && sub==READCHECK) accumulator_q<={16'b0,check_crc_i};
+                      else if(misc && sub==SWAP) begin accumulator_q<=spare_q; spare_q<=accumulator_q; end
                 4'h3: accumulator_q<=pop_shift ? {accumulator_q[23:0],pop_data_i} : {24'b0,pop_data_i};
                 4'h4: accumulator_q<={20'b0,instruction_i[11:0]};
                 4'h5: accumulator_q<=accumulator_q | {20'b0,instruction_i[11:0]};
@@ -287,7 +288,7 @@ module pe_decode #(
     wire timed=ext && word_i[15:3]==13'h1623;
     wire level=(word_i[15:3]==13'h1620) || (word_i[15:10]==6'b101101 && word_i[9:3]!=0);
     wire at_once=(word_i==0) || (ext && (word_i[15:8]==8'h01 || word_i[15:8]==8'h02)) ||
-        (misc && word_i[3:0]>=4'd5 && word_i[3:0]<=4'd14) || (op==4'h4) || (op==4'h5) ||
+        (misc && word_i[3:0]>=4'd5) || (op==4'h4) || (op==4'h5) ||
         ((op==4'h6 || op==4'he) && word_i[11:5]==0) || (ext && (op==4'h6 || op==4'he) && word_i[11]) || (op==4'h9 && word_i[11:6]==0 && in_program) ||
         (op==4'hd && in_program) || (op==4'hf && word_i[11:8]==4'h1 && word_i[7:0]!=0) ||
         (op==4'hf && in_program && (word_i[11:6]==6'h08 ||

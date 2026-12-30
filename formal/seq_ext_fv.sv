@@ -53,7 +53,7 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
 
     // ---- reference model ----
     reg [6:0] m_pc = 0;
-    reg [31:0] m_acc = 0;
+    reg [31:0] m_acc = 0, m_spare = 0;
     reg [10:0] m_loop = 0;
     reg m_fault = 0;
     reg m_second = 0;                       // running the half in the other bank
@@ -99,6 +99,7 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             16'h040c: legal = 1;                                                      // CHECKNEW
             16'h040d: begin legal = 1; if (check_drop) n_acc = m_acc >> 1; end        // CHECKBIT
             16'h040e: begin legal = 1; n_acc = check_crc; end                         // READCHECK
+            16'h040f: begin legal = 1; n_acc = m_spare; end                           // SWAP
             16'h1???: begin legal = 1; ready = pin_ok; end                            // PIN
             16'h2000: begin legal = 1; ready = safe_ok; end                           // SAFE
             16'h3000: begin legal = 1; ready = pop_ok; does = 13'h1000; n_acc = pop_data; end     // POP
@@ -148,12 +149,13 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
     wire go = live && allowed && legal && ready;
     wire [12:0] strobes = {pop, pop && pop_t, push, push && push_t, stop, tx_keep, tx_rewind, rx_keep, rx_drop, put, fin, next, get};
     always @(posedge clk or negedge reset_n)
-        if (!reset_n) begin m_pc <= 0; m_acc <= 0; m_loop <= 0; m_fault <= 0; m_second <= 0; m_return <= 0; m_from_first <= 1; end
-        else if (init) begin m_pc <= 0; m_acc <= 0; m_loop <= 0; m_fault <= 0; m_second <= 0; m_return <= 0; m_from_first <= 1; end
+        if (!reset_n) begin m_pc <= 0; m_acc <= 0; m_loop <= 0; m_fault <= 0; m_second <= 0; m_spare <= 0; m_return <= 0; m_from_first <= 1; end
+        else if (init) begin m_pc <= 0; m_acc <= 0; m_loop <= 0; m_fault <= 0; m_second <= 0; m_spare <= 0; m_return <= 0; m_from_first <= 1; end
         else if (live && allowed && !legal) m_fault <= 1;
         else if (go) begin
             m_pc <= taken ? to : m_pc + (skip ? 2 : 1);
             m_acc <= n_acc; m_loop <= n_loop;
+            if (ins == 16'h040f) m_spare <= m_acc;
             if (((ins[15:6] == 10'h3e8 || ins[15:6] == 10'h3ec) && taken) || (ins == 16'hfe00 && m_back)) m_second <= !m_second;
             if (calls) begin m_return <= m_pc + 1; m_from_first <= !m_second; end
         end
@@ -198,6 +200,7 @@ module seq_ext_fv #(parameter integer WORDS = 64) (input wire clk, input wire re
             c_qualify: cover (go && qualify && ins[9:3] == 2 && period == 2);
             c_qualify_pair: cover (go && qualify && $past(qualify && live, 2) && $past(go, 2));
             c_there_and_back: cover (go && ins[15:6] == 10'h3e8 && m_second && !halves);
+            c_kept: cover (go && ins == 16'h040f && m_spare == 32'h0a5 && m_acc == 32'h05a);
             c_subtract: cover (go && ins == 16'h6fff && m_acc == 32'h100);
             c_call: cover (go && ins == 16'hfe00 && !m_second && m_return == 2 && $past(go && calls, 2) && $past(m_acc, 2) != m_acc);
             c_far_call: cover (go && ins == 16'hfe00 && m_back && !halves);
