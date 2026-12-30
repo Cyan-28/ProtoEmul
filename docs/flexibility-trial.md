@@ -43,3 +43,27 @@ Round 6773235 gave `ed72c3f5ce6935d3870c3a70d67f4e7abe4850c8343994856edd38b9b49f
 - **9**, Nintendo 64 controller
 - **5**, DShot600 motor control
 - **15**, USB Power Delivery (BMC)
+
+## Results
+
+Three of the four work and the fourth works in part. All in RTL simulation at 60 MHz: no real device was tried.
+
+| Protocol | Result | Words of 48 | Versions | Measured, against published |
+|---|---|---|---|---|
+| [TM1637](flex-tm1637.md) | Works: display writes, key reading | 46 + 40 | 2 | Clock 4.2 us, at least 2; set-up and hold over 1 us, at least 0.1 |
+| [Nintendo 64](flex-n64.md) | Works at both ends: console and controller. Not the accessory port | 48; 46 + 30 | 1 of each | Pulses 1.03 and 3.02 us, 1 and 3; reply in 1.4 to 1.8 us, within 7 |
+| [DShot600](flex-dshot.md) | **In part.** Sends and repeats throttle, or reads the motor's speed reply, but not both in one program | 43; 47 | about 7 in all | Pulses 0.62 and 1.28 us, 0.625 and 1.25 |
+| [USB Power Delivery](flex-usbpd.md) | Works as a sink, up to an agreed contract. The host checks the CRC, so it must be a microcontroller beside the chip | 36 + 47 | 2 | Acknowledges in 36 to 38 us with an ideal host, at most 195 |
+
+Each session said that it had not opened the hardware source, which is its own account. Afterwards all the tests were run again in full
+by the session that set the trial, with the programs unchanged.
+
+**What limited them.** Space, first: five of the six programs use over 90% of a bank or need two. Two sessions wrote the same few
+instructions several times for want of a call. Two wanted a second register or counter, and that is why DShot600 is only partial. One wanted exclusive-or.
+
+**What the trial does not show.** Four is a small sample, and all from one family of AI model. The peers were written by the same sessions
+as the programs, so a misread specification would be wrong in both. The Power Delivery session worked from data sheets of
+other chips, not from the specification itself.
+
+**What the documents lacked**, now added: a wait with a time limit, how long `QUALIFY` really takes, the first bit of `XFER`, and what
+`TXDATA`, `PACKET` and `LOOP` do in corner cases.

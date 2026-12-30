@@ -119,6 +119,14 @@ export -f one
   for name in can_unread can_errors can_remote rate=125.error=0.0.pair rate=125.error=0.005.pair rate=500.error=0.0.pair rate=500.error=0.005.pair limit_errors limit_rival limit_frame oversized repeater_survives can_frame link_restarts; do chip review5-$name test_review5 $name; done
   for fault in silent unchecked no_resync; do chip can-node-$fault test_can_node fault=$fault; done
   echo 'ps2-short-queues SHORT_QUEUES=1 $PYTHON tests/chip/run.py out/ps2-short-queues test_ps2 keyboard'
+  # The four protocols drawn at random, docs/flexibility-trial.md.
+  at60 tm1637-traffic test_tm1637 '(writes_and|every_key|absent|late_host|held|keys_before)'
+  at60 tm1637-swap test_tm1637 live_swap
+  at60 tm1637-faults test_tm1637 mistakes
+  for name in console_reads console_survives console_swapped console_mistakes controller_answers controller_swapped controller_mistakes; do at60 n64-$name test_n64 $name; done
+  for name in sends_and newest host_gone swaps_live mistakes repeating; do at60 dshot-$name test_dshot $name; done
+  for name in replies silent swaps_live mistakes; do at60 dshot-bidir-$name test_dshot_bidir $name; done
+  for name in contract slowest damaged slower too_slow half_messages replaced mistakes; do at60 usbpd-$name test_usbpd $name; done
   for name in midi modbus; do chip uart-$name test_uart_family $name; done
   chip dmx-frames test_dmx sends_frames
   for fault in break mark stop; do chip dmx-fault-$fault test_dmx fault=$fault; done

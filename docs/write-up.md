@@ -115,6 +115,11 @@ documents but told not to open the hardware source, wrote a LIN responder and a 
 gaps in the documents, which are now filled. See [the LIN trial](surprise-protocols.md#lin-from-the-documents-alone) and
 [how to add a protocol](new-protocol.md).
 
+Then we took the choice of protocol out of our own hands. Twenty were listed, and a public random number that did not exist yet picked four.
+Four fresh sessions wrote them from the documents. The TM1637 display, both ends of the Nintendo 64
+controller bus and a USB Power Delivery sink work in simulation. DShot600 motor control works in part: it can repeat the throttle, or read the motor's
+speed, but not both. [The trial](flexibility-trial.md) has the rules, the draw and what limited each one.
+
 As a rough guide to a new protocol:
 
 - **Fits a program alone** if it needs a few instructions per bit. An instruction takes

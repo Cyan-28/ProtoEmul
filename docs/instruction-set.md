@@ -29,7 +29,8 @@ checked against the assembler by `tools/assembler/test_instruction_set_doc.py`.
 | `SAMPLE p` | `A` = the pin's level | `SAMPLE 0` | `b108` |
 | `SAMPLESHIFT p` | Shift `A` left by one and put the pin's level in bit 0 | `SAMPLESHIFT 2` | `b112` |
 
-Inputs pass through two synchronizing flip-flops, so a program sees a pin two clocks late.
+Inputs pass through two synchronizing flip-flops, so a program sees a pin two clocks late. `QUALIFY` adds that and a clock or two of
+its own to the whole periods it counts.
 
 To write a program for a new protocol, start with the [worked example](new-protocol.md).
 
@@ -52,6 +53,17 @@ transfer with a count, period or first delay of 0 stops the program with a fault
 
 **Time.** The first event comes the loaded first delay after the instruction, and each later one a period
 after that. So `RXFER n` and `WAIT` together last the first delay, `n - 1` periods and a few clocks.
+
+**Order.** With MSB first, `XFER` starts with the top bit of the loaded width: bit 7, 15 or 31 of `A`. With LSB first it starts with bit 0.
+
+**A wait with a time limit** takes four instructions. `STOP` is there because the timer may still be running:
+
+```
+    RXFER 63                ; the limit, in periods
+    WAITPINT 0, 0           ; the pin is low, or time is up
+    STOP
+    JPIN 0, 1, too_late
+```
 
 **Driving.** `XFER` drives pin 0 both high and low, and switches the drive on at each event even if the pin
 was released (`PXFER` does so with pins 0 and 1). Do not use it on an open-drain wire: send those bits
@@ -84,6 +96,8 @@ top of the loaded width, so the last is the highest: 10 bits at width 16 are in 
 | `TRAP` | Stop with a fault. Unused memory is filled with it | `TRAP` | `f000` |
 
 The ten conditions are listed in [Packet instructions](packet-instructions.md#decisions).
+
+A loop counter of 0 acts like 1: `LOOP` does not jump, so the body has run once.
 
 There is no addition, and exclusive-or only as part of a CRC. Programs have the packet CRC of the line engine
 and the [check over single bits](packet-instructions.md#a-check-over-single-bits), which also does parity.

@@ -83,6 +83,9 @@ branch on a condition:
 | `UNDERRUN` | The last packet sent was cut short |
 | `MATCH0` / `MATCH1` | The accumulator's low 16 bits equal a word the host set |
 
+Bytes taken with `POPT` do not count for `TXDATA` or `PACKET`. After a `POP`, allow three clocks before testing `PACKET`: it reads false
+for a moment while the queue fetches the next byte.
+
 All of them work with the line engine off, except `END`, `GOOD` and `UNDERRUN`, which describe its packets.
 
 ## A check over single bits
