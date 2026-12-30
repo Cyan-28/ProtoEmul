@@ -2,6 +2,7 @@
 import line_config
 
 SETTINGS = dict(first_delay=36, period=17, width=16, lsb_first=False)    # 60 MHz
+FULL_SETTINGS = dict(SETTINGS, width=32)                                # dshot600_full.asm
 STOP = 0                                                                # throttle 0; 1-47 are commands
 
 # Bidirectional reply, in clocks of 60 MHz: the chip samples it 16 times, 17 apart, in seven groups.

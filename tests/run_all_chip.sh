@@ -128,6 +128,7 @@ export -f one
   for name in console_reads console_survives console_swapped console_mistakes controller_answers controller_swapped controller_mistakes; do at60 n64-$name test_n64 $name; done
   for name in sends_and newest host_gone swaps_live mistakes repeating; do at60 dshot-$name test_dshot $name; done
   for name in replies silent swaps_live mistakes; do at60 dshot-bidir-$name test_dshot_bidir $name; done
+  for name in repeats host_gone swaps_live mistakes; do at60 dshot-full-$name test_dshot_full $name; done
   for name in contract slowest damaged slower too_slow half_messages replaced mistakes; do at60 usbpd-$name test_usbpd $name; done
   for name in midi modbus; do chip uart-$name test_uart_family $name; done
   chip dmx-frames test_dmx sends_frames
