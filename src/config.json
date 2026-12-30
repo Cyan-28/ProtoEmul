@@ -4,7 +4,7 @@
   "//": "Slightly faster than clock_hz in info.yaml.",
   "CLOCK_PERIOD": 16.5,
 
-  "PL_TARGET_DENSITY_PCT": 72,
+  "PL_TARGET_DENSITY_PCT": 80,
 
   "//": "Program storage is deliberately latch-based; this waives three reviewed source lines only.",
   "LINTER_VLTS": ["dir::cmos5l_intentional_storage.vlt"],
@@ -22,10 +22,11 @@
   "//": "Four-way selector cells for the program words, which need less wiring. See pe_program_bank.v.",
   "VERILOG_DEFINES": ["PE_WIDE_SELECT", "PE_SRAM_MACRO"],
 
+  "DRT_OPT_ITERS": 40,
   "CTS_APPLY_NDR": "none",
   "//": "Each 0.1 ns more here costs about 0.02 mm2 of delay cells, and wiring room with them.",
-  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.2,
-  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.1,
+  "PL_RESIZER_HOLD_SLACK_MARGIN": 0.1,
+  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
   "RUN_LINTER": 1,
   "LINTER_INCLUDE_PDK_MODELS": 1,
   "CLOCK_PORT": "clk",
@@ -40,7 +41,7 @@
   "MACROS": {
     "RM_IHPSG13_1P_4096x8_c3_bm_bist": {
       "instances": {
-        "core.core.long_queues.memory_0.sram": {"location": [1228.52, 3.78], "orientation": "FS"},
+        "core.core.long_queues.memory_0.sram": {"location": [14.6, 3.78], "orientation": "FS"},
         "core.core.long_queues.memory_1.sram": {"location": [1475.8, 3.78], "orientation": "FS"}
       },
       "gds": ["pdk_dir::libs.ref/sg13cmos5l_sram/gds/RM_IHPSG13_1P_4096x8_c3_bm_bist.gds"],
