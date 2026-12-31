@@ -31,7 +31,7 @@ module tt_um_hsyad_protocol_emulator (
 `else
     localparam integer QUEUE = 2048;
 `endif
-    pe_spi_programmable_proto #(.DEPTH(64), .USE_LATCHES(LATCHES), .EXTENDED(1), .FIFO_DEPTH(QUEUE)) core (
+    pe_spi_programmable_proto #(.DEPTH(62), .USE_LATCHES(LATCHES), .EXTENDED(1), .FIFO_DEPTH(QUEUE)) core (
         .clk_i(clk), .reset_n_i(reset_n),
         .host_cs_n_i(ui_in[0]), .host_sck_i(ui_in[1]), .host_mosi_i(ui_in[2]),
         .host_miso_o(miso), .host_miso_oe_o(miso_oe),
