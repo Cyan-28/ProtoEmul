@@ -59,7 +59,7 @@ module pe_image_store #(
     end endgenerate
 `ifndef SYNTHESIS
     initial begin
-        if(PROGRAM_WORDS!=16 && PROGRAM_WORDS!=32 && PROGRAM_WORDS!=48 && PROGRAM_WORDS!=64) $fatal(1,"PROGRAM_WORDS must be 16, 32, 48 or 64");
+        if(PROGRAM_WORDS<16 || PROGRAM_WORDS>64 || PROGRAM_WORDS%2!=0) $fatal(1,"PROGRAM_WORDS must be even, 16 to 64");
         if(CONFIG_WORDS<1 || CONFIG_WORDS>16) $fatal(1,"CONFIG_WORDS must be 1..16");
         if(INDEX_WIDTH<$clog2(PROGRAM_WORDS+CONFIG_WORDS+1)) $fatal(1,"INDEX_WIDTH too small");
     end

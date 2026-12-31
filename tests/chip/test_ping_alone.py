@@ -19,7 +19,7 @@ ARP_REPLY = (PC + CHIP + struct.pack(">HHHBBH", 0x0806, 1, 0x0800, 6, 4, 2) + CH
 
 
 def images(channel, bank, tag, change=lambda text: text):
-    return make_images(change(ping_alone.programs(CHIP, CHIP_IP)[channel]), 64, channel, bank, tag, ping_alone.PERIOD)
+    return make_images(change(ping_alone.programs(CHIP, CHIP_IP)[channel]), 56, channel, bank, tag, ping_alone.PERIOD)
 
 
 class Bench:

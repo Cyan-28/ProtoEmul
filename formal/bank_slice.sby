@@ -1,4 +1,4 @@
-# The one-word model used by gclk_local.sby is exact. Both storage types, 64 words.
+# The one-word model used by gclk_local.sby is exact. Both storage types, 56 words.
 [tasks]
 latch_prove prove latch
 latch_cover cover latch
@@ -17,8 +17,8 @@ smtbmc bitwuzla
 
 [script]
 read -formal pe_program_bank.v bank_slice.v bank_slice_fv.sv
-latch: chparam -set DEPTH 64 -set USE_LATCHES 1 bank_slice_fv
-dff: chparam -set DEPTH 64 -set USE_LATCHES 0 bank_slice_fv
+latch: chparam -set DEPTH 56 -set USE_LATCHES 1 bank_slice_fv
+dff: chparam -set DEPTH 56 -set USE_LATCHES 0 bank_slice_fv
 prep -top bank_slice_fv
 check -assert
 

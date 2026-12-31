@@ -244,7 +244,7 @@ def install(client, mode, text=None, tag=1, **how):
 
 
 def images(client, mode, text, tag):
-    return make_images(text, 64, 1, int(not client.status(1)["bank"]), tag, 6, count=mode["count"], width=32)
+    return make_images(text, 56, 1, int(not client.status(1)["bank"]), tag, 6, count=mode["count"], width=32)
 
 
 def events(client):

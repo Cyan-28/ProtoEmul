@@ -210,7 +210,7 @@ async def meets_limits(dut, name, edges):
     @resume
     async def exchange(frame):
         return await chip.spi(dut, pins, frame)
-    client = SpiClient(exchange, depth=64)
+    client = SpiClient(exchange, depth=56)
 
     def get():
         while not client.queues(1)["rx_count"]:

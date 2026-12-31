@@ -152,7 +152,7 @@ async def repeats_until_acknowledged(dut):
 
     @bridge
     def give_up():
-        ours.client.start(make_images(can_node.program(), 64, 0, 1 - ours.client.basic_status(0)["bank"], 9,
+        ours.client.start(make_images(can_node.program(), 56, 0, 1 - ours.client.basic_status(0)["bank"], 9,
                                       **ours.timing(60_000_000, 500_000)), flush=1)
     await give_up()
     a.received.clear()

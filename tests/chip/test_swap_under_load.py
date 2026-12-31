@@ -201,7 +201,7 @@ async def nothing_is_cut(dut, kind):
 
     @bridge
     def upload(tag, bank):
-        client.upload(make_image(program(traffic.name), 64, channel, bank, tag, traffic.period, **traffic.settings)[0])
+        client.upload(make_image(program(traffic.name), 56, channel, bank, tag, traffic.period, **traffic.settings)[0])
 
     # Short limits, until enough requests have ended inside a transaction; then one long one.
     tag = 1
@@ -241,7 +241,7 @@ async def without_keep_it_stops(dut):
     def software():
         client.control(0)
         surprise.load(client, 0, program(traffic.name), 1, traffic.period)
-        client.upload(make_image(program(traffic.name), 64, 0, 0, 2, traffic.period)[0])
+        client.upload(make_image(program(traffic.name), 56, 0, 0, 2, traffic.period)[0])
         client.put_bytes(0, b"\0\0")
         client.commit(0, 20, enable=True)
         try:

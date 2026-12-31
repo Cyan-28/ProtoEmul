@@ -46,7 +46,7 @@ async def boot(dut, bus):
     @resume
     async def exchange(frame):
         return await chip.spi(dut, pins, frame)
-    return SpiClient(exchange, depth=64)
+    return SpiClient(exchange, depth=56)
 
 
 def source(name):

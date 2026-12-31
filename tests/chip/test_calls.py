@@ -1,11 +1,11 @@
-"""CALL, FCALL and RET, and programs that fill all 64 words, on the whole chip through its pins."""
+"""CALL, FCALL and RET, and programs that fill every word of a bank, on the whole chip through its pins."""
 import cocotb
 from cocotb.task import bridge
 
 from test_usb import boot
 from proto_asm import assemble_halves, make_images
 
-DEPTH = 64
+DEPTH = 56
 
 # Each byte from the host chooses what happens; the answer shows the way that was taken.
 # The routine "add" is in the second half and serves both halves.

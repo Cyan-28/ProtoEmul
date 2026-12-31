@@ -28,7 +28,7 @@ PROOFS = [
     ("", "cover", "blocks", ["act_cover"]),
     ("Image loader: only a complete image with the right CRC is accepted", "always", "pdrsweep", ["ldr_pdr"]),
     ("", "cover", "blocks", ["ldr_cover"]),
-    ("Program store at 64 words, as latches: the running bank never changes", "always", "gclk_local",
+    ("Program store at 56 words, as latches: the running bank never changes", "always", "gclk_local",
      ["latch_pdr", "latch_cover"]),
     ("The one-word model that proof uses is exact", "always", "bank_slice", ["latch_prove", "latch_cover"]),
     ("Both channels' stores: a write reaches only the channel addressed", "always", "store",
@@ -50,9 +50,9 @@ PROOFS = [
     ("Pin synchroniser", "always", "pdrsweep", ["sync_pdr"]),
     ("", "cover", "blocks", ["sync_cover"]),
     ("Edge detector", "always", "edge", ["edge_pdr", "edge_cover"]),
-    ("Instruction fetch at 64 words", "always", "prefetch", ["prove", "cover"]),
-    ("Basic instructions with 64 words", "always", "seq", ["seq64_prove", "seq64_cover"]),
-    ("All instructions with 64 words", "10 clocks", "seq_ext", ["ext64_bmc", "ext64_cover"]),
+    ("Instruction fetch at 56 words", "always", "prefetch", ["prove", "cover"]),
+    ("Basic instructions with 56 words", "always", "seq", ["seq56_prove", "seq56_cover"]),
+    ("All instructions with 56 words", "10 clocks", "seq_ext", ["ext56_bmc", "ext56_cover"]),
     ("A whole channel, small: 1-word program, 2-byte queues, 3-bit timers", "always", "channel",
      ["ch_prove", "ch_cover", "tent_prove", "tent_cover"]),
 ]
@@ -103,8 +103,8 @@ FAULTS = [
     ("pe_edge.v", "~levels_i & previous_q", "~levels_i", "edge", "edge_pdr"),
     ("pe_prefetch.v", "(retire_i && away_i) ? after_away", "away_i ? after_away", "prefetch", "prove"),
     ("prototype/pe_seq_proto.v", "wire in_program=(pc_q<PROGRAM_WORDS);", "wire in_program=1'b1;",
-     "seq", "seq64_prove"),                                                          # runs off the end of the program
-    ("prototype/pe_seq_proto.v", "return_q<=following;", "return_q<=pc_q;", "seq_ext", "ext64_bmc"),   # comes back to the CALL
+     "seq", "seq56_prove"),                                                          # runs off the end of the program
+    ("prototype/pe_seq_proto.v", "return_q<=following;", "return_q<=pc_q;", "seq_ext", "ext56_bmc"),   # comes back to the CALL
     ("pe_prefetch.v", "(!instruction_q[10] || return_far_i)", "!instruction_q[10]", "prefetch", "prove"),  # RET stays in its half
     ("pe_channel.v", "assign pin_write_accept_o=pin_request && instruction_allow;",
      "assign pin_write_accept_o=pin_request;", "channel", "ch_prove"),                 # writes pins during a swap

@@ -35,8 +35,8 @@ class SwapCancelled(RuntimeError):
 
 class SpiClient:
     def __init__(self, exchange, depth=32):
-        if not callable(exchange) or depth not in (16, 32, 48, 64):
-            raise ValueError('need an exchange callable and depth 16, 32, 48 or 64')
+        if not callable(exchange) or depth not in range(16, 65, 2):
+            raise ValueError('need an exchange callable and an even depth, 16 to 64')
         self.exchange, self.depth, self.sequence = exchange, depth, 0
 
     def command(self, operation, channel, argument=0, bank=0):

@@ -10,7 +10,7 @@
 //     to it (long_program_fv);
 //   - after the active bank changes, the program is started again before it runs, and it does
 //     not run in the clock after that start (activation_fv).
-module prefetch_fv #(parameter integer WORDS = 64) (input wire clk, input wire reset_n);
+module prefetch_fv #(parameter integer WORDS = 56) (input wire clk, input wire reset_n);
     localparam integer AW = (WORDS > 32) ? 6 : 5;
     (* anyseq *) wire init, valid, enable, allowed, running, halves;
     (* anyseq *) wire safe_ok, pop_ok, pin_ok, launch_ok, push_ok, in_ready;

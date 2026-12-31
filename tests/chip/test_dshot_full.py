@@ -13,7 +13,7 @@ def load(client, text, tag, first=False):
         client.control(0)
     settings = dict(dshot.FULL_SETTINGS)
     bank = int(not client.status(0)["bank"])
-    client.start(make_images(text, 64, 0, bank, tag, settings.pop("period"), **settings), max_tries=2000)
+    client.start(make_images(text, 56, 0, bank, tag, settings.pop("period"), **settings), max_tries=2000)
 
 
 async def start(dut, plan, text=PROGRAM, arm=True):

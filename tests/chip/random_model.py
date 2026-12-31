@@ -7,7 +7,7 @@ only encodes the separate stream sent to the chip.
 from dataclasses import dataclass, field
 
 
-DEPTH = 64
+DEPTH = 56
 CAPACITY = 32
 MASK32 = 0xFFFFFFFF
 

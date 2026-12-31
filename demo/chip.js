@@ -23,7 +23,7 @@ const JUMPS = {
 };
 
 /** The words of each half of a program: [{words, lines}]. Errors carry the line number. */
-export function assemble(text, depth = 64) {
+export function assemble(text, depth = 56) {
   const labels = new Map(), halves = [[]];
   const wrong = (line, words) => { throw Object.assign(new Error(`line ${line}: ${words}`), { line }); };
   text.split(/\r?\n/).forEach((row, index) => {
@@ -87,7 +87,7 @@ export function assemble(text, depth = 64) {
 const DEFAULTS = { period: 60, first_delay: null, count: 10, width: 16, lsb_first: true };
 
 /** Program words, settings and the checksum that the chip compares before it accepts them. */
-export function image(words, channel, bank, tag, settings, depth = 64) {
+export function image(words, channel, bank, tag, settings, depth = 56) {
   const s = { ...DEFAULTS, ...settings }, limit = (name, value, low, high) => {
     if (!Number.isInteger(value) || value < low || value > high) throw new Error(`${name} must be ${low} to ${high}`);
     return value;

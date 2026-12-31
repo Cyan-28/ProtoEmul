@@ -8,7 +8,7 @@
 // same number of clocks. formal/prefetch.sby proves that instruction_o is always the word at
 // the program counter.
 module pe_prefetch #(
-    parameter integer AW = 6, PROGRAM_WORDS = 64, EXTENDED = 1
+    parameter integer AW = 6, PROGRAM_WORDS = 56, EXTENDED = 1
 ) (
     input wire clk_i, input wire reset_n_i,
     input wire initialize_i,          // start again at word 0. The clock after it reads that word,

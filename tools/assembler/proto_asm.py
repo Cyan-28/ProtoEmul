@@ -21,11 +21,14 @@ def assemble(text, depth):
     return halves[0]
 
 
+SIZES = range(16, 65, 2)
+
+
 def assemble_halves(text, depth):
     """Words and used length of each half. A line saying SECOND starts the second half,
     which the chip keeps in the channel's other bank. Only FJMP crosses between them."""
-    if depth not in (16, 32, 48, 64):
-        raise ValueError("depth must be 16, 32, 48 or 64")
+    if depth not in SIZES:
+        raise ValueError("depth must be even, 16 to 64")
     labels, halves = {}, [[]]
     for line_number, line in enumerate(text.splitlines(), 1):
         line = line.split(";", 1)[0].strip()
@@ -182,7 +185,7 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
     parser.add_argument("--out-dir", type=Path, required=True)
-    parser.add_argument("--depth", type=int, choices=(16, 32, 48, 64), default=16)
+    parser.add_argument("--depth", type=int, choices=SIZES, default=16)
     parser.add_argument("--channel", type=int, choices=(0, 1), required=True)
     parser.add_argument("--bank", type=int, choices=(0, 1), required=True)
     parser.add_argument("--tag", type=lambda value: int(value, 0), required=True)

@@ -46,10 +46,11 @@ module pe_program_bank #(
     wire [16*64-1:0] all_words;
     genvar flat_index;
     generate for (flat_index = 0; flat_index < 64; flat_index = flat_index + 1) begin : g_flat
-        assign all_words[16*flat_index +: 16] = words[flat_index];
+        if (flat_index < DEPTH) begin : g_word assign all_words[16*flat_index +: 16] = words[flat_index]; end
+        else begin : g_none assign all_words[16*flat_index +: 16] = 16'b0; end
     end endgenerate
-    pe_word_select_64 select_1 (.words_i(all_words), .addr_i(read_addr_i), .data_o(read_data_o));
-    pe_word_select_64 select_2 (.words_i(all_words), .addr_i(read_addr_2_i), .data_o(read_data_2_o));
+    pe_word_select #(.WORDS(DEPTH)) select_1 (.words_i(all_words), .addr_i(read_addr_i), .data_o(read_data_o));
+    pe_word_select #(.WORDS(DEPTH)) select_2 (.words_i(all_words), .addr_i(read_addr_2_i), .data_o(read_data_2_o));
 `else
     assign read_data_o = (read_addr_i < DEPTH) ? words[read_addr_i] : 16'b0;
     assign read_data_2_o = (read_addr_2_i < DEPTH) ? words[read_addr_2_i] : 16'b0;
@@ -57,8 +58,8 @@ module pe_program_bank #(
 endmodule
 
 `ifdef PE_WIDE_SELECT
-// One of 64 words, from four-way selector cells. DEPTH must be 64.
-module pe_word_select_64 (
+// One of up to 64 words, from four-way selector cells. A place past the last word reads as 0.
+module pe_word_select #(parameter integer WORDS = 64) (
     input wire [16*64-1:0] words_i, input wire [5:0] addr_i, output wire [15:0] data_o
 );
     genvar data_bit, group;
@@ -66,12 +67,14 @@ module pe_word_select_64 (
         wire [15:0] of_4;
         wire [3:0] of_16;
         for (group = 0; group < 16; group = group + 1) begin : g_4
-            sg13cmos5l_mux4_1 pick (.X(of_4[group]), .S0(addr_i[0]), .S1(addr_i[1]),
+            if (4*group >= WORDS) begin : g_none assign of_4[group] = 1'b0; end
+            else sg13cmos5l_mux4_1 pick (.X(of_4[group]), .S0(addr_i[0]), .S1(addr_i[1]),
                 .A0(words_i[64*group + data_bit]), .A1(words_i[64*group + 16 + data_bit]),
                 .A2(words_i[64*group + 32 + data_bit]), .A3(words_i[64*group + 48 + data_bit]));
         end
         for (group = 0; group < 4; group = group + 1) begin : g_16
-            sg13cmos5l_mux4_1 pick (.X(of_16[group]), .S0(addr_i[2]), .S1(addr_i[3]),
+            if (16*group >= WORDS) begin : g_none assign of_16[group] = 1'b0; end
+            else sg13cmos5l_mux4_1 pick (.X(of_16[group]), .S0(addr_i[2]), .S1(addr_i[3]),
                 .A0(of_4[4*group]), .A1(of_4[4*group + 1]), .A2(of_4[4*group + 2]), .A3(of_4[4*group + 3]));
         end
         sg13cmos5l_mux4_1 pick (.X(data_o[data_bit]), .S0(addr_i[4]), .S1(addr_i[5]),

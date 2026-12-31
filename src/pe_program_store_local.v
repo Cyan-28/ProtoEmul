@@ -113,7 +113,7 @@ module pe_program_store_local #(
     end
 `ifndef SYNTHESIS
     initial begin
-        if (DEPTH != 16 && DEPTH != 32 && DEPTH != 48 && DEPTH != 64) $fatal(1, "DEPTH must be 16, 32, 48 or 64");
+        if (DEPTH < 16 || DEPTH > 64 || DEPTH % 2 != 0) $fatal(1, "DEPTH must be even, 16 to 64");
         if (USE_LATCHES != 0 && USE_LATCHES != 1) $fatal(1, "USE_LATCHES must be 0 or 1");
     end
 `endif
