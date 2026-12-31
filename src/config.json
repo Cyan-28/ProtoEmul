@@ -4,7 +4,7 @@
   "//": "Slightly faster than clock_hz in info.yaml.",
   "CLOCK_PERIOD": 16.5,
 
-  "PL_TARGET_DENSITY_PCT": 72,
+  "PL_TARGET_DENSITY_PCT": 74,
 
   "//": "Program storage is deliberately latch-based; this waives three reviewed source lines only.",
   "LINTER_VLTS": ["dir::cmos5l_intentional_storage.vlt"],
@@ -22,10 +22,12 @@
   "//": "Four-way selector cells for the program words, which need less wiring. See pe_program_bank.v.",
   "VERILOG_DEFINES": ["PE_WIDE_SELECT", "PE_SRAM_MACRO"],
 
+  "PL_SOFT_OBSTRUCTIONS": [[1470, 622.1, 1724, 711]],
+  "DRT_OPT_ITERS": 30,
   "CTS_APPLY_NDR": "none",
   "//": "Each 0.1 ns more here costs about 0.02 mm2 of delay cells, and wiring room with them.",
   "PL_RESIZER_HOLD_SLACK_MARGIN": 0.2,
-  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.1,
+  "GRT_RESIZER_HOLD_SLACK_MARGIN": 0.05,
   "RUN_LINTER": 1,
   "LINTER_INCLUDE_PDK_MODELS": 1,
   "CLOCK_PORT": "clk",
