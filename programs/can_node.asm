@@ -6,15 +6,16 @@
 ; To the host, one group for each frame that was right and has been acknowledged: the bits from the start bit on
 ;   without the stuffed ones, 3 in the first byte and then 8 in each, up to the high 8 of the CRC. A frame with a
 ;   29-bit identifier has 4 in its fourth byte. One more byte at the end means that this node sent the frame.
-; From the host: a count of the bytes that follow, then line bits, first some 1s to skip and last the ACK slot.
+; From the host: a count of the bytes that follow, then line bits: some 1s to skip, at least one,
+;   and the frame up to the ACK slot. What follows in the last byte is not used.
 ; A frame is sent again until it is acknowledged. Meanwhile the node receives its own bits too, so when another
 ;   node wins arbitration it only stops sending. tools/host/can_node.py does the host's part.
 ; It never sends an error frame: it acts like a node that is "error passive". Six dominant bits end a frame at once.
 bad:    PIN 3, 1, 1
 idle:   SAFE
         QUALIFY 1, 1, 59        ; over ten recessive bits, and less than the eleven before a frame
-next:   SAFE
-        REWIND                  ; a frame that was not acknowledged is sent again
+next:   REWIND                  ; a frame that was not acknowledged is sent again
+        SAFE
         DROPRX
         CHECKNEW
         MOVI 0x20               ; the 1 reaches bit 8 after three bits, so that the header ends a byte
@@ -30,6 +31,7 @@ rest:   WAIT
 bit:    SAMPLESHIFT 1
         RXFER 6                 ; a whole bit, unless there is an edge first
         FCALL take
+        JBIT 9, 1, bad          ; no second half: it is being replaced. Without this, a wrong ACK would follow
         JBIT 11, 1, check
         SWAP
         JPIN 1, 0, low
@@ -64,8 +66,7 @@ ack:    JBIT 0, 0, bad          ; the delimiter must be recessive
         QUALIFY 1, 1, 22
         JMP next
 
-sent2:  KEEPTX
-        PUSH
+sent2:  PUSH
         JMP idle
 
 SECOND
@@ -98,9 +99,8 @@ send:   SWAP                    ; from here on A holds what is sent, and the oth
         POPT                    ; the count
         POPT
         ORI 0x100
-        JMP first
 skip:   SHL 1
-first:  JBIT 7, 1, skip         ; the start bit is the first 0
+        JBIT 7, 1, skip         ; the start bit is the first 0
         JPIN 1, 0, beaten       ; a last look: another node has just started
 out:    XFER 1
         RXFER 3                 ; sampled earlier than when receiving, as another sender may be a little ahead
@@ -124,6 +124,7 @@ lost:   STOP                    ; the timer for the next bit
         SWAP
         JBIT 12, 1, sent        ; that was the ACK slot
         FJMP bit                ; the other node's frame, with everything received so far
-sent:   FJMP sent2
+sent:   KEEPTX
+        FJMP sent2
 again:  FJMP bad
 beaten: FJMP next

@@ -29,9 +29,9 @@ def line_bits(identifier, data, remote=False):
 
 
 def message(bits):
-    """What the program takes: a count, 1s to skip, then the bits, so that the ACK slot is the last of a byte."""
-    bits = bits + [1]
-    bits = [1] * (-len(bits) % 8) + bits
+    """What the program takes: a count, at least one 1 to skip, the bits with the ACK slot, and 1s to fill the last byte."""
+    bits = [1] * (-(len(bits) + 1) % 8 or 1) + bits + [1]
+    bits += [1] * (-len(bits) % 8)
     return bytes([len(bits) // 8] + [int("".join(map(str, bits[i:i + 8])), 2) for i in range(0, len(bits), 8)])
 
 
