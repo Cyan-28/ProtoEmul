@@ -116,7 +116,7 @@ export -f one
       chip can-node-receives-$rate-$error-$company test_can_node acknowledges/rate=$rate/error=$error/company=$company
     done; done
   done
-  for name in only_what repeats_until; do chip can-node-$name test_can_node $name; done
+  for name in only_what repeats_until guarded=True guarded=False; do chip can-node-$name test_can_node $name; done
   for error in 0.0 0.005 -0.005; do chip review5-rates-$error test_review5 "can_back.*error=$error\$"; done
   for name in can_unread can_errors can_remote rate=125.error=0.0.pair rate=125.error=0.005.pair rate=500.error=0.0.pair rate=500.error=0.005.pair limit_errors oversized repeater_survives can_frame link_restarts; do chip review5-$name test_review5 $name; done
   for fault in silent unchecked no_resync; do chip can-node-$fault test_can_node fault=$fault; done

@@ -231,3 +231,33 @@ async def mistakes_are_noticed(dut, fault):
     a.pending += FRAMES[:3]
     await Timer(round(600 * bit), unit="ns")
     assert a.errors, "not noticed"
+
+
+@cocotb.test(timeout_time=100, timeout_unit="ms")
+@cocotb.parametrize(guarded=[True, False])
+async def quiet_while_replaced(dut, guarded):
+    """Two other nodes talk while the program is loaded again and swapped, three times. Without its second half the
+    node may miss frames, but must not disturb any. The program without its check for that half does, so the test can fail."""
+    good = can_node.program()
+    text = good if guarded else mutate(good, "JBIT 9, 1, bad", "NOP")
+    ours, (a, b), bit = await start(dut, 500, 0.0, text)
+    b.ack = True
+    a.pending += FRAMES * 6
+
+    @bridge
+    def replace(tag):
+        ours.client.start(make_images(text, 56, 0, 1 - ours.client.basic_status(0)["bank"], tag, **ours.timing(60_000_000, 500_000)), max_tries=2000)
+    for tag in (5, 6, 7):
+        await replace(tag)
+        await Timer(round(100 * bit), unit="ns")
+    traffic = bool(a.pending)
+    await idle((a, b), bit)
+    assert traffic, "the frames ended before the last swap"
+    if not guarded:
+        assert a.errors or b.errors, "not noticed"
+        return
+    assert not a.errors and not b.errors and b.received == FRAMES * 6, (a.errors, b.errors)
+    await bridge(ours.poll)()
+    assert not ours.damaged and len(FRAMES) < len(ours.received) and ours.received[-len(FRAMES):] == FRAMES, ours.received
+    assert all(frame in FRAMES for frame in ours.received)
+    await bridge(healthy)(ours.client, 0)
