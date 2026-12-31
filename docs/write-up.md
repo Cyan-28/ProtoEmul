@@ -13,13 +13,13 @@ Everything here is simulation, proof and finished layout. No chip or board has b
 
 ## What it does
 
-The chip has two channels of four pins. Each runs a program of up to 56 instructions, or 112 in two halves, that a
+The chip has two channels of four pins. Each runs a program of up to 58 instructions, or 116 in two halves, that a
 host uploads over SPI. The program decides what the pins are: a UART, an I2C controller, a
 USB keyboard. Nothing in the hardware knows any of these protocols by name.
 
 Everything runs from one 60 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
 
-| Protocol | Role | Words of 56 | Handled by |
+| Protocol | Role | Words of 58 | Handled by |
 |---|---|---|---|
 | UART | Send, receive | 12 | Program |
 | MIDI, Modbus RTU | Send, receive | 12 | The UART programs with other settings, and the host doing messages and checksums |
@@ -121,7 +121,7 @@ Four fresh sessions wrote them from the documents. The TM1637 display, both ends
 controller bus and a USB Power Delivery sink work in simulation. DShot600 motor control works in part: it can repeat the throttle, or read the motor's
 speed, but not both. [The trial](flexibility-trial.md) has the rules, the draw and what limited each one.
 
-Those limits led to the last change to the instruction set: 56 words a bank in place of 48, one level of call and return, a spare register, and adding
+Those limits led to the last change to the instruction set: 58 words a bank in place of 48, one level of call and return, a spare register, and adding
 and inverting with constants. None of it is tied to a protocol. DShot600 then does both jobs in one program, and the chip can answer a ping alone.
 
 As a rough guide to a new protocol:
@@ -142,12 +142,12 @@ flowchart TB
   host["Host over SPI: load, swap, queues, status"]
   host --> A & B
   subgraph A["Channel 0"]
-    a1["Active and spare program, 56 words each"] --> a2["Sequencer, one instruction a clock"]
+    a1["Active and spare program, 58 words each"] --> a2["Sequencer, one instruction a clock"]
     a2 --> a3["Timer, counter, shift register"]
     a4["Send and receive queues, 2 KB each"] --- a2
   end
   subgraph B["Channel 1"]
-    b1["Active and spare program, 56 words each"] --> b2["Sequencer, one instruction a clock"]
+    b1["Active and spare program, 58 words each"] --> b2["Sequencer, one instruction a clock"]
     b2 --> b3["Timer, counter, shift register"]
     b4["Send and receive queues, 2 KB each"] --- b2
   end
@@ -218,7 +218,7 @@ No single method was trusted. In rough order of how much each one found:
   a wrong bit.
 - **Random tests.** Random programs, inputs, packets, resets and swaps are compared with a separate
   model. The USB host code runs against 2,000 random timings.
-- **Formal proofs.** The program store and the basic instructions are proven at the chip's 56 words, with no time limit.
+- **Formal proofs.** The program store and the basic instructions are proven at the chip's 58 words, with no time limit.
   So are the swap guard, loader, timer, pin driver and packet queue, and one whole channel, but with
   shorter counters, queues and programs than the chip's. The full instruction set is checked only for 10 clocks from reset.
   In the packet engine, the sender and the receiver are proven for any settings: the wires carry exactly the bytes and their CRC, and every

@@ -3,11 +3,11 @@ seq16_prove
 seq16_bmc
 seq16_cover
 seq32_prove
-seq56_prove
+seq58_prove
 seq32_bmc
-seq56_bmc
+seq58_bmc
 seq32_cover
-seq56_cover
+seq58_cover
 
 [options]
 # k-induction at both configured depths. If prove does not close, the result is
@@ -15,9 +15,9 @@ seq56_cover
 seq16_prove: mode prove
 seq16_prove: depth 14
 seq32_prove: mode prove
-seq56_prove: mode prove
+seq58_prove: mode prove
 seq32_prove: depth 14
-seq56_prove: depth 14
+seq58_prove: depth 14
 # Cover is the anti-vacuity arm. Every property in seq_fv.sv is an implication,
 # and an unreachable antecedent would pass while checking nothing.
 # The loop-counter property L1 depends on a port-built MIRROR of an internal
@@ -29,49 +29,49 @@ seq56_prove: depth 14
 seq16_bmc: mode bmc
 seq16_bmc: depth 20
 seq32_bmc: mode bmc
-seq56_bmc: mode bmc
+seq58_bmc: mode bmc
 seq32_bmc: depth 20
-seq56_bmc: depth 20
+seq58_bmc: depth 20
 seq16_cover: mode cover
 seq16_cover: depth 20
 seq32_cover: mode cover
-seq56_cover: mode cover
+seq58_cover: mode cover
 seq32_cover: depth 20
-seq56_cover: depth 20
+seq58_cover: depth 20
 
 [engines]
-# Induction does not close at 56 words: it may start with a state that reset cannot lead to.
-seq56_prove: abc pdr
-~seq56_prove: smtbmc bitwuzla
+# Induction does not close at 58 words: it may start with a state that reset cannot lead to.
+seq58_prove: abc pdr
+~seq58_prove: smtbmc bitwuzla
 
 [script]
 seq16_prove: read -formal pe_seq_proto.v
 seq16_cover: read -formal pe_seq_proto.v
 seq16_bmc: read -formal pe_seq_proto.v
 seq32_prove: read -formal pe_seq_proto.v
-seq56_prove: read -formal pe_seq_proto.v
+seq58_prove: read -formal pe_seq_proto.v
 seq32_cover: read -formal pe_seq_proto.v
-seq56_cover: read -formal pe_seq_proto.v
+seq58_cover: read -formal pe_seq_proto.v
 seq32_bmc: read -formal pe_seq_proto.v
-seq56_bmc: read -formal pe_seq_proto.v
+seq58_bmc: read -formal pe_seq_proto.v
 seq16_prove: read -formal -DINDUCTION_SAFE_ONLY seq_fv.sv
 seq16_cover: read -formal seq_fv.sv
 seq16_bmc: read -formal seq_fv.sv
 seq32_prove: read -formal -DINDUCTION_SAFE_ONLY seq_fv.sv
-seq56_prove: read -formal seq_fv.sv
+seq58_prove: read -formal seq_fv.sv
 seq32_cover: read -formal seq_fv.sv
-seq56_cover: read -formal seq_fv.sv
+seq58_cover: read -formal seq_fv.sv
 seq32_bmc: read -formal seq_fv.sv
-seq56_bmc: read -formal seq_fv.sv
+seq58_bmc: read -formal seq_fv.sv
 seq16_prove: chparam -set PROGRAM_WORDS 16 seq_fv
 seq16_cover: chparam -set PROGRAM_WORDS 16 seq_fv
 seq16_bmc: chparam -set PROGRAM_WORDS 16 seq_fv
 seq32_prove: chparam -set PROGRAM_WORDS 32 seq_fv
-seq56_prove: chparam -set PROGRAM_WORDS 56 seq_fv
+seq58_prove: chparam -set PROGRAM_WORDS 58 seq_fv
 seq32_cover: chparam -set PROGRAM_WORDS 32 seq_fv
-seq56_cover: chparam -set PROGRAM_WORDS 56 seq_fv
+seq58_cover: chparam -set PROGRAM_WORDS 58 seq_fv
 seq32_bmc: chparam -set PROGRAM_WORDS 32 seq_fv
-seq56_bmc: chparam -set PROGRAM_WORDS 56 seq_fv
+seq58_bmc: chparam -set PROGRAM_WORDS 58 seq_fv
 seq16_prove: prep -top seq_fv
 # check -assert after prep catches hierarchical references, which the
 # open-source Yosys frontend otherwise turns silently into undriven wires. A
@@ -83,28 +83,28 @@ seq16_bmc: prep -top seq_fv
 seq16_cover: check -assert
 seq16_bmc: check -assert
 seq32_prove: prep -top seq_fv
-seq56_prove: prep -top seq_fv
+seq58_prove: prep -top seq_fv
 seq32_prove: check -assert
-seq56_prove: check -assert
+seq58_prove: check -assert
 seq32_cover: prep -top seq_fv
-seq56_cover: prep -top seq_fv
+seq58_cover: prep -top seq_fv
 seq32_bmc: prep -top seq_fv
-seq56_bmc: prep -top seq_fv
+seq58_bmc: prep -top seq_fv
 seq32_cover: check -assert
-seq56_cover: check -assert
+seq58_cover: check -assert
 seq32_bmc: check -assert
-seq56_bmc: check -assert
+seq58_bmc: check -assert
 # pe_seq_proto uses an asynchronous reset, so the async reset edge must be
 # modelled before the solver sees it.
 seq16_prove: async2sync
 seq16_cover: async2sync
 seq16_bmc: async2sync
 seq32_prove: async2sync
-seq56_prove: async2sync
+seq58_prove: async2sync
 seq32_cover: async2sync
-seq56_cover: async2sync
+seq58_cover: async2sync
 seq32_bmc: async2sync
-seq56_bmc: async2sync
+seq58_bmc: async2sync
 
 [files]
 ../src/prototype/pe_seq_proto.v

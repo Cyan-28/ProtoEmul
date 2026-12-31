@@ -157,7 +157,7 @@ def on_wire(*requests):
 
 
 def images(text=None, tag=1, bank=1):
-    return make_images(text or program("tm1637"), 56, 0, bank, tag, PERIOD)
+    return make_images(text or program("tm1637"), 58, 0, bank, tag, PERIOD)
 
 
 def answers(client, count, polls=2000):
@@ -348,7 +348,7 @@ async def mistakes_are_noticed(dut, fault):
     @bridge
     def host():
         client.control(0)
-        client.start(make_images(text, 56, 0, 1, 1, 10 if old is None else PERIOD))
+        client.start(make_images(text, 58, 0, 1, 1, 10 if old is None else PERIOD))
         for request in requests:
             client.send(0, request)
         wait(600)

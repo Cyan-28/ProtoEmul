@@ -311,4 +311,4 @@ async def link_restarts_cleanly_as_documented(dut):
 
 def two_halves(text, channel, bank, tag, period):
     from proto_asm import make_images
-    return make_images(text, 56, channel, bank, tag=tag, period=period)
+    return make_images(text, 58, channel, bank, tag=tag, period=period)

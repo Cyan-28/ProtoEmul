@@ -5,7 +5,7 @@ from cocotb.task import bridge
 from test_usb import boot
 from proto_asm import assemble_halves, make_images
 
-DEPTH = 56
+DEPTH = 58
 
 # Each byte from the host chooses what happens; the answer shows the way that was taken.
 # The routine "add" is in the second half and serves both halves.

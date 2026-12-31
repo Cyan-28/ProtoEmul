@@ -8,7 +8,7 @@
 // steps, so a bounded run covers the state space well. It is still a bounded result.
 //
 // ASSUMPTION: the run starts in reset.
-module seq_ext_fv #(parameter integer WORDS = 56) (input wire clk, input wire reset_n);
+module seq_ext_fv #(parameter integer WORDS = 58) (input wire clk, input wire reset_n);
     localparam integer AW = (WORDS > 32) ? 6 : 5;
     (* anyseq *) wire init, valid, enable, allowed, running;
     (* anyseq *) wire [15:0] ins, period;

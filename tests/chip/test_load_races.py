@@ -31,7 +31,7 @@ async def upload_meets_fjmp(dut):
     @bridge
     def begin():
         client.control(0)
-        client.start(make_images(JUMPER, 56, 0, 1, 1, 10))
+        client.start(make_images(JUMPER, 58, 0, 1, 1, 10))
     await begin()
     outcome, refused = {}, []
     send = client.command
@@ -70,7 +70,7 @@ async def upload_meets_fjmp(dut):
         @bridge
         def replace():
             try:
-                client.start(make_images(JUMPER, 56, 0, bank, 10 + number, 10))
+                client.start(make_images(JUMPER, 58, 0, bank, 10 + number, 10))
                 return "ok"
             except CommandRejected as refusal:
                 return str(refusal)
@@ -96,15 +96,15 @@ async def restart_needs_a_new_tag(dut):
             client.put_byte(0, value)
             return client.get_byte(0)
         client.control(0)
-        client.start(make_images(PROGRAM, 56, 0, 1, 5, 10))
+        client.start(make_images(PROGRAM, 58, 0, 1, 5, 10))
         assert ask(0x41) == 0x42
         try:
-            client.start(make_images(PROGRAM, 56, 0, 0, 5, 10))
+            client.start(make_images(PROGRAM, 58, 0, 0, 5, 10))
             raise AssertionError("the same tag was accepted")
         except ValueError:
             pass
         assert ask(0x41) == 0x42, "the refused restart must not disturb the program"
-        client.start(make_images(PROGRAM, 56, 0, 0, 6, 10)[:1])
+        client.start(make_images(PROGRAM, 58, 0, 0, 6, 10)[:1])
         return ask(0x41), client.basic_status(0)
     got, status = await software()
     assert got == 0xEE, (hex(got), status)      # the program's own answer without its second half

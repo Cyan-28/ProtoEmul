@@ -13,7 +13,7 @@ class InstructionSetDoc(unittest.TestCase):
     def test_examples(self):
         self.assertGreater(len(ROWS), 30)
         for names, example, word in ROWS:
-            self.assertEqual(f"{proto_asm.assemble(example, 56)[0][0]:04x}", word, example)
+            self.assertEqual(f"{proto_asm.assemble(example, 58)[0][0]:04x}", word, example)
             self.assertIn(example.split()[0], names)
 
     def test_nothing_missing(self):

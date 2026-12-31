@@ -149,7 +149,7 @@ async def one_write(dut, unguarded, ask_at):
     def prepare():
         load(client, CHANNEL, resident, 1, PERIOD, exact=True, first=True)
         bank = int(not client.status(CHANNEL)["bank"])
-        client.upload(make_image(real, 56, CHANNEL, bank, 2, PERIOD)[0])
+        client.upload(make_image(real, 58, CHANNEL, bank, 2, PERIOD)[0])
         return bank
     bank = await prepare()
 
@@ -375,7 +375,7 @@ def picture(runs, numbers):
 
 @cocotb.test(timeout_time=60_000, timeout_unit="ms")
 async def sweep(dut):
-    assert words("i2c_write_proto") == 32 and assemble(declares_safe_everywhere(program("i2c_write_proto")), 56)[1] == 44
+    assert words("i2c_write_proto") == 32 and assemble(declares_safe_everywhere(program("i2c_write_proto")), 58)[1] == 44
     plain = await one_write(dut, False, None)
     assert plain["kind"] == "ok" and plain["next_ok"] and not plain["bad"], plain["seen"]
     # From the earliest time a request can arrive (the address byte takes one command) to STOP.

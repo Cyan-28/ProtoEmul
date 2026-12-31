@@ -26,7 +26,7 @@ client = SpiClient(exchange, depth=64)
 client.control(0)                                      # release channel 0 from reset
 bank = int(not client.status(0)["bank"])               # load the bank that is not running
 text = Path("programs/dmx512_tx.asm").read_text()
-client.start(make_images(text, 56, 0, bank, tag=1, period=240))
+client.start(make_images(text, 58, 0, bank, tag=1, period=240))
 client.send(0, [0, 255, 128, 0])                       # start code, then three slots
 ```
 

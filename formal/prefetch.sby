@@ -1,4 +1,4 @@
-# pe_prefetch with the real sequencer. Unbounded, by induction, at the chip's 56 words.
+# pe_prefetch with the real sequencer. Unbounded, by induction, at the chip's 58 words.
 [tasks]
 prove
 cover

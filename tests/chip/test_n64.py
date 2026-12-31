@@ -273,7 +273,7 @@ async def console_swapped_during_a_poll(dut):
     @bridge
     def host():
         bank = int(not client.status(0)["bank"])
-        client.upload(make_images(program("n64_console"), 56, 0, bank, 2, TICK, width=8, lsb_first=False)[0])
+        client.upload(make_images(program("n64_console"), 58, 0, bank, 2, TICK, width=8, lsb_first=False)[0])
         put(client, 0, n64.command(n64.POLL))
         client.commit(0, 60000, enable=True)
         asked_during = peer.sending or len(peer.commands) == 0
@@ -324,7 +324,7 @@ def start(client, text, tag, first=False):
     if first:
         client.control(0)
     bank = int(not client.status(0)["bank"])
-    client.start(make_images(text, 56, 0, bank, tag, TICK, width=8, lsb_first=False))
+    client.start(make_images(text, 58, 0, bank, tag, TICK, width=8, lsb_first=False))
 
 
 async def controller_bench(dut, text=None, rise=0):
@@ -398,7 +398,7 @@ async def controller_swapped_between_polls_and_during_one(dut):
         put(client, 0, held)
         peer.check(ask([n64.POLL]), held)
         bank = int(not client.status(0)["bank"])
-        halves = make_images(program("n64_controller"), 56, 0, bank, 2, TICK, width=8, lsb_first=False)
+        halves = make_images(program("n64_controller"), 58, 0, bank, 2, TICK, width=8, lsb_first=False)
         client.upload(halves[0])
         # The old second half has been overwritten, so polls are silent until the new one is loaded.
         peer.check(ask([n64.POLL]), None)
@@ -412,7 +412,7 @@ async def controller_swapped_between_polls_and_during_one(dut):
 
         # Again with the commit landing inside an answered identify.
         bank = int(not bank)
-        halves = make_images(program("n64_controller"), 56, 0, bank, 3, TICK, width=8, lsb_first=False)
+        halves = make_images(program("n64_controller"), 58, 0, bank, 3, TICK, width=8, lsb_first=False)
         client.upload(halves[0])
 
         @resume

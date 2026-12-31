@@ -30,4 +30,4 @@ set_input_delay -min [expr {$input_delay_value - 0.4}] -clock $clocks $all_input
 # Ask for more there than anywhere else.
 set memory_clocks [get_pins */A_CLK]
 puts "\[INFO] Memories given extra hold margin: [llength $memory_clocks]"
-set_clock_uncertainty -hold 0.6 $memory_clocks
+set_clock_uncertainty -hold 0.9 $memory_clocks

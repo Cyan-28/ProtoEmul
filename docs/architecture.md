@@ -107,7 +107,7 @@ the program counter moves, in the clock when what it needs is available:
 An illegal word, or running past the last word, sets a fault flag and stops that program. The other
 channel is not affected.
 
-`formal/prefetch.sby` proves, at the full 56 words and with no time limit, that the instruction
+`formal/prefetch.sby` proves, at the full 58 words and with no time limit, that the instruction
 being executed is always the word at the program counter.
 
 ## Timed transfers, and why programs add no jitter
@@ -128,7 +128,7 @@ paired mode adds a clock on pin 1 for SPI.
 
 ## Program storage
 
-Each channel has two banks: one runs while the other is loaded. A bank holds 56 program words and
+Each channel has two banks: one runs while the other is loaded. A bank holds 58 program words and
 four configuration words. A single pointer per channel selects the program and its configuration
 together.
 
@@ -305,7 +305,10 @@ ns. The [layout results](layout-results.md) include a run of the netlist with re
   a few gates drove wires so long that their signals changed too slowly.
 - **Input hold time.** While the layout is built, `project_pnr.sdc` takes inputs to change 0.4 ns earlier than
   they are really assumed to. The final check uses `project.sdc`, without that margin.
-- **Selector cells.** Reading two of 56 words in every bank needs much wiring. The library's
+- **Hold time at the memories.** The queue memories need their inputs to stay longest after the clock, and the tools misjudged
+  the crowded wires beside them. The same file asks for 0.9 ns there while the layout is built. `config.json` also keeps a strip beside one memory
+  free of cells, so that wires can pass.
+- **Selector cells.** Reading two of 58 words in every bank needs much wiring. The library's
   four-way selector cells need less than general gates. `formal/wide_select.sby` proves that they
   read the same words.
 
@@ -355,8 +358,9 @@ depth, so a version of this chip with programs of a few hundred words should use
 
 ## Limits
 
-- A program has 56 words, or two halves of 56, one accumulator with a spare register to keep it in, one loop counter
-  and one level of call and return. 64 words were tried: the wires beside the queue memories did not fit.
+- A program has 58 words, or two halves of 58, one accumulator with a spare register to keep it in, one loop counter
+  and one level of call and return. 60 words also fit, with less
+  time to spare, and 64 did not.
 - A line engine symbol takes one clock or at least two when sent, and at least two when received. If
   the rate does not divide the clock evenly, sent symbols vary by one clock.
 - The line engine works in whole bytes, stuffs only after 1s and cannot listen while it sends. Protocols such as

@@ -2,7 +2,7 @@
 # See formal/gclk_local_fv.sv for why this is separate from gclk_store.sby and why it is
 # run with reachability rather than k-induction (the pending mirror).
 #
-# 56 words, as on the chip. Each bank is replaced by the one word being read, which
+# 58 words, as on the chip. Each bank is replaced by the one word being read, which
 # bank_slice.sby proves is exact. With every word modelled, this did not finish in ten
 # hours at 32 words; now it takes a few minutes.
 #
@@ -29,8 +29,8 @@ cover: smtbmc bitwuzla
 read -formal -DSLICE_AS_BANK bank_slice.v
 read -formal pe_program_store_local.v
 read -formal gclk_local_fv.sv
-latch: chparam -set DEPTH 56 -set USE_LATCHES 1 gclk_local_fv
-dff: chparam -set DEPTH 56 -set USE_LATCHES 0 gclk_local_fv
+latch: chparam -set DEPTH 58 -set USE_LATCHES 1 gclk_local_fv
+dff: chparam -set DEPTH 58 -set USE_LATCHES 0 gclk_local_fv
 prep -top gclk_local_fv
 check -assert
 

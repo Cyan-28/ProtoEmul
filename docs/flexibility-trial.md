@@ -70,7 +70,7 @@ other chips, not from the specification itself.
 
 ## What we changed because of it
 
-The trial ran on the chip as it stood. Afterwards the hardware gained what the sessions had missed, none of it tied to a protocol: 56 words a bank in place of 48,
+The trial ran on the chip as it stood. Afterwards the hardware gained what the sessions had missed, none of it tied to a protocol: 58 words a bank in place of 48,
 one level of call and return, a spare register (`COPY`, `SWAP`), and `ADDI` and `XORI`.
 
 `programs/dshot600_full.asm` then does what did not fit before, in 56 words: it repeats the throttle without the host and reads the motor's speed after

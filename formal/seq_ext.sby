@@ -1,6 +1,6 @@
 [tasks]
-ext56_bmc bmc w56
-ext56_cover cover w56
+ext58_bmc bmc w58
+ext58_cover cover w58
 ext48_bmc bmc w48
 ext32_bmc bmc w32
 
@@ -16,7 +16,7 @@ smtbmc bitwuzla
 [script]
 read -formal pe_seq_proto.v
 read -formal seq_ext_fv.sv
-w56: chparam -set WORDS 56 seq_ext_fv
+w58: chparam -set WORDS 58 seq_ext_fv
 w48: chparam -set WORDS 48 seq_ext_fv
 w32: chparam -set WORDS 32 seq_ext_fv
 prep -top seq_ext_fv

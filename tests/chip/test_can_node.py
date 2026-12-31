@@ -152,7 +152,7 @@ async def repeats_until_acknowledged(dut):
 
     @bridge
     def give_up():
-        ours.client.start(make_images(can_node.program(), 56, 0, 1 - ours.client.basic_status(0)["bank"], 9,
+        ours.client.start(make_images(can_node.program(), 58, 0, 1 - ours.client.basic_status(0)["bank"], 9,
                                       **ours.timing(60_000_000, 500_000)), flush=1)
     await give_up()
     a.received.clear()
@@ -246,7 +246,7 @@ async def quiet_while_replaced(dut, guarded):
 
     @bridge
     def replace(tag):
-        ours.client.start(make_images(text, 56, 0, 1 - ours.client.basic_status(0)["bank"], tag, **ours.timing(60_000_000, 500_000)), max_tries=2000)
+        ours.client.start(make_images(text, 58, 0, 1 - ours.client.basic_status(0)["bank"], tag, **ours.timing(60_000_000, 500_000)), max_tries=2000)
     for tag in (5, 6, 7):
         await replace(tag)
         await Timer(round(100 * bit), unit="ns")

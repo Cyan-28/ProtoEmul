@@ -273,7 +273,7 @@ async def wait_us(us):
 
 
 def images(text, bank, tag):
-    return make_images(text, 56, 0, bank, tag, **usbpd.settings(chip.CLOCK_HZ))
+    return make_images(text, 58, 0, bank, tag, **usbpd.settings(chip.CLOCK_HZ))
 
 
 async def start(dut, text=TEXT, idle=1, rate=300_000, delay_us=0, revision=2):

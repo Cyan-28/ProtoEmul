@@ -84,7 +84,7 @@ async def boot(dut):
         return await chip.spi(dut, pins, frame)
     device = Device(dut)
     cocotb.start_soon(device.run())
-    return SpiClient(exchange, depth=56), device
+    return SpiClient(exchange, depth=58), device
 
 
 async def transfer(client, device, tag, program_mode, device_mode):

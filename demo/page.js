@@ -30,7 +30,7 @@ function check(ch) {
   const size = $("size" + ch);
   try {
     const halves = assemble($("text" + ch).value);
-    size.textContent = `${halves.map((h) => h.words.length).join(" + ")} of 56 instructions${halves.length > 1 ? " in each half" : ""}`;
+    size.textContent = `${halves.map((h) => h.words.length).join(" + ")} of 58 instructions${halves.length > 1 ? " in each half" : ""}`;
     size.className = "soft";
   } catch (problem) { size.textContent = problem.message; size.className = "bad"; }
 }
