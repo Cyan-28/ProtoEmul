@@ -291,8 +291,8 @@ checks the latches' own timing.
 
 ## How the timing was closed
 
-The layout is constrained to 16.5 ns, slightly less than the 16.67 ns clock. Commit `c567b2a` passes
-layout, precheck and the gate-level tests, with setup slack of +2.95 ns and hold slack of +0.20
+The layout is constrained to 16.5 ns, slightly less than the 16.67 ns clock. Commit `6bb765b` passes
+layout, precheck and the gate-level tests, with setup slack of +2.51 ns and hold slack of +0.18
 ns. The [layout results](layout-results.md) include a run of the netlist with real delays. These choices removed long paths:
 
 - **Prefetch** puts reading a program word and acting on it in different clocks.
@@ -314,16 +314,16 @@ ns. The [layout results](layout-results.md) include a run of the netlist with re
 
 ## Area
 
-Utilisation of the 8x4 tiles is 77.2%: cells 53.0% and the two queue memories 24.2%. Logic area before layout divides roughly as follows:
+Utilisation of the 8x4 tiles is 80.6%: cells 56.3% and the two queue memories 24.2%. Logic area before layout divides roughly as follows:
 
 | Part | Share |
 |---|---|
-| Program and configuration store | 38% |
-| Two packet line engines | 19% |
-| Queue control | 14% |
-| Everything else | 29% |
+| Program and configuration store | 42% |
+| Two packet line engines | 17% |
+| Queue control | 13% |
+| Everything else | 28% |
 
-The two SRAM macros take another 0.293 mm2, about 70% as much as all the logic together.
+The two SRAM macros take another 0.293 mm2, about 63% as much as all the logic together.
 
 ## Design choices
 

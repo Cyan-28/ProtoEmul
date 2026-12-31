@@ -60,6 +60,10 @@ class Controller:
         gaps = [b[0] - a[0] for a, b in zip(self.frames, self.frames[1:])]
         assert all(gap > 16 * BIT + 2 * BIT for gap in gaps), "no gap between frames"
 
+    def shortest(self):
+        """The shortest gap, from the end of one frame's last bit to the start of the next."""
+        return min(b[0] - a[0] for a, b in zip(self.frames, self.frames[1:])) - 16 * BIT
+
     def throttles(self, since=0):
         return [throttle for time, throttle, _ in self.frames if time >= since]
 
@@ -178,9 +182,11 @@ async def host_gone_stops_the_motor(dut):
 
 
 @cocotb.test()
-async def swaps_live(dut):
-    """A replacement lands between frames: no broken frame, and the new program starts disarmed."""
+@cocotb.parametrize(late=[10, 30, 50, 70, 90])     # us: a frame and its gap take 101
+async def swaps_live(dut, late):
+    """A replacement keeps the whole gap whenever it arrives, and the new program starts disarmed."""
     pads, client, esc = await start(dut)
+    await wait(late)
     await send(client, 0)
     await wait(300)
     await send(client, 900)
@@ -190,6 +196,7 @@ async def swaps_live(dut):
     swapped = now()
     await wait(600)
     esc.check()
+    assert esc.shortest() > 70000, f"gap of {esc.shortest():.0f} ns at the swap"
     assert len(esc.frames) > before + 4, "frames stopped"
     assert set(esc.throttles(swapped)) == {0} and not pads.level[ARMED], "new program not disarmed"
     await send(client, 0)
@@ -225,3 +232,21 @@ async def mistakes_are_noticed(dut, fault):
 async def repeating_for_ever_is_noticed(dut):
     pads, client, esc = await host_stops(dut, mutate(program("dshot600"), "LOOP send", "JMP send"))
     fails(disarmed_after, "still driven", esc, pads, 255)
+
+
+@cocotb.test()
+async def safe_before_the_gap_is_noticed(dut):
+    """SAFE used to stand before the gap. A swap then cut the gap to as little as 1.6 us."""
+    text = program("dshot600")
+    safe = next(line for line in text.splitlines(True) if line.split()[:1] == ["SAFE"])
+    text = mutate(text.replace(safe, ""), "        QUALIFY 0, 0, 127       ;", "        SAFE\n        QUALIFY 0, 0, 127       ;")
+    pads, client, esc = await start(dut, text)
+    await send(client, 0)
+    await wait(300)
+    for tag in (2, 3, 1):
+        await bridge(load)(client, 0, text, tag, exact=True, **dshot.SETTINGS)
+        await wait(235)
+
+    def keeps_the_gap():
+        assert esc.shortest() > 70000, "gap too short"
+    fails(keeps_the_gap, "gap too short")

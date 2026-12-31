@@ -182,9 +182,9 @@ More detail: [architecture](architecture.md), [instruction set](instruction-set.
 | | |
 |---|---|
 | Clock | 60 MHz, the slowest that gives whole clocks for both a full-speed USB bit and a 10BASE-T half-bit |
-| Time to spare, worst corner | Setup 2.95 ns, hold 0.20 ns |
-| Area | 77% of 8x4 tiles, of which the queue memories 24% |
-| Largest parts, before layout | Of the logic: program store 38%, two line engines 19%, queue control 14%. Two SRAM macros besides |
+| Time to spare, worst corner | Setup 2.51 ns, hold 0.18 ns |
+| Area | 81% of 8x4 tiles, of which the queue memories 24% |
+| Largest parts, before layout | Of the logic: program store 42%, two line engines 17%, queue control 13%. Two SRAM macros besides |
 
 [Layout results](layout-results.md) has every corner. The queues are SRAM, but the program store is latches, so that a jump costs no extra clock. The architecture page has
 [the comparison](architecture.md#why-programs-are-not-in-sram).
@@ -232,12 +232,12 @@ No single method was trusted. In rough order of how much each one found:
   full-speed USB beside Ethernet in both directions, joined channels and a CAN node, all at 60 MHz. These cells have no delays, so this checks function only.
 - **The finished netlist, with delays.** The live swap, full-speed USB, USB beside Ethernet, a serial line joined to
   Ethernet, and a CAN node also run at 60 MHz with the delay of every cell and wire
-  taken from the layout, [in all three corners](https://github.com/Cyan-28/ProtoEmul/actions/runs/52632967546). This is the only test in which programs run from
+  taken from the layout, [in all three corners](https://github.com/Cyan-28/ProtoEmul/actions/runs/52912938365). This is the only test in which programs run from
   the chip's latches with real timing, so it tries out what the timing analysis is told to assume about them. The simulator has no setup and
   hold checks; those rest on the timing analysis. As a control, the live swap still passes in the slow corner at 11 ns a clock and [fails at 8 ns](https://github.com/Cyan-28/ProtoEmul/actions/runs/52472569022).
 
 - **A second toolchain.** Altera's Quartus also turned this Verilog into an FPGA netlist, for an Arria 10. That netlist and the source ran side by side in one
-  simulation, compared at every half clock through the whole browser demo and through random programs, inputs and swaps, with
+  simulation, compared at every half clock through the whole browser demo and through 33 million clocks of random programs, inputs and swaps, with
   no difference. A single wrong bit planted in the netlist is caught at once. This shows that two unrelated tools read the source the same way. It
   says nothing about the chip's latches, because an FPGA build uses flip-flops, and the design has not run on a board.
 
@@ -258,6 +258,9 @@ No single method was trusted. In rough order of how much each one found:
 - The proof of the guard did not notice when we made the guard ignore `SAFE`. It covered deadlines, pins and vetoes, but nobody had
   written down the main rule. The loader's proof had a similar hole: it trusted the CRC that it was meant to check. The hardware was
   right in both cases. Both rules are now proven, and 40 planted faults check the proofs.
+- The motor-control program declared `SAFE` just before the pause between two frames, so a swap there cut the pause from 74 us to as little as
+  1.6 us. Its test swapped at one moment, which happened to be a harmless one, until a change in program length moved it. `SAFE` now follows the pause,
+  and the test swaps at five moments. The hardware did as told: it cannot know whether a `SAFE` is in the right place.
 - A formal check found that a conditional jump could overwrite the loop counter. No
   simulation had noticed.
 - The I2C programs passed every functional test while changing data 50 ns after the clock fell, where

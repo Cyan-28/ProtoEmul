@@ -20,9 +20,9 @@ bit:    PIN 1, 1, 1             ; 100 clocks a bit
         CHECKBIT                ; bit 0 is 0, so this counts
         JNOT CHECKED, bit       ; true after 16
         SHR 16                  ; the frame again
-        SAFE                    ; between frames the program may be replaced
-        QUALIFY 0, 0, 127       ; 80 us between frames
+        QUALIFY 0, 0, 127       ; 74 us between frames
         QUALIFY 0, 0, 127
+        SAFE                    ; the program may be replaced here. A new one sends at once, so not before the gap
         JNOT PACKET, again
 new:    POP                     ; the length, 2
         JPIN 1, 1, take
