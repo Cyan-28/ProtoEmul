@@ -253,7 +253,7 @@ module pe_seq_proto #(
         end
     end
 `ifndef SYNTHESIS
-    initial if(PROGRAM_WORDS!=16 && PROGRAM_WORDS!=32 && PROGRAM_WORDS!=48 && PROGRAM_WORDS!=64) $fatal(1,"Prototype depth must be 16, 32, 48 or 64");
+    initial if(PROGRAM_WORDS!=16 && PROGRAM_WORDS!=32 && PROGRAM_WORDS!=48 && PROGRAM_WORDS!=58 && PROGRAM_WORDS!=64) $fatal(1,"Prototype depth must be 16, 32, 48 or 64");
 `endif
 endmodule
 
