@@ -104,10 +104,10 @@ the program counter moves, in the clock when what it needs is available:
 - A pin write, queue access or transfer start retires when the effect is accepted.
 - A wait retires when its pin level, timer or line engine condition holds.
 
-An illegal word, or running past word 47, sets a fault flag and stops that program. The other
+An illegal word, or running past the last word, sets a fault flag and stops that program. The other
 channel is not affected.
 
-`formal/prefetch.sby` proves, at the full 48 words and with no time limit, that the instruction
+`formal/prefetch.sby` proves, at the full 56 words and with no time limit, that the instruction
 being executed is always the word at the program counter.
 
 ## Timed transfers, and why programs add no jitter
@@ -128,7 +128,7 @@ paired mode adds a clock on pin 1 for SPI.
 
 ## Program storage
 
-Each channel has two banks: one runs while the other is loaded. A bank holds 48 program words and
+Each channel has two banks: one runs while the other is loaded. A bank holds 56 program words and
 four configuration words. A single pointer per channel selects the program and its configuration
 together.
 
@@ -305,7 +305,7 @@ ns. The [layout results](layout-results.md) include a run of the netlist with re
   a few gates drove wires so long that their signals changed too slowly.
 - **Input hold time.** While the layout is built, `project_pnr.sdc` takes inputs to change 0.4 ns earlier than
   they are really assumed to. The final check uses `project.sdc`, without that margin.
-- **Selector cells.** Reading two of 48 words in every bank needs much wiring. The library's
+- **Selector cells.** Reading two of 56 words in every bank needs much wiring. The library's
   four-way selector cells need less than general gates. `formal/wide_select.sby` proves that they
   read the same words.
 
@@ -343,7 +343,7 @@ in the published IHP library; we have not tried a layout with programs in them.
 
 | Store | Area |
 |---|---|
-| Present store: four banks of 48 words and configuration, two read ports on each bank | 162,000 um2 of cells |
+| Store of the previous version: four banks of 48 words and configuration, two read ports on each bank | 162,000 um2 of cells |
 | Eight 64x16 single-port macros, two copies of each bank so that two words can be read at once | 122,000 um2, plus spacing and the configuration words |
 | Four 64x22 dual-port macros | 158,000 um2, plus the same |
 | For comparison, one 256x16 single-port macro | 28,000 um2 |
@@ -355,8 +355,8 @@ depth, so a version of this chip with programs of a few hundred words should use
 
 ## Limits
 
-- A program has 48 words, or two halves of 48, one accumulator and one loop counter. There is no
-  call and return.
+- A program has 56 words, or two halves of 56, one accumulator with a spare register to keep it in, one loop counter
+  and one level of call and return. 64 words were tried: the wires beside the queue memories did not fit.
 - A line engine symbol takes one clock or at least two when sent, and at least two when received. If
   the rate does not divide the clock evenly, sent symbols vary by one clock.
 - The line engine works in whole bytes, stuffs only after 1s and cannot listen while it sends. Protocols such as

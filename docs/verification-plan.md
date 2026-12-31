@@ -1,12 +1,12 @@
 # Verification plan
 
 Planned 16 September 2026, before any hardware existed. What has been done since is summarised
-here, as of 29 December 2026. The plan itself follows unchanged, except for section 6. It predates the
-48-word banks, the packet line engine and the 8x4-tile target.
+here, as of 31 December 2026. The plan itself follows unchanged, except for section 6. It predates the
+56-word banks, the packet line engine and the 8x4-tile target.
 
 **Done**
 
-- *Proven without a time limit, at the chip's 48 words:* the program store with its latches, instruction fetch, and the basic
+- *Proven without a time limit, at the chip's 56 words:* the program store with its latches, instruction fetch, and the basic
   instructions.
 - *Proven without a time limit, at a reduced size:* the swap guard (3-bit deadline), image loader (4 words), long programs (16
   words), packet queue (4 bytes), and one assembled channel (one-word program, 2-byte queues, 3-bit timers). The bit

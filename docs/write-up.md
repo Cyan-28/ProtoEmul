@@ -6,20 +6,20 @@ A chip that becomes a different serial interface when a different program is loa
   only at such a point. The other channel does not move by a single clock.
 - **It runs two packet protocols at once.** A full-speed USB device and a two-way 10 Mbit/s Ethernet link share the chip and
   one 60 MHz clock. In a test, the Ethernet side becomes CAN and then Ethernet again while the USB device keeps answering.
-- **It handles real network traffic.** An ordinary computer can ping it. With another program it joins two Ethernet networks
-  by itself, with its host doing nothing.
+- **It handles network traffic by itself.** Another computer can ping it, and the chip answers with its host doing nothing. With another
+  program it joins two Ethernet networks, also alone.
 
 Everything here is simulation, proof and finished layout. No chip or board has been built.
 
 ## What it does
 
-The chip has two channels of four pins. Each runs a program of up to 48 instructions, or 96 in two halves, that a
+The chip has two channels of four pins. Each runs a program of up to 56 instructions, or 112 in two halves, that a
 host uploads over SPI. The program decides what the pins are: a UART, an I2C controller, a
 USB keyboard. Nothing in the hardware knows any of these protocols by name.
 
 Everything runs from one 60 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
 
-| Protocol | Role | Words of 48 | Handled by |
+| Protocol | Role | Words of 56 | Handled by |
 |---|---|---|---|
 | UART | Send, receive | 12 | Program |
 | MIDI, Modbus RTU | Send, receive | 12 | The UART programs with other settings, and the host doing messages and checksums |
@@ -29,6 +29,7 @@ Everything runs from one 60 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
 | USB, low and full speed | Device: enumeration, and a keyboard | 36 + 23 | Program and line engine |
 | 10BASE-T Ethernet | Send and receive, one at a time: messages of up to 255 bytes, sent as broadcasts | 46 + 32 | Program and line engine |
 | 10BASE-T Ethernet, whole frames | The chip and its host answer ARP and ping, with frames up to the longest allowed | 38 + 19 | Program and line engine, with the host writing the replies |
+| 10BASE-T Ethernet, alone | A computer on the network that answers ARP and ping by itself, once its host has loaded it | 56 + 55 receiving, 20 + 56 sending | Program, line engine and channel link |
 | 10BASE-T repeater | Joins two networks, one on each channel, without a host | 29 + 17 on each | Program, line engine and channel link |
 | JTAG, SWD | Controller, host | 28, 48 | Program |
 | PS/2 | Host, both directions | 45 | Program |
@@ -36,7 +37,7 @@ Everything runs from one 60 MHz clock, in 8x4 Tiny Tapeout tiles on IHP CMOS5L.
 | WS2812 LEDs, NEC infrared | Send; send and receive | 26 to 45 | Program |
 | LIN 2.x | Responder, commander | 39 + 45, 44 + 19 | Program, with the host doing parity and checksums |
 | DMX512 | Send | 19 | Program |
-| CAN 2.0A and 2.0B | Node: receive, acknowledge, send, arbitrate and repeat, at 125 and 500 kbit/s | 64 + 64 | Program and single-bit check, with the host preparing what is sent |
+| CAN 2.0A and 2.0B | Node: receive, acknowledge, send, arbitrate and repeat, at 125 and 500 kbit/s | 56 + 56 | Program and single-bit check, with the host preparing what is sent |
 
 ### One chip, two networks
 
@@ -120,6 +121,9 @@ Four fresh sessions wrote them from the documents. The TM1637 display, both ends
 controller bus and a USB Power Delivery sink work in simulation. DShot600 motor control works in part: it can repeat the throttle, or read the motor's
 speed, but not both. [The trial](flexibility-trial.md) has the rules, the draw and what limited each one.
 
+Those limits led to the last change to the instruction set: 56 words a bank in place of 48, one level of call and return, a spare register, and adding
+and inverting with constants. None of it is tied to a protocol. DShot600 then does both jobs in one program, and the chip can answer a ping alone.
+
 As a rough guide to a new protocol:
 
 - **Fits a program alone** if it needs a few instructions per bit. An instruction takes
@@ -138,12 +142,12 @@ flowchart TB
   host["Host over SPI: load, swap, queues, status"]
   host --> A & B
   subgraph A["Channel 0"]
-    a1["Active and spare program, 48 words each"] --> a2["Sequencer, one instruction a clock"]
+    a1["Active and spare program, 56 words each"] --> a2["Sequencer, one instruction a clock"]
     a2 --> a3["Timer, counter, shift register"]
     a4["Send and receive queues, 2 KB each"] --- a2
   end
   subgraph B["Channel 1"]
-    b1["Active and spare program, 48 words each"] --> b2["Sequencer, one instruction a clock"]
+    b1["Active and spare program, 56 words each"] --> b2["Sequencer, one instruction a clock"]
     b2 --> b3["Timer, counter, shift register"]
     b4["Send and receive queues, 2 KB each"] --- b2
   end
@@ -214,7 +218,7 @@ No single method was trusted. In rough order of how much each one found:
   a wrong bit.
 - **Random tests.** Random programs, inputs, packets, resets and swaps are compared with a separate
   model. The USB host code runs against 2,000 random timings.
-- **Formal proofs.** The program store and the basic instructions are proven at the chip's 48 words, with no time limit.
+- **Formal proofs.** The program store and the basic instructions are proven at the chip's 56 words, with no time limit.
   So are the swap guard, loader, timer, pin driver and packet queue, and one whole channel, but with
   shorter counters, queues and programs than the chip's. The full instruction set is checked only for 10 clocks from reset.
   In the packet engine, the sender and the receiver are proven for any settings: the wires carry exactly the bytes and their CRC, and every
@@ -231,6 +235,11 @@ No single method was trusted. In rough order of how much each one found:
   taken from the layout, [in all three corners](https://github.com/Cyan-28/ProtoEmul/actions/runs/52632967546). This is the only test in which programs run from
   the chip's latches with real timing, so it tries out what the timing analysis is told to assume about them. The simulator has no setup and
   hold checks; those rest on the timing analysis. As a control, the live swap still passes in the slow corner at 11 ns a clock and [fails at 8 ns](https://github.com/Cyan-28/ProtoEmul/actions/runs/52472569022).
+
+- **A second toolchain.** Altera's Quartus also turned this Verilog into an FPGA netlist, for an Arria 10. That netlist and the source ran side by side in one
+  simulation, compared at every half clock through the whole browser demo and through random programs, inputs and swaps, with
+  no difference. A single wrong bit planted in the netlist is caught at once. This shows that two unrelated tools read the source the same way. It
+  says nothing about the chip's latches, because an FPGA build uses flip-flops, and the design has not run on a board.
 
 ### What went wrong
 

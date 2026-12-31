@@ -1,7 +1,7 @@
 # Instruction set
 
-Each channel runs one program of up to 64 instructions, or
-[two halves of 64](#long-programs). Every instruction is one 16-bit
+Each channel runs one program of up to 56 instructions, or
+[two halves of 56](#long-programs). Every instruction is one 16-bit
 word and takes one clock unless it has to wait. An unknown word, a set reserved bit, a
 branch outside the program memory, or running off its end stops the program with a fault.
 The other channel is not affected.
@@ -139,7 +139,7 @@ carries on if that happens, and ask again.
 
 ## Long programs
 
-A program that needs more than 64 words can put the rest in the channel's other bank, the one
+A program that needs more than 56 words can put the rest in the channel's other bank, the one
 normally used to load a replacement. A line saying `SECOND` starts that half, and only `FJMP`, `FCALL` and the `RET` of an `FCALL`
 cross between the two. The settings loaded with the first half apply to both.
 
@@ -201,7 +201,7 @@ To assemble a program into an image the host can load:
 
 ```
 python tools/assembler/proto_asm.py programs/uart_tx_8n1_proto.asm --out-dir out \
-    --depth 64 --channel 0 --bank 1 --tag 1 --period 521
+    --depth 56 --channel 0 --bank 1 --tag 1 --period 521
 ```
 
 At 60 MHz a period of 521 clocks gives 115,200 baud.

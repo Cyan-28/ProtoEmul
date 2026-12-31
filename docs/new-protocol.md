@@ -25,7 +25,7 @@ repository with a real test. The chip's hardware was finished before it was writ
 
 ## 3. Write the program
 
-`programs/dmx512_tx.asm`, 19 of 48 words:
+`programs/dmx512_tx.asm`, 19 of 56 words:
 
 ```
 ; DMX512-A sender: the host queues a start code and up to 512 slots; the chip adds the break and the framing.
@@ -75,7 +75,7 @@ uses `uio[0]` to `uio[3]` and channel 1 `uio[4]` to `uio[7]`. A DMX line needs a
 
 ```
 python tools/assembler/proto_asm.py programs/dmx512_tx.asm --out-dir out \
-    --depth 48 --channel 0 --bank 1 --tag 1 --period 240
+    --depth 56 --channel 0 --bank 1 --tag 1 --period 240
 ```
 
 ## 5. Test it at the pins
@@ -129,7 +129,7 @@ Two rules caught most of the mistakes in this project's own programs:
 
 | Trouble | What to try |
 |---|---|
-| More than 48 words | A second half: [Long programs](instruction-set.md#long-programs) |
+| More than 56 words | A second half: [Long programs](instruction-set.md#long-programs) |
 | Open-drain wire | `ODBIT` in a loop, not `XFER` |
 | Bits faster than a few clocks each, or a CRC checked on the chip | The packet engine |
 | A decision that needs arithmetic | Let the host decide, if the protocol allows about 20 us |

@@ -70,9 +70,9 @@ other chips, not from the specification itself.
 
 ## What we changed because of it
 
-The trial ran on the chip as it stood. Afterwards the hardware gained what the sessions had missed, none of it tied to a protocol: 64 words a bank in place of 48,
+The trial ran on the chip as it stood. Afterwards the hardware gained what the sessions had missed, none of it tied to a protocol: 56 words a bank in place of 48,
 one level of call and return, a spare register (`COPY`, `SWAP`), and `ADDI` and `XORI`.
 
-`programs/dshot600_full.asm` then does what did not fit before, in 58 words: it repeats the throttle without the host and reads the motor's speed after
+`programs/dshot600_full.asm` then does what did not fit before, in 56 words: it repeats the throttle without the host and reads the motor's speed after
 each frame. If the host goes silent, the motor is stopped after 38 ms. It was written by the session that designed the changes, so it shows
 that the gap is closed, not that a newcomer would close it. If the host takes over 100 us to read a reply, the next one is skipped.
