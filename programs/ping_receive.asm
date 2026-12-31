@@ -15,12 +15,10 @@ dest:   LGET
         JIF MATCH0, asker
         SKEQ 0xff               ; to everyone
         JMP drop
-asker:  SETLOOP 6
+asker:  SETLOOP 7               ; its address, and the first byte of the type
         CALL copy
-        LGET
         SKEQ 0x08
         JMP drop
-        PUSHT
         LGET
         PUSHT
         SKNE 0x06
@@ -72,10 +70,8 @@ ip:     LGET
         SKEQ 0x45               ; IPv4 without options
         JMP other
         PUSHT
-        SETLOOP 5               ; service, length, identification
-        CALL copy2
-        LGET                    ; no fragments: 0x0000, or 0x4000 for "do not fragment"
-        PUSHT
+        SETLOOP 6               ; service, length, identification, and the first byte of the next field
+        CALL copy2              ; no fragments: 0x0000, or 0x4000 for "do not fragment"
         SKNE 0x40
         JMP low
         SKEQ 0x00
@@ -113,14 +109,13 @@ low:    LGET
         LGET                    ; 0x0800 less in the message is 0x0800 more in its check
         ADDI 8
         PUSHT
-        JBIT 8, 1, carry
-        FJMP rest
-carry:  LGET                    ; the sum wraps round into its lowest bit
+        JBIT 8, 0, summed
+        LGET                    ; the sum wraps round into its lowest bit
         SKNE 0xff
         JMP other               ; and once more, one ping in 8192: too late for the byte already stored
         ADDI 1
         PUSHT
-        FJMP rest
+summed: FJMP rest
 other:  FJMP drop
 
 copy2:  LGET

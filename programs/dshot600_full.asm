@@ -5,8 +5,8 @@
 ; Each frame is sent 255 times. Then the program disarms: it sends motor stop for ever and takes
 ; no frame but a stop, which arms it again. It starts disarmed.
 ; Reply to the host: 14 bytes, decoded by dshot.decode_reply, when the host has read the one before.
-; A holds the frame in its top half and how often it is still to be sent in its lowest byte. The spare
-; register keeps both while A sends bits and takes in the reply.
+; A holds the frame in its top half and how often it is still to be sent in its lowest byte, under a 1
+; in bit 8, which goes with the last of them. The spare register keeps both while A sends bits and takes in the reply.
 fail:   PIN 3, 1, 2             ; disarmed; the pull-up holds the line high
         MOVI 0
         ADDI -16
@@ -49,8 +49,7 @@ back:   QUALIFY 0, 1, 127       ; 72 us of quiet line before the next frame
         SAFE                    ; the program may be replaced here
         JIF PACKET, new
         ADDI -1
-        SKEQ 0
-        JMP send
+        JBIT 8, 1, send
         JMP fail
 new:    POP                     ; the length, 2
         POP
@@ -61,7 +60,6 @@ new:    POP                     ; the length, 2
         ADDI -16
         PIN 2, 2, 2
 take:   SHL 16
-        NOP                     ; the queue's next length takes a few clocks to show
+        ORI 0x1fe               ; and the queue's next length takes a few clocks to show
         JIF PACKET, new         ; a newer one is waiting
-        ORI 255
         JMP send

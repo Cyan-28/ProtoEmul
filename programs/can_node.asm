@@ -14,6 +14,7 @@ bad:    PIN 3, 1, 1
 idle:   SAFE
         QUALIFY 1, 1, 59        ; over ten recessive bits, and less than the eleven before a frame
 next:   SAFE
+        REWIND                  ; a frame that was not acknowledged is sent again
         DROPRX
         CHECKNEW
         MOVI 0x20               ; the 1 reaches bit 8 after three bits, so that the header ends a byte
@@ -28,7 +29,7 @@ edge:   RXFER 4                 ; from an edge to the sample point
 rest:   WAIT
 bit:    SAMPLESHIFT 1
         RXFER 6                 ; a whole bit, unless there is an edge first
-        CALL take
+        FCALL take
         JBIT 11, 1, check
         SWAP
         JPIN 1, 0, low
@@ -63,28 +64,18 @@ ack:    JBIT 0, 0, bad          ; the delimiter must be recessive
         QUALIFY 1, 1, 22
         JMP next
 
+sent2:  KEEPTX
+        PUSH
+        JMP idle
+
+SECOND
 ; One bit, just sampled into A. Bit 11 is 1 after the last bit of the CRC, and moves up with each later bit.
 take:   CHECKBIT
         JIF STUFFED done
         JBIT 8, 0, count
         PUSHT
         LOOP fresh
-        FJMP header             ; the header is complete: how long is the frame?
-fresh:  MOVI 1
-done:   RET
-count:  LOOP done
-        JBIT 7, 0, done
-        MOVI 0x800
-        RET
-
-SECOND
-; The same for the sending loop, as RET cannot cross to here.
-take2:  CHECKBIT
-        JIF STUFFED done2
-        JBIT 8, 0, count2
-        PUSHT
-        LOOP fresh2
-header: JBIT 5, 1, long         ; a 29-bit identifier
+        JBIT 5, 1, long         ; the header is complete, unless it has a 29-bit identifier
         JBIT 6, 0, data
         MOVI 0                  ; a remote frame has a length but no data
 data:   SHL 28
@@ -93,14 +84,13 @@ data:   SHL 28
         MOVI 64                 ; lengths over 8 mean 8
 short:  ADDI 15
         SETLOOPA                ; all the bits to the end of the CRC, which is never the end of a byte
-        JMP fresh2
+fresh:  MOVI 1
+done:   RET
 long:   SETLOOP 20              ; 20 more bits, and then the same places say the same things
         MOVI 0x10
         RET
-fresh2: MOVI 1
-done2:  RET
-count2: LOOP done2
-        JBIT 7, 0, done2
+count:  LOOP done
+        JBIT 7, 0, done
         MOVI 0x800
         RET
 
@@ -122,7 +112,7 @@ out:    XFER 1
         JPIN 1, 0, lost         ; sent recessive, saw dominant
 same:   SWAP
         SAMPLESHIFT 1
-        CALL take2
+        CALL take
         JBIT 13, 1, again       ; nobody acknowledged
         SWAP
         JBIT 16, 0, out
@@ -133,12 +123,7 @@ lost:   STOP                    ; the timer for the next bit
         MOVI 0x602
         SWAP
         JBIT 12, 1, sent        ; that was the ACK slot
-        REWIND
         FJMP bit                ; the other node's frame, with everything received so far
-sent:   KEEPTX
-        PUSH
-        FJMP idle
-again:  REWIND
-        FJMP bad
-beaten: REWIND
-        FJMP next
+sent:   FJMP sent2
+again:  FJMP bad
+beaten: FJMP next

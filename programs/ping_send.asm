@@ -17,14 +17,15 @@ on:     ADDI -1
         NOP
         PIN 3, 0, 0
         JMP idle
-go:     FJMP send
+go:     RXFER 10                ; the gap between frames
+        WAIT
+        SETLOOP 7               ; bytes of preamble
+        FJMP send
         JMP on                  ; the other half is being replaced
 
 SECOND
 ; The loop counter holds what is left of the group, so each byte taken counts it down once.
-send:   RXFER 10                ; the gap between frames
-        WAIT
-        SETLOOP 7
+send:
 pre:    LPUT 0x55
         LOOP pre
         LPUT 0xd5
@@ -44,14 +45,16 @@ d:      CALL four               ; to the asker
         CALL four               ; an IP header up to its addresses
         CALL four
         CALL four
-tail:   CALL ip                 ; the sender's address is ours
+tail:   LPUT IP0                ; the sender's address is ours
+        LPUT IP1
+        LPUT IP2
+        LPUT IP3
 data:   POP
         LPUTA
         LOOP data
-        POP
-        POP
-        POP
-        POP
+        SETLOOP 4               ; drop the old CRC
+old:    POP
+        LOOP old
         LENDCRC
         LNEXT                   ; wait until it has gone
         FJMP idle
@@ -79,9 +82,4 @@ mac:    LPUT MAC0
         LPUT MAC3
         LPUT MAC4
         LPUT MAC5
-        RET
-ip:     LPUT IP0
-        LPUT IP1
-        LPUT IP2
-        LPUT IP3
         RET
