@@ -17,7 +17,7 @@ translated by Yosys. Edit a program, load it into one channel, and watch the oth
 
 ![Pin recording: channel 1 changes from UART to I2C to an LED driver while channel 0 keeps sending](docs/live-swap.svg)
 
-One chip, two more jobs. First it answers a computer's ping. Then it is reloaded, and joins two Ethernet networks with no help from its host:
+One chip, two more jobs. First it answers a computer's ping, with its host writing the replies. Then it is reloaded, and joins two Ethernet networks with no help from its host:
 
 ![Ethernet frames over time: the chip answers a ping, then passes a ping between two computers](docs/network-demo.svg)
 
@@ -36,6 +36,8 @@ Both pictures are drawn from the pins in simulation, after a test has checked wh
   hardware lets a new program take over only there.
 - **Joins its two channels.** With the link on, what one channel receives is sent by the other, with no host involved. Two
   copies of one program make the chip a repeater between two Ethernet networks.
+- **Answers a ping alone.** With both channels on the job, one receives and the other replies, and the host is silent. A program can
+  call subroutines and has 58 instructions, or 116 in two halves.
 - **Holds whole packets.** Each channel has 2 KB of SRAM each way, so the longest Ethernet frame fits.
 - **Runs two packet protocols at once.** In simulation a full-speed USB device keeps answering while the other
   channel changes from Ethernet to CAN and back.
@@ -106,7 +108,7 @@ gate-level test that check the latches.
 
 To write a program for a new protocol, start with [Adding a protocol](docs/new-protocol.md), a worked example.
 [Protocols added after the hardware was fixed](docs/surprise-protocols.md) has more, with their pitfalls. Four more were
-[drawn at random](docs/flexibility-trial.md) and written from the documents alone: three work, and one works in part.
+[drawn at random](docs/flexibility-trial.md) and written from the documents alone: three worked at once, and the fourth after the chip gained longer programs.
 [tools/host](tools/host/README.md) loads it.
 
 ## Where things are

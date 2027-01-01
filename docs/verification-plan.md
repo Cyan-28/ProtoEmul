@@ -23,7 +23,7 @@ here, as of 31 December 2026. The plan itself follows unchanged, except for sect
   decoder. There our own code turns the wire into bytes, and Wireshark judges ten frames that the chip sent, six that it accepted, and damaged copies. It also matches the two pings of `tests/chip/demo_network.py`, one to the chip and one through it, with their replies. For PS/2 it follows only the keyboard's side, and for DMX512 only the first frame.
 - *What the swap guard prevents:* measured at 40 moments in an I2C write, with and without it
   (`tests/chip/demo_unguarded_swap.py`).
-- *Do the checks notice bugs?* Faults planted in the hardware, programs and test peers are detected. Four
+- *Do the checks notice bugs?* Faults planted in the hardware, programs and test peers are detected. Five
   independent reviews found bugs that the checks had missed; see the [findings](review-findings.md).
 
 **Not done**
@@ -36,7 +36,7 @@ here, as of 31 December 2026. The plan itself follows unchanged, except for sect
   the N64 controller, whose reply is soon over. All passed. That sweep is not part of the GitHub run.
 - Most safe-flag and swap-offset cases in sections 3 and 4 were run for some programs, not all.
 - The simulations of the source use flip-flops in place of the latch store. Only the gate-level tests
-  use the latches: without delays, and with them in four tests at each corner. Setup and hold rest on layout analysis.
+  use the latches: without delays, and with them in six tests at each corner. Setup and hold rest on layout analysis.
 - Nothing has run on a board or with a real device.
 
 Every proof, with what it claims, is listed by `python formal/prove.py --list`, and GitHub runs them on each push. Reports from before
