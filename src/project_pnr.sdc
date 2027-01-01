@@ -25,3 +25,9 @@ puts "\[INFO] Program latch inputs known to be still: [llength $latch_data]"
 set_multicycle_path -hold 1 -to $latch_data
 
 set_input_delay -min [expr {$input_delay_value - 0.4}] -clock $clocks $all_inputs_wo_clk_rst
+
+# The estimate is too kind to the wires beside the memories, whose inputs must hold longest after the clock.
+# Ask for more there than anywhere else.
+set memory_clocks [get_pins */A_CLK]
+puts "\[INFO] Memories given extra hold margin: [llength $memory_clocks]"
+set_clock_uncertainty -hold 0.9 $memory_clocks
