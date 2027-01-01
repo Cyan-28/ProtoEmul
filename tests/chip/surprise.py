@@ -1,4 +1,5 @@
 """Shared bench for the protocols the chip was not designed for: pads, host and mutations."""
+import os
 from pathlib import Path
 import sys
 
@@ -17,6 +18,7 @@ from spi_client import SpiClient  # noqa: E402
 CLOCK_NS = 50
 # The settings in these tests are for 20 MHz. At another clock (USB_CLOCK_HZ) load() stretches them.
 SCALE = chip.CLOCK_HZ / 20_000_000
+SWAP_LATE = int(os.environ.get("SWAP_LATE", "0"))     # asks for every swap this many host commands later
 
 
 def now():
@@ -39,6 +41,21 @@ def mutate(text, old, new):
 
 def reverse(byte):
     return int(f"{byte:08b}"[::-1], 2)
+
+
+class Client(SpiClient):
+    """The host. SWAP_LATE moves each swap against the traffic: reading the status disturbs nothing."""
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.started = set()
+
+    def commit(self, channel, *args, **kwargs):
+        if channel in self.started:
+            for _ in range(SWAP_LATE):
+                self.status(channel)
+        self.started.add(channel)
+        return super().commit(channel, *args, **kwargs)
 
 
 class Pads:
@@ -119,7 +136,7 @@ async def boot(dut):
     @resume
     async def exchange(frame):
         return await chip.spi(dut, host_pins, frame)
-    return pads, SpiClient(exchange, depth=58)
+    return pads, Client(exchange, depth=58)
 
 
 def load(client, channel, text, tag, period, first=False, exact=False, **config):

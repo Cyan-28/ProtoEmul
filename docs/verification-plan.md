@@ -31,6 +31,9 @@ here, as of 31 December 2026. The plan itself follows unchanged, except for sect
 - No property P1 to P10 is proven for the whole chip. In particular there is no proof that the two
   complete channels are isolated, only proofs of the storage and simulation of the rest.
 - The packet sender and receiver are proven for any settings, and so is their handshake with the program. The timing of the receiver's samples and its Manchester clock recovery rest on simulation.
+- The DShot600 (both newer programs), LIN commander, TM1637, N64, USB Power Delivery and CAN node tests each swap at one chosen moment.
+  On 1 January 2027 they were also run with `SWAP_LATE=n`, which asks for each swap n host commands (about 19 us each) later: 8 moments each, or 5 for
+  the N64 controller, whose reply is soon over. All passed. That sweep is not part of the GitHub run.
 - Most safe-flag and swap-offset cases in sections 3 and 4 were run for some programs, not all.
 - The simulations of the source use flip-flops in place of the latch store. Only the gate-level tests
   use the latches: without delays, and with them in four tests at each corner. Setup and hold rest on layout analysis.
